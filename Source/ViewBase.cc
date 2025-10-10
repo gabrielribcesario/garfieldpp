@@ -256,11 +256,8 @@ void ViewBase::SetPlane(const double fx, const double fy, const double fz,
                         const double x0, const double y0, const double z0,
                         const double hx, const double hy, const double hz) {
   const double fnorm = sqrt(fx * fx + fy * fy + fz * fz);
-  if (fnorm < Small) {
-    std::cout << m_className << "::SetPlane:\n"
-              << "    Normal vector has zero norm. No new projection set.\n";
-    return;
-  }
+  if (fnorm < Small)
+    throw Exception("Normal vector has zero norm. No new projection set");
   // Normalise the vector.
   const double wx = fx / fnorm;
   const double wy = fy / fnorm;
@@ -702,12 +699,10 @@ bool ViewBase::PlotLimits(Sensor* sensor, double& xmin, double& ymin,
   std::array<double, 3> bbmin;
   std::array<double, 3> bbmax;
   if (!sensor->GetArea(bbmin[0], bbmin[1], bbmin[2], bbmax[0], bbmax[1],
-                       bbmax[2])) {
-    std::cerr << m_className << "::PlotLimits:\n"
-              << "    Sensor area is not defined.\n"
-              << "    Please set the plot limits explicitly (SetArea).\n";
-    return false;
-  }
+                       bbmax[2]))
+    throw Exception(
+        "Sensor area is not defined. Please set the plot limits explicitly "
+        "(SetArea)");
   return PlotLimits(bbmin, bbmax, xmin, ymin, xmax, ymax);
 }
 
@@ -718,23 +713,19 @@ bool ViewBase::PlotLimits(Component* cmp, double& xmin, double& ymin,
   std::array<double, 3> bbmin;
   std::array<double, 3> bbmax;
   if (!cmp->GetBoundingBox(bbmin[0], bbmin[1], bbmin[2], bbmax[0], bbmax[1],
-                           bbmax[2])) {
-    std::cerr << m_className << "::PlotLimits:\n"
-              << "    Bounding box of the component is not defined.\n"
-              << "    Please set the plot limits explicitly (SetArea).\n";
-    return false;
-  }
+                           bbmax[2]))
+    throw Exception(
+        "Bounding box of the component is not defined. Please set the plot "
+        "limits explicitly (SetArea)");
   if (std::isinf(bbmin[0]) || std::isinf(bbmax[0]) || std::isinf(bbmin[1]) ||
       std::isinf(bbmax[1]) || std::isinf(bbmin[2]) || std::isinf(bbmax[2])) {
     std::array<double, 3> cellmin = {0., 0., 0.};
     std::array<double, 3> cellmax = {0., 0., 0.};
     if (!cmp->GetElementaryCell(cellmin[0], cellmin[1], cellmin[2], cellmax[0],
-                                cellmax[1], cellmax[2])) {
-      std::cerr << m_className << "::PlotLimits:\n"
-                << "    Cell boundaries are not defined.\n"
-                << "    Please set the plot limits explicitly (SetArea).\n";
-      return false;
-    }
+                                cellmax[1], cellmax[2]))
+      throw Exception(
+          "Cell boundaries are not defined. Please set the plot limits "
+          "explicitly (SetArea)");
     for (size_t i = 0; i < 3; ++i) {
       if (std::isinf(bbmin[i]) || std::isinf(bbmax[i])) {
         bbmin[i] = cellmin[i];
