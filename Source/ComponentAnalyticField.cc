@@ -344,11 +344,7 @@ double ComponentAnalyticField::Ph2Lim(const double radius) const {
 
 bool ComponentAnalyticField::GetVoltageRange(double& pmin, double& pmax) {
   // Make sure the cell is prepared.
-  if (!m_cellset && !Prepare()) {
-    std::cerr << m_className << "::GetVoltageRange: Cell not set up.\n";
-    return false;
-  }
-
+  if (!m_cellset && !Prepare()) throw Exception("Cell not set up");
   pmin = m_vmin;
   pmax = m_vmax;
   return true;
@@ -398,10 +394,7 @@ void ComponentAnalyticField::PrintCell() {
   //-----------------------------------------------------------------------
 
   // Make sure the cell is prepared.
-  if (!m_cellset && !Prepare()) {
-    std::cerr << m_className << "::PrintCell: Cell not set up.\n";
-    return;
-  }
+  if (!m_cellset && !Prepare()) throw Exception("Cell not set up");
   std::cout << m_className
             << "::PrintCell: Cell identification: " << GetCellType() << "\n";
   // Print positions of wires, applied voltages and resulting charges.
@@ -936,36 +929,13 @@ void ComponentAnalyticField::AddWire(const double x, const double y,
                                      const double length, const double tension,
                                      double rho, const int ntrap) {
   // Check if the provided parameters make sense.
-  if (diameter <= 0.) {
-    std::cerr << m_className << "::AddWire: Unphysical wire diameter.\n";
-    return;
-  }
-
-  if (tension <= 0.) {
-    std::cerr << m_className << "::AddWire: Unphysical wire tension.\n";
-    return;
-  }
-
-  if (rho <= 0.) {
-    std::cerr << m_className << "::AddWire: Unphysical wire density.\n";
-    return;
-  }
-
-  if (length <= 0.) {
-    std::cerr << m_className << "::AddWire: Unphysical wire length.\n";
-    return;
-  }
-
-  if (ntrap <= 0) {
-    std::cerr << m_className << "::AddWire: Nbr. of trap radii must be > 0.\n";
-    return;
-  }
-
-  if (m_polar && x <= diameter) {
-    std::cerr << m_className << "::AddWire: Wire is too close to the origin.\n";
-    return;
-  }
-
+  if (diameter <= 0.) throw Exception("Unphysical wire diameter");
+  if (tension <= 0.) throw Exception("Unphysical wire tension");
+  if (rho <= 0.) throw Exception("Unphysical wire density");
+  if (length <= 0.) throw Exception("Unphysical wire length");
+  if (ntrap <= 0) throw Exception("Nbr. of trap radii must be > 0");
+  if (m_polar && x <= diameter)
+    throw Exception("Wire is too close to the origin");
   // Create a new wire.
   Wire wire;
   if (m_polar) {
@@ -1001,17 +971,11 @@ void ComponentAnalyticField::AddTube(const double radius, const double voltage,
                                      const int nEdges,
                                      const std::string& label) {
   // Check if the provided parameters make sense.
-  if (radius <= 0.0) {
-    std::cerr << m_className << "::AddTube: Unphysical tube dimension.\n";
-    return;
-  }
-
-  if (nEdges < 3 && nEdges != 0) {
-    std::cerr << m_className << "::AddTube: Unphysical number of tube edges ("
-              << nEdges << ")\n";
-    return;
-  }
-
+  if (radius <= 0.0) throw Exception("Unphysical tube dimension");
+  if (nEdges < 3 && nEdges != 0)
+    throw Exception(std::string("Unphysical number of tube edges (" +
+                                std::to_string(nEdges) + ")")
+                        .c_str());
   // If there is already a tube defined, print a warning message.
   if (m_tube) {
     std::cout << m_className << "::AddTube:\n"
@@ -1041,16 +1005,9 @@ void ComponentAnalyticField::AddTube(const double radius, const double voltage,
 
 void ComponentAnalyticField::AddPlaneX(const double x, const double v,
                                        const std::string& label) {
-  if (m_polar) {
-    std::cerr << m_className << "::AddPlaneX:\n"
-              << "    Not compatible with polar coordinates; ignored.\n";
-    return;
-  }
-  if (m_ynplan[0] && m_ynplan[1]) {
-    std::cerr << m_className << "::AddPlaneX:\n"
-              << "    Cannot have more than two planes at constant x.\n";
-    return;
-  }
+  if (m_polar) throw Exception("Not compatible with polar coordinates");
+  if (m_ynplan[0] && m_ynplan[1])
+    throw Exception("Cannot have more than two planes at constant x");
 
   if (m_ynplan[0]) {
     m_ynplan[1] = true;
@@ -1075,17 +1032,9 @@ void ComponentAnalyticField::AddPlaneX(const double x, const double v,
 
 void ComponentAnalyticField::AddPlaneY(const double y, const double v,
                                        const std::string& label) {
-  if (m_polar) {
-    std::cerr << m_className << "::AddPlaneY:\n"
-              << "    Not compatible with polar coordinates; ignored.\n";
-    return;
-  }
-  if (m_ynplan[2] && m_ynplan[3]) {
-    std::cerr << m_className << "::AddPlaneY:\n"
-              << "    Cannot have more than two planes at constant y.\n";
-    return;
-  }
-
+  if (m_polar) throw Exception("Not compatible with polar coordinates");
+  if (m_ynplan[2] && m_ynplan[3])
+    throw Exception("Cannot have more than two planes at constant y");
   if (m_ynplan[2]) {
     m_ynplan[3] = true;
     m_coplan[3] = y;
@@ -1109,23 +1058,10 @@ void ComponentAnalyticField::AddPlaneY(const double y, const double v,
 
 void ComponentAnalyticField::AddPlaneR(const double r, const double v,
                                        const std::string& label) {
-  if (!m_polar) {
-    std::cerr << m_className << "::AddPlaneR:\n"
-              << "    Not compatible with Cartesian coordinates; ignored.\n";
-    return;
-  }
-  if (r <= 0.) {
-    std::cerr << m_className << "::AddPlaneR:\n"
-              << "    Radius must be larger than zero; plane ignored.\n";
-    return;
-  }
-
-  if (m_ynplan[0] && m_ynplan[1]) {
-    std::cerr << m_className << "::AddPlaneR:\n"
-              << "    Cannot have more than two circular planes.\n";
-    return;
-  }
-
+  if (!m_polar) throw Exception("Not compatible with Cartesian coordinates");
+  if (r <= 0.) throw Exception("Radius must be larger than zero");
+  if (m_ynplan[0] && m_ynplan[1])
+    throw Exception("Cannot have more than two circular planes");
   if (m_ynplan[0]) {
     m_ynplan[1] = true;
     m_coplan[1] = log(r);
@@ -1149,17 +1085,9 @@ void ComponentAnalyticField::AddPlaneR(const double r, const double v,
 
 void ComponentAnalyticField::AddPlanePhi(const double phi, const double v,
                                          const std::string& label) {
-  if (!m_polar) {
-    std::cerr << m_className << "::AddPlanePhi:\n"
-              << "    Not compatible with Cartesian coordinates; ignored.\n";
-    return;
-  }
-  if (m_ynplan[2] && m_ynplan[3]) {
-    std::cerr << m_className << "::AddPlanePhi:\n"
-              << "    Cannot have more than two planes at constant phi.\n";
-    return;
-  }
-
+  if (!m_polar) throw Exception("Not compatible with Cartesian coordinates");
+  if (m_ynplan[2] && m_ynplan[3])
+    throw Exception("Cannot have more than two planes at constant phi");
   if (m_ynplan[2]) {
     m_ynplan[3] = true;
     m_coplan[3] = phi * DegreeToRad;
@@ -1190,31 +1118,16 @@ void ComponentAnalyticField::AddStripOnPlaneX(const char dir, const double x,
                                               const double smax,
                                               const std::string& label,
                                               const double gap) {
-  if (m_polar || (!m_ynplan[0] && !m_ynplan[1])) {
-    std::cerr << m_className << "::AddStripOnPlaneX:\n"
-              << "    There are no planes at constant x.\n";
-    return;
-  }
-
-  if (dir != 'y' && dir != 'Y' && dir != 'z' && dir != 'Z') {
-    std::cerr << m_className << "::AddStripOnPlaneX:\n"
-              << "    Invalid direction (" << dir << ").\n"
-              << "    Only strips in y or z direction are possible.\n";
-    return;
-  }
-
-  if (fabs(smax - smin) < Small) {
-    std::cerr << m_className << "::AddStripOnPlaneX:\n"
-              << "    Strip width must be greater than zero.\n";
-    return;
-  }
-
-  if (label.empty()) {
-    std::cerr << m_className << "::AddStripOnPlaneX: "
-              << "Label must not be an empty string.\n";
-    return;
-  }
-
+  if (m_polar || (!m_ynplan[0] && !m_ynplan[1]))
+    throw Exception("There are no planes at constant x");
+  if (dir != 'y' && dir != 'Y' && dir != 'z' && dir != 'Z')
+    throw Exception(
+        (std::string("Invalid direction (") + dir +
+         std::string("). Only strips in y or z direction are possible"))
+            .c_str());
+  if (fabs(smax - smin) < Small)
+    throw Exception("Strip width must be greater than zero");
+  if (label.empty()) throw Exception("Label must not be an empty string");
   Strip newStrip;
   newStrip.type = label;
   newStrip.ind = -1;
@@ -1243,31 +1156,16 @@ void ComponentAnalyticField::AddStripOnPlaneY(const char dir, const double y,
                                               const double smax,
                                               const std::string& label,
                                               const double gap) {
-  if (m_polar || (!m_ynplan[2] && !m_ynplan[3])) {
-    std::cerr << m_className << "::AddStripOnPlaneY:\n"
-              << "    There are no planes at constant y.\n";
-    return;
-  }
-
-  if (dir != 'x' && dir != 'X' && dir != 'z' && dir != 'Z') {
-    std::cerr << m_className << "::AddStripOnPlaneY:\n"
-              << "    Invalid direction (" << dir << ").\n"
-              << "    Only strips in x or z direction are possible.\n";
-    return;
-  }
-
-  if (fabs(smax - smin) < Small) {
-    std::cerr << m_className << "::AddStripOnPlaneY:\n"
-              << "    Strip width must be greater than zero.\n";
-    return;
-  }
-
-  if (label.empty()) {
-    std::cerr << m_className << "::AddStripOnPlaneY: "
-              << "Label must not be an empty string.\n";
-    return;
-  }
-
+  if (m_polar || (!m_ynplan[2] && !m_ynplan[3]))
+    throw Exception("There are no planes at constant y");
+  if (dir != 'x' && dir != 'X' && dir != 'z' && dir != 'Z')
+    throw Exception(
+        (std::string("Invalid direction (") + dir +
+         std::string("). Only strips in x or z direction are possible"))
+            .c_str());
+  if (fabs(smax - smin) < Small)
+    throw Exception("Strip width must be greater than zero");
+  if (label.empty()) throw Exception("Label must not be an empty string");
   Strip newStrip;
   newStrip.type = label;
   newStrip.ind = -1;
@@ -1296,31 +1194,16 @@ void ComponentAnalyticField::AddStripOnPlaneR(const char dir, const double r,
                                               const double smax,
                                               const std::string& label,
                                               const double gap) {
-  if (!m_polar || (!m_ynplan[0] && !m_ynplan[1])) {
-    std::cerr << m_className << "::AddStripOnPlaneR:\n"
-              << "    There are no planes at constant r.\n";
-    return;
-  }
-
-  if (dir != 'p' && dir != 'P' && dir != 'z' && dir != 'Z') {
-    std::cerr << m_className << "::AddStripOnPlaneR:\n"
-              << "    Invalid direction (" << dir << ").\n"
-              << "    Only strips in p(hi) or z direction are possible.\n";
-    return;
-  }
-
-  if (fabs(smax - smin) < Small) {
-    std::cerr << m_className << "::AddStripOnPlaneR:\n"
-              << "    Strip width must be greater than zero.\n";
-    return;
-  }
-
-  if (label.empty()) {
-    std::cerr << m_className << "::AddStripOnPlaneR: "
-              << "Label must not be an empty string.\n";
-    return;
-  }
-
+  if (!m_polar || (!m_ynplan[0] && !m_ynplan[1]))
+    throw Exception("There are no planes at constant r");
+  if (dir != 'p' && dir != 'P' && dir != 'z' && dir != 'Z')
+    throw Exception(
+        (std::string("Invalid direction (") + dir +
+         std::string("). Only strips in p(hi) or z direction are possible"))
+            .c_str());
+  if (fabs(smax - smin) < Small)
+    throw Exception("Strip width must be greater than zero");
+  if (label.empty()) throw Exception("Label must not be an empty string");
   Strip newStrip;
   newStrip.type = label;
   newStrip.ind = -1;
@@ -1355,40 +1238,22 @@ void ComponentAnalyticField::AddStripOnPlaneR(const char dir, const double r,
 void ComponentAnalyticField::AddStripOnPlanePhi(
     const char dir, const double phi, const double smin, const double smax,
     const std::string& label, const double gap) {
-  if (!m_polar || (!m_ynplan[2] && !m_ynplan[3])) {
-    std::cerr << m_className << "::AddStripOnPlanePhi:\n"
-              << "    There are no planes at constant phi.\n";
-    return;
-  }
-
-  if (dir != 'r' && dir != 'R' && dir != 'z' && dir != 'Z') {
-    std::cerr << m_className << "::AddStripOnPlanePhi:\n"
-              << "    Invalid direction (" << dir << ").\n"
-              << "    Only strips in r or z direction are possible.\n";
-    return;
-  }
-
-  if (fabs(smax - smin) < Small) {
-    std::cerr << m_className << "::AddStripOnPlanePhi:\n"
-              << "    Strip width must be greater than zero.\n";
-    return;
-  }
-
-  if (label.empty()) {
-    std::cerr << m_className << "::AddStripOnPlanePhi: "
-              << "Label must not be an empty string.\n";
-    return;
-  }
-
+  if (!m_polar || (!m_ynplan[2] && !m_ynplan[3]))
+    throw Exception("There are no planes at constant phi");
+  if (dir != 'r' && dir != 'R' && dir != 'z' && dir != 'Z')
+    throw Exception(
+        (std::string("Invalid direction (") + dir +
+         std::string("). Only strips in r or z direction are possible"))
+            .c_str());
+  if (fabs(smax - smin) < Small)
+    throw Exception("Strip width must be greater than zero");
+  if (label.empty()) throw Exception("Label must not be an empty string");
   Strip newStrip;
   newStrip.type = label;
   newStrip.ind = -1;
   if (dir == 'z' || dir == 'Z') {
-    if (smin < Small || smax < Small) {
-      std::cerr << m_className << "::AddStripOnPlanePhi:\n"
-                << "    Radius must be greater than zero.\n";
-      return;
-    }
+    if (smin < Small || smax < Small)
+      throw Exception("Radius must be greater than zero");
     const double rhomin = log(smin);
     const double rhomax = log(smax);
     newStrip.smin = std::min(rhomin, rhomax);
@@ -1419,24 +1284,11 @@ void ComponentAnalyticField::AddPixelOnPlaneX(
     const double x, const double ymin, const double ymax, const double zmin,
     const double zmax, const std::string& label, const double gap,
     const double rot) {
-  if (m_polar || (!m_ynplan[0] && !m_ynplan[1])) {
-    std::cerr << m_className << "::AddPixelOnPlaneX:\n"
-              << "    There are no planes at constant x.\n";
-    return;
-  }
-
-  if (fabs(ymax - ymin) < Small || fabs(zmax - zmin) < Small) {
-    std::cerr << m_className << "::AddPixelOnPlaneX:\n"
-              << "    Pixel width must be greater than zero.\n";
-    return;
-  }
-
-  if (label.empty()) {
-    std::cerr << m_className << "::AddPixelOnPlaneX: "
-              << "Label must not be an empty string.\n";
-    return;
-  }
-
+  if (m_polar || (!m_ynplan[0] && !m_ynplan[1]))
+    throw Exception("There are no planes at constant x");
+  if (fabs(ymax - ymin) < Small || fabs(zmax - zmin) < Small)
+    throw Exception("Pixel width must be greater than zero");
+  if (label.empty()) throw Exception("Label must not be an empty string");
   Pixel pixel;
   pixel.type = label;
   pixel.ind = -1;
@@ -1466,24 +1318,11 @@ void ComponentAnalyticField::AddPixelOnPlaneY(
     const double y, const double xmin, const double xmax, const double zmin,
     const double zmax, const std::string& label, const double gap,
     const double rot) {
-  if (m_polar || (!m_ynplan[2] && !m_ynplan[3])) {
-    std::cerr << m_className << "::AddPixelOnPlaneY:\n"
-              << "    There are no planes at constant y.\n";
-    return;
-  }
-
-  if (fabs(xmax - xmin) < Small || fabs(zmax - zmin) < Small) {
-    std::cerr << m_className << "::AddPixelOnPlaneY:\n"
-              << "    Pixel width must be greater than zero.\n";
-    return;
-  }
-
-  if (label.empty()) {
-    std::cerr << m_className << "::AddPixelOnPlaneY: "
-              << "Label must not be an empty string.\n";
-    return;
-  }
-
+  if (m_polar || (!m_ynplan[2] && !m_ynplan[3]))
+    throw Exception("There are no planes at constant y");
+  if (fabs(xmax - xmin) < Small || fabs(zmax - zmin) < Small)
+    throw Exception("Pixel width must be greater than zero");
+  if (label.empty()) throw Exception("Label must not be an empty string");
   Pixel pixel;
   pixel.type = label;
   pixel.ind = -1;
@@ -1512,24 +1351,11 @@ void ComponentAnalyticField::AddPixelOnPlaneY(
 void ComponentAnalyticField::AddPixelOnPlaneR(
     const double r, const double phimin, const double phimax, const double zmin,
     const double zmax, const std::string& label, const double gap) {
-  if (!m_polar || (!m_ynplan[0] && !m_ynplan[1])) {
-    std::cerr << m_className << "::AddPixelOnPlaneR:\n"
-              << "    There are no planes at constant r.\n";
-    return;
-  }
-
-  if (fabs(phimax - phimin) < Small || fabs(zmax - zmin) < Small) {
-    std::cerr << m_className << "::AddPixelOnPlaneR:\n"
-              << "    Pixel width must be greater than zero.\n";
-    return;
-  }
-
-  if (label.empty()) {
-    std::cerr << m_className << "::AddPixelOnPlaneR: "
-              << "Label must not be an empty string.\n";
-    return;
-  }
-
+  if (!m_polar || (!m_ynplan[0] && !m_ynplan[1]))
+    throw Exception("There are no planes at constant r");
+  if (fabs(phimax - phimin) < Small || fabs(zmax - zmin) < Small)
+    throw Exception("Pixel width must be greater than zero");
+  if (label.empty()) throw Exception("Label must not be an empty string");
   Pixel pixel;
   pixel.type = label;
   pixel.ind = -1;
@@ -1557,28 +1383,13 @@ void ComponentAnalyticField::AddPixelOnPlaneR(
 void ComponentAnalyticField::AddPixelOnPlanePhi(
     const double phi, const double rmin, const double rmax, const double zmin,
     const double zmax, const std::string& label, const double gap) {
-  if (!m_polar || (!m_ynplan[2] && !m_ynplan[3])) {
-    std::cerr << m_className << "::AddPixelOnPlanePhi:\n"
-              << "    There are no planes at constant phi.\n";
-    return;
-  }
-
-  if (fabs(rmax - rmin) < Small || fabs(zmax - zmin) < Small) {
-    std::cerr << m_className << "::AddPixelOnPlanePhi:\n"
-              << "    Pixel width must be greater than zero.\n";
-    return;
-  }
-  if (rmin < Small || rmax < Small) {
-    std::cerr << m_className << "::AddPixelOnPlanePhi:\n"
-              << "    Radius must be greater than zero.\n";
-    return;
-  }
-
-  if (label.empty()) {
-    std::cerr << m_className << "::AddPixelOnPlanePhi: "
-              << "Label must not be an empty string.\n";
-    return;
-  }
+  if (!m_polar || (!m_ynplan[2] && !m_ynplan[3]))
+    throw Exception("There are no planes at constant phi");
+  if (fabs(rmax - rmin) < Small || fabs(zmax - zmin) < Small)
+    throw Exception("Pixel width must be greater than zero");
+  if (rmin < Small || rmax < Small)
+    throw Exception("Radius must be greater than zero");
+  if (label.empty()) throw Exception("Label must not be an empty string");
 
   Pixel pixel;
   pixel.type = label;
@@ -1610,16 +1421,9 @@ void ComponentAnalyticField::EnableDipoleTerms(const bool on) {
 }
 
 void ComponentAnalyticField::SetPeriodicityX(const double s) {
-  if (m_polar) {
-    std::cerr << m_className << "::SetPeriodicityX:\n"
-              << "    Cannot use x-periodicity with polar coordinates.\n";
-    return;
-  }
-  if (s < Small) {
-    std::cerr << m_className << "::SetPeriodicityX:\n"
-              << "    Periodic length must be greater than zero.\n";
-    return;
-  }
+  if (m_polar)
+    throw Exception("Cannot use x-periodicity with polar coordinates");
+  if (s < Small) throw Exception("Periodic length must be greater than zero");
 
   m_periodic[0] = true;
   m_sx = s;
@@ -1627,16 +1431,9 @@ void ComponentAnalyticField::SetPeriodicityX(const double s) {
 }
 
 void ComponentAnalyticField::SetPeriodicityY(const double s) {
-  if (m_polar) {
-    std::cerr << m_className << "::SetPeriodicityY:\n"
-              << "    Cannot use y-periodicity with polar coordinates.\n";
-    return;
-  }
-  if (s < Small) {
-    std::cerr << m_className << "::SetPeriodicityY:\n"
-              << "    Periodic length must be greater than zero.\n";
-    return;
-  }
+  if (m_polar)
+    throw Exception("Cannot use y-periodicity with polar coordinates");
+  if (s < Small) throw Exception("Periodic length must be greater than zero");
 
   m_periodic[1] = true;
   m_sy = s;
@@ -1644,16 +1441,10 @@ void ComponentAnalyticField::SetPeriodicityY(const double s) {
 }
 
 void ComponentAnalyticField::SetPeriodicityPhi(const double s) {
-  if (!m_polar && !m_tube) {
-    std::cerr << m_className << "::SetPeriodicityPhi:\n"
-              << "    Cannot use phi-periodicity with Cartesian coordinates.\n";
-    return;
-  }
-  if (std::abs(360. - s * int(360. / s)) > 1.e-4) {
-    std::cerr << m_className << "::SetPeriodicityPhi:\n"
-              << "    Phi periods must divide 360; ignored.\n";
-    return;
-  }
+  if (!m_polar && !m_tube)
+    throw Exception("Cannot use phi-periodicity with Cartesian coordinates");
+  if (std::abs(360. - s * int(360. / s)) > 1.e-4)
+    throw Exception("Phi periods must divide 360");
 
   m_periodic[1] = true;
   m_sy = DegreeToRad * s;
@@ -1848,10 +1639,7 @@ bool ComponentAnalyticField::GetWire(const std::size_t i, double& x, double& y,
                                      double& diameter, double& voltage,
                                      std::string& label, double& length,
                                      double& charge, int& ntrap) const {
-  if (i >= m_nWires) {
-    std::cerr << m_className << "::GetWire: Index out of range.\n";
-    return false;
-  }
+  if (i >= m_nWires) throw Exception("Index out of range");
 
   if (m_polar) {
     double r = 0., theta = 0.;
@@ -1875,10 +1663,8 @@ bool ComponentAnalyticField::GetWire(const std::size_t i, double& x, double& y,
 bool ComponentAnalyticField::GetPlaneX(const std::size_t i, double& x,
                                        double& voltage,
                                        std::string& label) const {
-  if (m_polar || i >= 2 || (i == 1 && !m_ynplan[1])) {
-    std::cerr << m_className << "::GetPlaneX: Index out of range.\n";
-    return false;
-  }
+  if (m_polar || i >= 2 || (i == 1 && !m_ynplan[1]))
+    throw Exception("Index out of range");
 
   x = m_coplan[i];
   voltage = m_vtplan[i];
@@ -1889,10 +1675,8 @@ bool ComponentAnalyticField::GetPlaneX(const std::size_t i, double& x,
 bool ComponentAnalyticField::GetPlaneY(const std::size_t i, double& y,
                                        double& voltage,
                                        std::string& label) const {
-  if (m_polar || i >= 2 || (i == 1 && !m_ynplan[3])) {
-    std::cerr << m_className << "::GetPlaneY: Index out of range.\n";
-    return false;
-  }
+  if (m_polar || i >= 2 || (i == 1 && !m_ynplan[3]))
+    throw Exception("Index out of range");
 
   y = m_coplan[i + 2];
   voltage = m_vtplan[i + 2];
@@ -1903,10 +1687,8 @@ bool ComponentAnalyticField::GetPlaneY(const std::size_t i, double& y,
 bool ComponentAnalyticField::GetPlaneR(const std::size_t i, double& r,
                                        double& voltage,
                                        std::string& label) const {
-  if (!m_polar || i >= 2 || (i == 1 && !m_ynplan[1])) {
-    std::cerr << m_className << "::GetPlaneR: Index out of range.\n";
-    return false;
-  }
+  if (!m_polar || i >= 2 || (i == 1 && !m_ynplan[1]))
+    throw Exception("Index out of range");
 
   r = exp(m_coplan[i]);
   voltage = m_vtplan[i];
@@ -1917,10 +1699,8 @@ bool ComponentAnalyticField::GetPlaneR(const std::size_t i, double& r,
 bool ComponentAnalyticField::GetPlanePhi(const std::size_t i, double& phi,
                                          double& voltage,
                                          std::string& label) const {
-  if (!m_polar || i >= 2 || (i == 1 && !m_ynplan[3])) {
-    std::cerr << m_className << "::GetPlanePhi: Index out of range.\n";
-    return false;
-  }
+  if (!m_polar || i >= 2 || (i == 1 && !m_ynplan[3]))
+    throw Exception("Index out of range");
 
   phi = RadToDegree * m_coplan[i + 2];
   voltage = m_vtplan[i + 2];
@@ -1950,10 +1730,7 @@ bool ComponentAnalyticField::ElectricFieldAtWire(const std::size_t iw,
   //-----------------------------------------------------------------------
   ex = ey = 0.;
   // Check the wire number.
-  if (iw >= m_nWires) {
-    std::cerr << m_className << "::ElectricFieldAtWire: Index out of range.\n";
-    return false;
-  }
+  if (iw >= m_nWires) throw Exception("Index out of range");
   // Set the flags appropriately.
   std::vector<bool> cnalso(m_nWires, true);
   cnalso[iw] = false;
@@ -2020,29 +1797,18 @@ bool ComponentAnalyticField::ElectricFieldAtWire(const std::size_t iw,
 
 void ComponentAnalyticField::SetScanningGrid(const std::size_t nX,
                                              const std::size_t nY) {
-  if (nX < 2) {
-    std::cerr << m_className << "::SetScanningGrid:\n"
-              << "    Number of x-lines must be > 1.\n";
-  } else {
-    m_nScanX = nX;
-  }
-  if (nY < 2) {
-    std::cerr << m_className << "::SetScanningGrid:\n"
-              << "    Number of y-lines must be > 1.\n";
-  } else {
-    m_nScanY = nY;
-  }
+  if (nX < 2) throw Exception("Number of x-lines must be > 1");
+  m_nScanX = nX;
+  if (nY < 2) throw Exception("Number of y-lines must be > 1");
+  m_nScanY = nY;
 }
 
 void ComponentAnalyticField::SetScanningArea(const double xmin,
                                              const double xmax,
                                              const double ymin,
                                              const double ymax) {
-  if (std::abs(xmax - xmin) < Small || std::abs(ymax - ymin) < Small) {
-    std::cerr << m_className << "::SetScanningArea:\n"
-              << "    Zero range not permitted.\n";
-    return;
-  }
+  if (std::abs(xmax - xmin) < Small || std::abs(ymax - ymin) < Small)
+    throw Exception("Zero range not permitted");
   m_scanRange = ScanningRange::User;
   m_xScanMin = std::min(xmin, xmax);
   m_xScanMax = std::max(xmin, xmax);
@@ -2051,13 +1817,9 @@ void ComponentAnalyticField::SetScanningArea(const double xmin,
 }
 
 void ComponentAnalyticField::SetScanningAreaFirstOrder(const double scale) {
+  if (scale <= 0.) throw Exception("Scaling factor must be > 0");
   m_scanRange = ScanningRange::FirstOrder;
-  if (scale > 0.) {
-    m_scaleRange = scale;
-  } else {
-    std::cerr << m_className << "::SetScanningAreaFirstOrder:\n"
-              << "    Scaling factor must be > 0.\n";
-  }
+  m_scaleRange = scale;
 }
 
 void ComponentAnalyticField::SetGravity(const double dx, const double dy,
@@ -2084,19 +1846,9 @@ bool ComponentAnalyticField::ForcesOnWire(
     const std::size_t iw, std::vector<double>& xMap, std::vector<double>& yMap,
     std::vector<std::vector<double> >& fxMap,
     std::vector<std::vector<double> >& fyMap) {
-  if (!m_cellset && !Prepare()) {
-    std::cerr << m_className << "::ForcesOnWire: Cell not set up.\n";
-    return false;
-  }
-
-  if (iw >= m_nWires) {
-    std::cerr << m_className << "::ForcesOnWire: Wire index out of range.\n";
-    return false;
-  }
-  if (m_polar) {
-    std::cerr << m_className << "::ForcesOnWire: Cannot handle polar cells.\n";
-    return false;
-  }
+  if (!m_cellset && !Prepare()) throw Exception("Cell not set up");
+  if (iw >= m_nWires) throw Exception("Wire index out of range");
+  if (m_polar) throw Exception("Cannot handle polar cells");
   const auto& wire = m_w[iw];
   // Compute a 'safe box' around the wire.
   double bxmin = m_perx ? wire.x - 0.5 * m_sx : 2 * m_xmin - m_xmax;
@@ -2290,11 +2042,7 @@ bool ComponentAnalyticField::ForcesOnWire(
 }
 
 void ComponentAnalyticField::SetNumberOfSteps(const std::size_t n) {
-  if (n == 0) {
-    std::cerr << m_className << "::SetNumberOfSteps:\n"
-              << "    Number of steps must be > 0.\n";
-    return;
-  }
+  if (n == 0) throw Exception("Number of steps must be > 0");
   m_nSteps = n;
 }
 
@@ -2302,31 +2050,16 @@ bool ComponentAnalyticField::WireDisplacement(
     const std::size_t iw, const bool detailed, std::vector<double>& csag,
     std::vector<double>& xsag, std::vector<double>& ysag, double& stretch,
     const bool print) {
-  if (!m_cellset && !Prepare()) {
-    std::cerr << m_className << "::WireDisplacement: Cell not set up.\n";
-    return false;
-  }
-  if (iw >= m_nWires) {
-    std::cerr << m_className
-              << "::WireDisplacement: Wire index out of range.\n";
-    return false;
-  }
-  if (m_polar) {
-    std::cerr << m_className
-              << "::WireDisplacement: Cannot handle polar cells.\n";
-    return false;
-  }
+  if (!m_cellset && !Prepare()) throw Exception("Cell not set up");
+  if (iw >= m_nWires) throw Exception("Wire index out of range");
+  if (m_polar) throw Exception("Cannot handle polar cells");
   const auto& wire = m_w[iw];
   // Save the original coordinates.
   const double x0 = wire.x;
   const double y0 = wire.y;
   // First-order approximation.
-  if (!Setup()) {
-    std::cerr << m_className << "::WireDisplacement:\n"
-              << "    Charge calculation failed at central position.\n";
-    return false;
-  }
-
+  if (!Setup())
+    throw Exception("Charge calculation failed at central position");
   double fx = 0., fy = 0.;
   if (m_useElectrostaticForce) {
     double ex = 0., ey = 0.;
@@ -2381,11 +2114,8 @@ bool ComponentAnalyticField::WireDisplacement(
                                           std::vector<double>(m_nScanY, 0.));
   std::vector<std::vector<double> > fyMap(m_nScanX,
                                           std::vector<double>(m_nScanY, 0.));
-  if (!ForcesOnWire(iw, xMap, yMap, fxMap, fyMap)) {
-    std::cerr << m_className << "::WireDisplacement:\n"
-              << "    Could not compute the electrostatic force table.\n";
-    return false;
-  }
+  if (!ForcesOnWire(iw, xMap, yMap, fxMap, fyMap))
+    throw Exception("Could not compute the electrostatic force table");
   // Compute the detailed wire shift.
   if (!SagDetailed(wire, xMap, yMap, fxMap, fyMap, csag, xsag, ysag)) {
     std::cerr << m_className << "::WireDisplacement: Wire " << iw << ".\n"
@@ -2757,19 +2487,11 @@ void ComponentAnalyticField::CellInit() {
 bool ComponentAnalyticField::Prepare() {
   std::lock_guard<std::mutex> guard(m_mutex);
   // Check that the cell makes sense.
-  if (!CellCheck()) {
-    std::cerr << m_className << "::Prepare:\n"
-              << "    The cell does not meet the requirements.\n";
-    return false;
-  }
+  if (!CellCheck()) throw Exception("The cell does not meet the requirements");
   if (m_debug) std::cout << m_className << "::Prepare: Cell check ok.\n";
 
   // Determine the cell type.
-  if (!CellType()) {
-    std::cerr << m_className << "::Prepare:\n"
-              << "    Type identification of the cell failed.\n";
-    return false;
-  }
+  if (!CellType()) throw Exception("Type identification of the cell failed");
   if (m_debug) std::cout << "    Cell is of type " << CellType() << ".\n";
 
   // Determine the smallest feature size.
@@ -2830,19 +2552,13 @@ bool ComponentAnalyticField::Prepare() {
   m_dmin = dmin < std::numeric_limits<double>::max() ? dmin : -1.;
 
   // Calculate the charges.
-  if (!Setup()) {
-    std::cerr << m_className << "::Prepare: Charge calculation failed.\n";
-    return false;
-  }
+  if (!Setup()) throw Exception("Charge calculation failed");
   if (m_debug) {
     std::cout << "    Calculation of the charges was successful.\n";
   }
 
   // Assign default gaps for strips and pixels.
-  if (!PrepareStrips()) {
-    std::cerr << m_className << "::Prepare: Strip/pixel preparation failed.\n";
-    return false;
-  }
+  if (!PrepareStrips()) throw Exception("Strip/pixel preparation failed");
 
   m_cellset = true;
 
@@ -3271,12 +2987,8 @@ bool ComponentAnalyticField::CellCheck() {
   if (m_ynplan[3]) ++nElements;
   if (m_tube) ++nElements;
 
-  if (nElements < 2) {
-    std::cerr << m_className << "::CellCheck:\n"
-              << "    At least 2 elements are necessary.\n"
-              << "    Cell rejected.\n";
-    return false;
-  }
+  if (nElements < 2)
+    throw Exception("At least 2 elements are necessary. Cell rejected");
 
   // Determine maximum and minimum coordinates and potentials.
   bool setx = false;
@@ -3840,11 +3552,8 @@ void ComponentAnalyticField::AddReadout(const std::string& label,
 
 void ComponentAnalyticField::SetNumberOfCellCopies(const std::size_t nf) {
   if (nf > 0) {
-    if ((nf & (nf - 1)) != 0) {
-      std::cerr << m_className << "::SetNumberOfCellCopies:\n"
-                << "    Argument must be an integral power of 2.\n";
-      return;
-    }
+    if ((nf & (nf - 1)) != 0)
+      throw Exception("Argument must be an integral power of 2");
   }
   m_nFourier = nf;
   m_sigset = false;
@@ -3968,10 +3677,7 @@ bool ComponentAnalyticField::Update(const std::vector<double>& vw,
   if (m_tube) m_vttube = vp[4];
 
   // Recalculate the capacitance matrix and the charges.
-  if (!Setup()) {
-    std::cerr << m_className << "::Update: Error computing the charges.\n";
-    return false;
-  }
+  if (!Setup()) throw Exception("Error computing the charges");
 
   // Add dipole terms if required.
   if (m_dipole) {
@@ -10615,26 +10321,10 @@ bool ComponentAnalyticField::MultipoleMoments(const std::size_t iw,
   //-----------------------------------------------------------------------
   if (!m_cellset && !Prepare()) return false;
   // Check input parameters.
-  if (iw >= m_nWires) {
-    std::cerr << m_className << "::MultipoleMoments:\n"
-              << "    Wire index out of range.\n";
-    return false;
-  }
-  if (eps <= 0.) {
-    std::cerr << m_className << "::MultipoleMoments:\n"
-              << "    Epsilon must be positive.\n";
-    return false;
-  }
-  if (nPoles == 0) {
-    std::cerr << m_className << "::MultipoleMoments:\n"
-              << "    Multipole order out of range.\n";
-    return false;
-  }
-  if (rmult <= 0.) {
-    std::cerr << m_className << "::MultipoleMoments:\n"
-              << "    Radius multiplication factor out of range.\n";
-    return false;
-  }
+  if (iw >= m_nWires) throw Exception("Wire index out of range");
+  if (eps <= 0.) throw Exception("Epsilon must be positive");
+  if (nPoles == 0) throw Exception("Multipole order out of range");
+  if (rmult <= 0.) throw Exception("Radius multiplication factor out of range");
 
   const double xw = m_w[iw].x;
   const double yw = m_w[iw].y;
@@ -10785,15 +10475,8 @@ bool ComponentAnalyticField::OptimiseOnTrack(
   // -----------------------------------------------------------------------
   //  OPTSET - Routine attempting to find proper voltage settings.
   // -----------------------------------------------------------------------
-  if (nP < 1) {
-    std::cerr << m_className << "::OptimiseOnTrack: Number of points < 1.\n";
-    return false;
-  }
-
-  if (groups.empty()) {
-    std::cerr << m_className << "::OptimiseOnTrack: No electrode groups.\n";
-    return false;
-  }
+  if (nP < 1) throw Exception("Number of points < 1");
+  if (groups.empty()) throw Exception("No electrode groups");
 
   // Use a constant target value for now.
   std::string target_function = std::to_string(target);
@@ -10813,11 +10496,7 @@ bool ComponentAnalyticField::OptimiseOnTrack(
     variables = {"x", "y", "ex", "ey", "e", "v"};
   }
   auto fPtr = MakeFunction("fField", field_function, variables);
-  if (!fPtr) {
-    std::cerr << m_className << "::OptimiseOnTrack: "
-              << "Error in the field function.\n";
-    return false;
-  }
+  if (!fPtr) throw Exception("Error in the field function");
   typedef std::function<double(const std::vector<double>&)> Fcn;
   Fcn& fField = *((Fcn*)fPtr);
 
@@ -10831,11 +10510,7 @@ bool ComponentAnalyticField::OptimiseOnTrack(
     variables = {"x", "y"};
   }
   fPtr = MakeFunction("fTarget", target_function, variables);
-  if (!fPtr) {
-    std::cerr << m_className << "::OptimiseOnTrack: "
-              << "Error in the target function.\n";
-    return false;
-  }
+  if (!fPtr) throw Exception("Error in the target function");
   Fcn& fTarget = *((Fcn*)fPtr);
 
   // TODO: weight function.
@@ -10864,11 +10539,7 @@ bool ComponentAnalyticField::OptimiseOnTrack(
   std::vector<std::vector<std::size_t> > wiresInGroup;
   std::vector<std::vector<std::size_t> > planesInGroup;
   InitialiseFitParameters(groups, vw0, vp0, aFit, wiresInGroup, planesInGroup);
-  if (aFit.empty()) {
-    std::cerr << m_className << "::OptimiseOnTrack: "
-              << "Setting fitting parameters failed.\n";
-    return false;
-  }
+  if (aFit.empty()) throw Exception("Setting fitting parameters failed");
 
   auto fFit = [&](const double s, const std::vector<double>& par) {
     // -------------------------------------------------------------------
@@ -10910,11 +10581,8 @@ bool ComponentAnalyticField::OptimiseOnTrack(
   // Carry out the fitting itself.
   if (!Numerics::LeastSquaresFit(fFit, aFit, eFit, xFit, yFit, wFit,
                                  m_optNitmax, m_optDist, chi2, m_optEps, print,
-                                 m_debug)) {
-    std::cerr << m_className << "::OptimiseOnTrack:\n"
-              << "    The new potentials do not fulfill your requirements.\n";
-    return false;
-  }
+                                 m_debug))
+    throw Exception("The new potentials do not fulfill your requirements");
 
   // Calculate the charges for the final result.
   std::vector<double> vw = vw0;
@@ -10923,11 +10591,8 @@ bool ComponentAnalyticField::OptimiseOnTrack(
     for (std::size_t iw : wiresInGroup[i]) vw[iw] += aFit[i];
     for (size_t ip : planesInGroup[i]) vp[ip] += aFit[i];
   }
-  if (!Update(vw, vp)) {
-    std::cerr << m_className << "::OptimiseOnTrack:\n"
-              << "    Failed to compute the charges for the final settings.\n";
-    return false;
-  }
+  if (!Update(vw, vp))
+    throw Exception("Failed to compute the charges for the final settings");
   return true;
 }
 
@@ -10940,15 +10605,8 @@ bool ComponentAnalyticField::OptimiseOnGrid(
   //  OPTSET - Routine attempting to find proper voltage settings.
   // -----------------------------------------------------------------------
 
-  if (nX * nY < 1) {
-    std::cerr << m_className << "::OptimiseOnGrid: Number of points < 1.\n";
-    return false;
-  }
-
-  if (groups.empty()) {
-    std::cerr << m_className << "::OptimiseOnGrid: No electrode groups.\n";
-    return false;
-  }
+  if (nX * nY < 1) throw Exception("Number of points < 1");
+  if (groups.empty()) throw Exception("No electrode groups");
 
   // Use a constant target value for now.
   std::string target_function = std::to_string(target);
@@ -10968,11 +10626,7 @@ bool ComponentAnalyticField::OptimiseOnGrid(
     variables = {"x", "y", "ex", "ey", "e", "v"};
   }
   auto fPtr = MakeFunction("fField", field_function, variables);
-  if (!fPtr) {
-    std::cerr << m_className << "::OptimiseOnGrid: "
-              << "Error in the field function.\n";
-    return false;
-  }
+  if (!fPtr) throw Exception("Error in the field function");
   typedef std::function<double(const std::vector<double>&)> Fcn;
   Fcn& fField = *((Fcn*)fPtr);
 
@@ -10986,11 +10640,7 @@ bool ComponentAnalyticField::OptimiseOnGrid(
     variables = {"x", "y"};
   }
   fPtr = MakeFunction("fTarget", target_function, variables);
-  if (!fPtr) {
-    std::cerr << m_className << "::OptimiseOnGrid: "
-              << "Error in the target function.\n";
-    return false;
-  }
+  if (!fPtr) throw Exception("Error in the target function");
   Fcn& fTarget = *((Fcn*)fPtr);
 
   const size_t nP = nX * nY;
@@ -11023,11 +10673,7 @@ bool ComponentAnalyticField::OptimiseOnGrid(
   std::vector<std::vector<std::size_t> > wiresInGroup;
   std::vector<std::vector<std::size_t> > planesInGroup;
   InitialiseFitParameters(groups, vw0, vp0, aFit, wiresInGroup, planesInGroup);
-  if (aFit.empty()) {
-    std::cerr << m_className << "::OptimiseOnGrid: "
-              << "Setting fitting parameters failed.\n";
-    return false;
-  }
+  if (aFit.empty()) throw Exception("Setting fitting parameters failed");
 
   auto fFit = [&](const double s, const std::vector<double>& par) {
     // First set the potentials.
@@ -11066,11 +10712,8 @@ bool ComponentAnalyticField::OptimiseOnGrid(
   // Carry out the fitting itself.
   if (!Numerics::LeastSquaresFit(fFit, aFit, eFit, xFit, yFit, wFit,
                                  m_optNitmax, m_optDist, chi2, m_optEps, print,
-                                 m_debug)) {
-    std::cerr << m_className << "::OptimiseOnGrid:\n"
-              << "    The new potentials do not fulfill your requirements.\n";
-    return false;
-  }
+                                 m_debug))
+    throw Exception("The new potentials do not fulfill your requirements");
 
   // Calculate the charges for the final result.
   std::vector<double> vw = vw0;
@@ -11079,11 +10722,8 @@ bool ComponentAnalyticField::OptimiseOnGrid(
     for (std::size_t iw : wiresInGroup[i]) vw[iw] += aFit[i];
     for (size_t ip : planesInGroup[i]) vp[ip] += aFit[i];
   }
-  if (!Update(vw, vp)) {
-    std::cerr << m_className << "::OptimiseOnGrid:\n"
-              << "    Failed to compute the charges for the final settings.\n";
-    return false;
-  }
+  if (!Update(vw, vp))
+    throw Exception("Failed to compute the charges for the final settings");
   return true;
 }
 
@@ -11095,15 +10735,8 @@ bool ComponentAnalyticField::OptimiseOnWires(
   //  OPTSET - Routine attempting to find proper voltage settings.
   // -----------------------------------------------------------------------
 
-  if (wires.empty()) {
-    std::cerr << "OptimiseOnWires: Number of wires < 1.\n";
-    return false;
-  }
-
-  if (groups.empty()) {
-    std::cerr << m_className << "::OptimiseOnWires: No electrode groups.\n";
-    return false;
-  }
+  if (wires.empty()) throw Exception("Number of wires < 1");
+  if (groups.empty()) throw Exception("No electrode groups");
 
   // Use a constant target value for now.
   std::string target_function = std::to_string(target);
@@ -11123,11 +10756,7 @@ bool ComponentAnalyticField::OptimiseOnWires(
     variables = {"x", "y", "ex", "ey", "e", "v"};
   }
   auto fPtr = MakeFunction("fField", field_function, variables);
-  if (!fPtr) {
-    std::cerr << m_className << "::OptimiseOnWires: "
-              << "Error in the field function.\n";
-    return false;
-  }
+  if (!fPtr) throw Exception("Error in the field function");
   typedef std::function<double(const std::vector<double>&)> Fcn;
   Fcn& fField = *((Fcn*)fPtr);
 
@@ -11141,11 +10770,7 @@ bool ComponentAnalyticField::OptimiseOnWires(
     variables = {"x", "y"};
   }
   fPtr = MakeFunction("fTarget", target_function, variables);
-  if (!fPtr) {
-    std::cerr << m_className << "::OptimiseOnWires: "
-              << "Error in the target function.\n";
-    return false;
-  }
+  if (!fPtr) throw Exception("Error in the target function");
   Fcn& fTarget = *((Fcn*)fPtr);
 
   const size_t nW = wires.size();
@@ -11175,11 +10800,7 @@ bool ComponentAnalyticField::OptimiseOnWires(
   std::vector<std::vector<std::size_t> > wiresInGroup;
   std::vector<std::vector<std::size_t> > planesInGroup;
   InitialiseFitParameters(groups, vw0, vp0, aFit, wiresInGroup, planesInGroup);
-  if (aFit.empty()) {
-    std::cerr << m_className << "::OptimiseOnWires: "
-              << "Setting fitting parameters failed.\n";
-    return false;
-  }
+  if (aFit.empty()) throw Exception("Setting fitting parameters failed");
 
   auto fFit = [&](const double s, const std::vector<double>& par) {
     // First set the potentials.
@@ -11229,11 +10850,8 @@ bool ComponentAnalyticField::OptimiseOnWires(
   // Carry out the fitting itself.
   if (!Numerics::LeastSquaresFit(fFit, aFit, eFit, xFit, yFit, wFit,
                                  m_optNitmax, m_optDist, chi2, m_optEps, print,
-                                 m_debug)) {
-    std::cerr << m_className << "::OptimiseOnWires:\n"
-              << "    The new potentials do not fulfill your requirements.\n";
-    return false;
-  }
+                                 m_debug))
+    throw Exception("The new potentials do not fulfill your requirements");
 
   // Calculate the charges for the final result.
   std::vector<double> vw = vw0;
@@ -11242,11 +10860,8 @@ bool ComponentAnalyticField::OptimiseOnWires(
     for (std::size_t iw : wiresInGroup[i]) vw[iw] += aFit[i];
     for (size_t ip : planesInGroup[i]) vp[ip] += aFit[i];
   }
-  if (!Update(vw, vp)) {
-    std::cerr << m_className << "::OptimiseOnWires:\n"
-              << "    Failed to compute the charges for the final settings.\n";
-    return false;
-  }
+  if (!Update(vw, vp))
+    throw Exception("Failed to compute the charges for the final settings");
   return true;
 }
 

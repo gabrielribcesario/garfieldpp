@@ -68,29 +68,20 @@ double Component::ElectricPotential(const double x, const double y,
 void Component::WeightingField(const double /*x*/, const double /*y*/,
                                const double /*z*/, double& wx, double& wy,
                                double& wz, const std::string& /*label*/) {
-  if (m_debug) {
-    std::cerr << m_className << "::WeightingField: Function not implemented.\n";
-  }
-  wx = wy = wz = 0.;
+  throw Exception("not implemented");
 }
 
 void Component::DelayedWeightingField(const double /*x*/, const double /*y*/,
                                       const double /*z*/, const double /*t*/,
                                       double& wx, double& wy, double& wz,
                                       const std::string& /*label*/) {
-  if (m_debug) {
-    std::cerr << m_className << "::DelayedWeightingField: Not implemented.\n";
-  }
-  wx = wy = wz = 0.;
+  throw Exception("not implemented");
 }
 
 double Component::WeightingPotential(const double /*x*/, const double /*y*/,
                                      const double /*z*/,
                                      const std::string& /*label*/) {
-  if (m_debug) {
-    std::cerr << m_className << "::WeightingPotential: Not implemented.\n";
-  }
-  return 0.;
+  throw Exception("not implemented");
 }
 
 double Component::DelayedWeightingPotential(const double /*x*/,
@@ -98,11 +89,7 @@ double Component::DelayedWeightingPotential(const double /*x*/,
                                             const double /*z*/,
                                             const double /*t*/,
                                             const std::string& /*label*/) {
-  if (m_debug) {
-    std::cerr << m_className
-              << "::DelayedWeightingPotential: Not implemented.\n";
-  }
-  return 0.;
+  throw Exception("not implemented");
 }
 
 void Component::DelayedWeightingPotentials(const double x, const double y,
@@ -167,7 +154,7 @@ double Component::CellSizeZ() {
 
 bool Component::GetNode(const size_t /*i*/, double& /*x*/, double& /*y*/,
                         double& /*z*/) const {
-  return false;
+  throw Exception("not implemented");
 }
 
 bool Component::CrossedWire(const double /*x0*/, const double /*y0*/,
@@ -175,23 +162,20 @@ bool Component::CrossedWire(const double /*x0*/, const double /*y0*/,
                             const double /*y1*/, const double /*z1*/,
                             double& /*xc*/, double& /*yc*/, double& /*zc*/,
                             const bool /*centre*/, double& /*rc*/) {
-  return false;
+  throw Exception("not implemented");
 }
 
 bool Component::InTrapRadius(const double /*q0*/, const double x0,
                              const double y0, const double /*z0*/, double& xw,
                              double& yw, double& rw) {
-  xw = x0;
-  yw = y0;
-  rw = 0.;
-  return false;
+  throw Exception("not implemented");
 }
 
 bool Component::CrossedPlane(const double /*x0*/, const double /*y0*/,
                              const double /*z0*/, const double /*x1*/,
                              const double /*y1*/, const double /*z1*/,
                              double& /*xc*/, double& /*yc*/, double& /*zc*/) {
-  return false;
+  throw Exception("not implemented");
 }
 
 bool Component::HasMagneticField() const {
