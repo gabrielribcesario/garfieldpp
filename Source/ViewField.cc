@@ -215,14 +215,10 @@ ViewField::Parameter ViewField::GetPar(const std::string& option,
 void ViewField::Draw2d(const std::string& option, const bool contour,
                        const bool wfield, const std::string& electrode,
                        const std::string& drawopt, const double t) {
-  if (!m_sensor && !m_component) {
-    std::cerr << m_className << "::Draw2d:\n"
-              << "    Neither sensor nor component are defined.\n";
-    return;
-  }
-
+  if (!m_sensor && !m_component)
+    throw Exception("Neither sensor nor component are defined");
   // Determine the x-y range.
-  if (!SetPlotLimits()) return;
+  if (!SetPlotLimits()) throw Exception("x-y range udefined");
 
   // Determine the quantity to be plotted.
   std::string title;
@@ -356,22 +352,14 @@ void ViewField::DrawProfile(const double x0, const double y0, const double z0,
                             const std::string& option, const bool wfield,
                             const std::string& electrode,
                             const bool normalised) {
-  if (!m_sensor && !m_component) {
-    std::cerr << m_className << "::DrawProfile:\n"
-              << "    Neither sensor nor component are defined.\n";
-    return;
-  }
-
+  if (!m_sensor && !m_component)
+    throw Exception("Neither sensor nor component are defined");
   // Check the distance between the two points.
   double dx = x1 - x0;
   double dy = y1 - y0;
   double dz = z1 - z0;
-  if (dx * dx + dy * dy + dz * dz <= 0.) {
-    std::cerr << m_className << "::DrawProfile:\n"
-              << "    Start and end points coincide.\n";
-    return;
-  }
-
+  if (dx * dx + dy * dy + dz * dz <= 0.)
+    throw Exception("Start and end points coincide");
   // Determine the quantity to be plotted.
   std::string title;
   bool bfield = false;
@@ -665,20 +653,13 @@ void ViewField::PlotFieldLines(const std::vector<double>& x0,
                                const std::vector<double>& z0,
                                const bool electron, const bool axis,
                                const short col) {
-  if (x0.empty() || y0.empty() || z0.empty()) return;
+  if (x0.empty() || y0.empty() || z0.empty())
+    throw Exception("x0, y0 or z0 is empty");
   const size_t nLines = x0.size();
-  if (y0.size() != nLines || z0.size() != nLines) {
-    std::cerr << m_className << "::PlotLines:\n"
-              << "    Mismatch in number of x/y/z coordinates.\n";
-    return;
-  }
-
-  if (!m_sensor && !m_component) {
-    std::cerr << m_className << "::PlotFieldLines:\n"
-              << "    Neither sensor nor component are defined.\n";
-    return;
-  }
-
+  if (y0.size() != nLines || z0.size() != nLines)
+    throw Exception("Mismatch in number of x/y/z coordinates");
+  if (!m_sensor && !m_component)
+    throw Exception("Neither sensor nor component are defined");
   auto pad = GetCanvas();
   pad->cd();
   pad->SetTitle("Field lines");
@@ -686,11 +667,8 @@ void ViewField::PlotFieldLines(const std::vector<double>& x0,
   const bool rangeSet = RangeSet(pad);
   if (axis || !rangeSet) {
     // Determine the plot limits.
-    if (!SetPlotLimits()) {
-      std::cerr << m_className << "::PlotFieldLines:\n"
-                << "     Could not determine the plot limits.\n";
-      return;
-    }
+    if (!SetPlotLimits())
+      throw Exception("Could not determine the plot limits");
   }
   if (axis) {
     auto frame = pad->DrawFrame(m_xMinPlot, m_yMinPlot, m_xMaxPlot, m_yMaxPlot);
@@ -744,11 +722,7 @@ bool ViewField::EqualFluxIntervals(const double x0, const double y0,
                                    std::vector<double>& yf,
                                    std::vector<double>& zf,
                                    const std::size_t nPoints) const {
-  if (nPoints < 2) {
-    std::cerr << m_className << "::EqualFluxIntervals:\n"
-              << "    Number of flux lines must be > 1.\n";
-    return false;
-  }
+  if (nPoints < 2) throw Exception("Number of flux lines must be > 1");
 
   // Set integration intervals.
   constexpr std::size_t nV = 5;
@@ -840,12 +814,7 @@ bool ViewField::FixedFluxIntervals(const double x0, const double y0,
                                    std::vector<double>& yf,
                                    std::vector<double>& zf,
                                    const double interval) const {
-  if (interval <= 0.) {
-    std::cerr << m_className << "::FixedFluxIntervals:\n"
-              << "    Flux interval must be > 0.\n";
-    return false;
-  }
-
+  if (interval <= 0.) throw Exception("Flux interval must be > 0");
   // Set integration intervals.
   constexpr std::size_t nV = 5;
   // Compute the inplane vector normal to the track.
