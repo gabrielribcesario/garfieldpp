@@ -770,10 +770,7 @@ void ViewMedium::PlotAlphaEta(const std::string& opt, const char xaxis) {
 
 void ViewMedium::PlotVelocity(const Axis xaxis, const Charge charge,
                               const bool same) {
-  if (!m_medium) {
-    std::cerr << m_className << "::PlotVelocity: Medium is not defined.\n";
-    return;
-  }
+  if (!m_medium) throw Exception("Medium is not defined");
   if (xaxis != m_xaxis) {
     ResetX(xaxis);
     ResetY();
