@@ -40,10 +40,7 @@ bool TrackSimple::NewTrack(const double x0, const double y0, const double z0,
   m_clusters.clear();
   // Make sure we are inside a medium.
   Medium* medium = m_sensor->GetMedium(x0, y0, z0);
-  if (!medium) {
-    std::cerr << m_className << "::NewTrack: No medium at initial position.\n";
-    return false;
-  }
+  if (!medium) throw Exception("No medium at initial position");
 
   double x = x0;
   double y = y0;
