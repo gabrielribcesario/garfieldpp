@@ -45,24 +45,14 @@ void ViewGeometry::Plot(const bool twod) {
 }
 
 void ViewGeometry::Plot3d() {
-  if (!m_geometry) {
-    std::cerr << m_className << "::Plot3d: Geometry is not defined.\n";
-    return;
-  }
-
+  if (!m_geometry) throw Exception("Geometry is not defined");
   const auto nSolids = m_geometry->GetNumberOfSolids();
-  if (nSolids == 0) {
-    std::cerr << m_className << "::Plot3d: Geometry is empty.\n";
-    return;
-  }
-
+  if (nSolids == 0) throw Exception("Geometry is empty");
   // Get the bounding box.
   double xMin = 0., yMin = 0., zMin = 0.;
   double xMax = 0., yMax = 0., zMax = 0.;
-  if (!m_geometry->GetBoundingBox(xMin, yMin, zMin, xMax, yMax, zMax)) {
-    std::cerr << m_className << "::Plot3d: Cannot retrieve bounding box.\n";
-    return;
-  }
+  if (!m_geometry->GetBoundingBox(xMin, yMin, zMin, xMax, yMax, zMax))
+    throw Exception("Cannot retrieve bounding box");
   auto pad = GetCanvas();
   pad->cd();
   gGeoManager = nullptr;
@@ -195,17 +185,9 @@ void ViewGeometry::Plot3d() {
 }
 
 void ViewGeometry::Plot2d() {
-  if (!m_geometry) {
-    std::cerr << m_className << "::Plot2d: Geometry is not defined.\n";
-    return;
-  }
-
+  if (!m_geometry) throw Exception("Geometry is not defined");
   const auto nSolids = m_geometry->GetNumberOfSolids();
-  if (nSolids == 0) {
-    std::cerr << m_className << "::Plot2d: Geometry is empty.\n";
-    return;
-  }
-
+  if (nSolids == 0) throw Exception("Geometry is empty");
   // Determine the plot limits.
   double x0 = 0., y0 = 0.;
   double x1 = 0., y1 = 0.;
@@ -220,10 +202,8 @@ void ViewGeometry::Plot2d() {
     std::array<double, 3> bbmin;
     std::array<double, 3> bbmax;
     if (!m_geometry->GetBoundingBox(bbmin[0], bbmin[1], bbmin[2], bbmax[0],
-                                    bbmax[1], bbmax[2])) {
-      std::cerr << m_className << "::Plot2d: Cannot retrieve bounding box.\n";
-      return;
-    }
+                                    bbmax[1], bbmax[2]))
+      throw Exception("Cannot retrieve bounding box");
     PlotLimits(bbmin, bbmax, x0, y0, x1, y1);
   }
 
@@ -280,24 +260,14 @@ void ViewGeometry::Plot2d() {
 }
 
 void ViewGeometry::PlotPanels() {
-  if (!m_geometry) {
-    std::cerr << m_className << "::PlotPanels: Geometry is not defined.\n";
-    return;
-  }
-
+  if (!m_geometry) throw Exception("Geometry is not defined");
   const auto nSolids = m_geometry->GetNumberOfSolids();
-  if (nSolids == 0) {
-    std::cerr << m_className << "::PlotPanels: Geometry is empty.\n";
-    return;
-  }
-
+  if (nSolids == 0) throw Exception("Geometry is empty");
   // Get the bounding box.
   double xMin = 0., yMin = 0., zMin = 0.;
   double xMax = 0., yMax = 0., zMax = 0.;
-  if (!m_geometry->GetBoundingBox(xMin, yMin, zMin, xMax, yMax, zMax)) {
-    std::cerr << m_className << "::PlotPanels: Cannot retrieve bounding box.\n";
-    return;
-  }
+  if (!m_geometry->GetBoundingBox(xMin, yMin, zMin, xMax, yMax, zMax))
+    throw Exception("Cannot retrieve bounding box");
   auto pad = GetCanvas();
   pad->cd();
 
