@@ -84,10 +84,7 @@ bool TrackDegrade::NewTrack(const double x0, const double y0, const double z0,
   m_clusters.clear();
   // Make sure we are inside a medium.
   Medium* medium = m_sensor->GetMedium(x0, y0, z0);
-  if (!medium) {
-    std::cerr << m_className << "::NewTrack: No medium at initial position.\n";
-    return false;
-  }
+  if (!medium) throw Exception("No medium at initial position");
   // Check if the medium has changed since the last call.
   if (medium->GetName() != m_mediumName ||
       fabs(medium->GetPressure() - m_pressure) > 1.e-4 ||
@@ -404,16 +401,10 @@ bool TrackDegrade::NewTrack(const double x0, const double y0, const double z0,
 }
 
 bool TrackDegrade::Initialise(Medium* medium, const bool verbose) {
-  if (!medium) {
-    std::cerr << m_className << "::Initialise: Null pointer.\n";
-    return false;
-  }
-  if (!medium->IsGas()) {
-    std::cerr << m_className << "::Initialise: Medium " << medium->GetName()
-              << " is not a gas.\n";
-    return false;
-  }
-
+  if (!medium) throw Exception("Medium is nullptr");
+  if (!medium->IsGas())
+    throw Exception(
+        std::string("Medium " + medium->GetName() + " is not a gas").c_str());
   // Get temperature and pressure.
   double pressure = medium->GetPressure();
   double temperature = medium->GetTemperature() - ZeroCelsius;
@@ -421,10 +412,7 @@ bool TrackDegrade::Initialise(Medium* medium, const bool verbose) {
   std::array<int64_t, 6> ngas;
   std::array<double, 6> frac;
   const std::size_t nComponents = medium->GetNumberOfComponents();
-  if (nComponents < 1) {
-    std::cerr << m_className << "::Initialise: Invalid gas mixture.\n";
-    return false;
-  }
+  if (nComponents < 1) throw Exception("Invalid gas mixture");
   std::vector<std::size_t> notdone = {13, 17, 20, 22, 24, 26, 27, 28,
                                       32, 33, 37, 38, 39, 40, 41, 42,
                                       43, 50, 51, 53, 54, 55, 56, 57};
