@@ -180,12 +180,8 @@ bool SolidHole::SolidPanels(std::vector<Panel>& panels) {
   const auto nPanels = panels.size();
   // Direction vector.
   const double fnorm = sqrt(m_dX * m_dX + m_dY * m_dY + m_dZ * m_dZ);
-  if (fnorm <= 0) {
-    std::cerr << "SolidHole::SolidPanels:\n"
-              << "    Zero norm direction vector; no panels generated.\n";
-    return false;
-  }
-
+  if (fnorm <= 0)
+    throw Exception("Zero norm direction vector; no panels generated");
   // Set the mean or the outer radius.
   double r1 = m_rLow;
   double r2 = m_rUp;

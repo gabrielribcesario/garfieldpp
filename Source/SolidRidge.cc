@@ -81,11 +81,8 @@ bool SolidRidge::SolidPanels(std::vector<Panel>& panels) {
   const std::size_t nPanels = panels.size();
   // Direction vector.
   const double fnorm = sqrt(m_dX * m_dX + m_dY * m_dY + m_dZ * m_dZ);
-  if (fnorm <= 0) {
-    std::cerr << "SolidRidge::SolidPanels:\n"
-              << "    Zero norm direction vector; no panels generated.\n";
-    return false;
-  }
+  if (fnorm <= 0)
+    throw Exception("Zero norm direction vector; no panels generated");
   double xv0, yv0, zv0;
   double xv1, yv1, zv1;
   double xv2, yv2, zv2;
