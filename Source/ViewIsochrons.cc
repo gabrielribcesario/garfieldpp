@@ -160,28 +160,17 @@ void ViewIsochrons::DriftIons(const bool negative) {
 }
 
 void ViewIsochrons::SetAspectRatioSwitch(const double ar) {
-  if (ar < 0.) {
-    std::cerr << m_className << "::SetAspectRatioSwitch: Value must be > 0.\n";
-    return;
-  }
+  if (ar < 0.) throw Exception("Value must be > 0");
   m_aspectRatio = ar;
 }
 
 void ViewIsochrons::SetLoopThreshold(const double thr) {
-  if (thr < 0. || thr > 1.) {
-    std::cerr << m_className << "::SetLoopThreshold:\n"
-              << "    Value must be between 0 and 1.\n";
-    return;
-  }
+  if (thr < 0. || thr > 1.) throw Exception("Value must be between 0 and 1");
   m_loopThreshold = thr;
 }
 
 void ViewIsochrons::SetConnectionThreshold(const double thr) {
-  if (thr < 0. || thr > 1.) {
-    std::cerr << m_className << "::SetConnectionThreshold:\n"
-              << "    Value must be between 0 and 1.\n";
-    return;
-  }
+  if (thr < 0. || thr > 1.) throw Exception("Value must be between 0 and 1");
   m_connectionThreshold = thr;
 }
 
@@ -189,20 +178,10 @@ void ViewIsochrons::PlotIsochrons(
     const double tstep, const std::vector<std::array<double, 3> >& points,
     const bool rev, const bool colour, const bool markers,
     const bool plotDriftLines) {
-  if (!m_sensor && !m_component) {
-    std::cerr << m_className << "::PlotIsochrons:\n"
-              << "    Neither sensor nor component are defined.\n";
-    return;
-  }
-  if (tstep <= 0.) {
-    std::cerr << m_className << "::PlotIsochrons: Time step must be > 0.\n";
-    return;
-  }
-  if (points.empty()) {
-    std::cerr << m_className << "::PlotIsochrons:\n"
-              << "    No starting points provided.\n";
-    return;
-  }
+  if (!m_sensor && !m_component)
+    throw Exception("Neither sensor nor component are defined");
+  if (tstep <= 0.) throw Exception("Time step must be > 0");
+  if (points.empty()) throw Exception("No starting points provided");
   if (!SetPlotLimits()) return;
   auto canvas = GetCanvas();
   canvas->cd();
@@ -225,19 +204,13 @@ void ViewIsochrons::PlotIsochrons(
   ComputeDriftLines(tstep, points, driftLines, startPoints, endPoints,
                     statusCodes, rev);
   const std::size_t nDriftLines = driftLines.size();
-  if (nDriftLines < 2) {
-    std::cerr << m_className << "::PlotIsochrons: Too few drift lines.\n";
-    return;
-  }
+  if (nDriftLines < 2) throw Exception("Too few drift lines");
   // Keep track of the largest number of contours.
   std::size_t nContours = 0;
   for (const auto& driftLine : driftLines) {
     nContours = std::max(nContours, driftLine.size());
   }
-  if (nContours == 0) {
-    std::cerr << m_className << "::PlotIsochrons: No contour lines.\n";
-    return;
-  }
+  if (nContours == 0) throw Exception("No contour lines");
 
   std::set<int> allStats;
   for (const auto stat : statusCodes) allStats.insert(stat);
