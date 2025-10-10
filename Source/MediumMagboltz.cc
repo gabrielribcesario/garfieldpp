@@ -3025,10 +3025,7 @@ bool Garfield::MediumMagboltz::ElectronCollision(
     const double e, int& type, int& level, double& e1, double& dx, double& dy,
     double& dz, std::vector<Secondary>& secondaries, int& band) {
   band = 0;
-  if (e <= 0.) {
-    std::cerr << m_className << "::ElectronCollision: Invalid energy.\n";
-    return false;
-  }
+  if (e <= 0.) throw Exception("Invalid energy");
   // Check if the electron energy is within the currently set range.
   if (e > m_eMax) {
     std::cerr << m_className << "::ElectronCollision:\n    Requested energy ("
