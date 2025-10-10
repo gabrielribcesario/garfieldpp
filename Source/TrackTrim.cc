@@ -6,6 +6,7 @@
 #include <iostream>
 #include <numeric>
 
+#include "Garfield/Exceptions.hh"
 #include "Garfield/FundamentalConstants.hh"
 #include "Garfield/GarfieldConstants.hh"
 #include "Garfield/Medium.hh"
@@ -97,7 +98,7 @@ void TrackTrim::SetCharge(const double q) {
 }
 
 void TrackTrim::SetParticle(const std::string& /*particle*/) {
-  std::cerr << m_className << "::SetParticle: Not applicable.\n";
+  throw Exception("Not applicable.");
 }
 
 bool TrackTrim::ReadFile(const std::string& filename, const std::size_t nIons,
@@ -112,12 +113,9 @@ bool TrackTrim::ReadFile(const std::string& filename, const std::size_t nIons,
   m_cluster = 0;
 
   std::ifstream infile(filename);
-  if (!infile) {
-    std::cerr << m_className << "::ReadFile:\n"
-              << "    Unable to open the EXYZ file (" << filename << ").\n";
-    return false;
-  }
-
+  if (!infile)
+    throw Exception(
+        std::string("Unable to open the EXYZ file (" + filename + ")").c_str());
   constexpr double Angstrom = 1.e-8;
   std::size_t nRead = 0;
   std::size_t ionNumber = 0;
@@ -246,11 +244,7 @@ bool TrackTrim::NewTrack(const double x0, const double y0, const double z0,
                          const double dz0) {
   // TRMGEN - Generates TRIM clusters
 
-  if (m_ions.empty()) {
-    std::cerr << m_className << "::NewTrack: No TRIM data present.\n";
-    return false;
-  }
-
+  if (m_ions.empty()) throw Exception("No TRIM data present");
   if (m_ion >= m_ions.size()) {
     // Rewind.
     std::cout << m_className << "::NewTrack: Rewinding.\n";
@@ -258,11 +252,7 @@ bool TrackTrim::NewTrack(const double x0, const double y0, const double z0,
   }
 
   // Verify that a sensor has been set.
-  if (!m_sensor) {
-    std::cerr << m_className << "::NewTrack: Sensor is not defined.\n";
-    return false;
-  }
-
+  if (!m_sensor) throw Exception("Sensor is not defined");
   // Set the initial direction.
   std::array<double, 3> v = {dx0, dy0, dz0};
   const double d0 = sqrt(dx0 * dx0 + dy0 * dy0 + dz0 * dz0);
@@ -278,10 +268,7 @@ bool TrackTrim::NewTrack(const double x0, const double y0, const double z0,
   }
 
   Medium* medium = m_sensor->GetMedium(x0, y0, z0);
-  if (!medium) {
-    std::cerr << m_className << "::NewTrack: No medium at initial point.\n";
-    return false;
-  }
+  if (!medium) throw Exception("No medium at initial point");
   double w = m_work > 0. ? m_work : medium->GetW();
   // Warn if the W value is not defined.
   if (w < Small) {
