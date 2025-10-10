@@ -1,5 +1,21 @@
 #include "Garfield/Exceptions.hh"
 
-int myfunction() { throw Garfield::Exception("FFF"); }
+#include <iostream>
 
-int main() { myfunction(); }
+#include "Garfield/ComponentConstant.hh"
+
+int myfunction() { throw Garfield::Exception("myfunction failed"); }
+
+int main() {
+  try {
+    myfunction();
+  } catch (const Garfield::Exception& excp) {
+    std::cout << excp.what() << std::endl;
+  }
+  try {
+    Garfield::ComponentConstant comp;
+    comp.SetGeometry(nullptr);
+  } catch (const Garfield::Exception& excp) {
+    std::cout << excp.what() << std::endl;
+  }
+}
