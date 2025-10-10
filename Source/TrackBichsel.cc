@@ -6,6 +6,7 @@
 #include <iostream>
 #include <string>
 
+#include "Garfield/Exceptions.hh"
 #include "Garfield/FundamentalConstants.hh"
 #include "Garfield/GarfieldConstants.hh"
 #include "Garfield/MediumSilicon.hh"
@@ -30,6 +31,7 @@ TrackBichsel::TrackBichsel() : Track("Bichsel"), m_speed(SpeedOfLight) {
 }
 
 TrackBichsel::TrackBichsel(Sensor* sensor) : TrackBichsel() {
+  if (!sensor) throw Exception("sensor is nullptr");
   m_sensor = sensor;
 }
 
@@ -66,18 +68,13 @@ bool TrackBichsel::Initialise() {
   // for the cross section of small momentum transfer excitations.
   std::string path = "";
   auto installdir = std::getenv("GARFIELD_INSTALL");
-  if (!installdir) {
-    std::cerr << "    Environment variable GARFIELD_INSTALL not set.\n";
-  } else {
-    path = std::string(installdir) + "/share/Garfield/Data/";
-  }
+  if (!installdir)
+    throw Exception("Environment variable GARFIELD_INSTALL not set");
+  path = std::string(installdir) + "/share/Garfield/Data/";
   std::ifstream infile;
   std::cout << "    Reading dielectric function.\n";
   infile.open(path + "heps.tab", std::ios::in);
-  if (!infile) {
-    std::cerr << "    Could not open heps.tab.\n";
-    return false;
-  }
+  if (!infile) throw Exception("Could not open heps.tab");
   bool ok = true;
   for (std::string line; std::getline(infile, line);) {
     ltrim(line);
@@ -98,10 +95,7 @@ bool TrackBichsel::Initialise() {
     m_dfdE[j] = lossFunction * m_conv * m_E[j];
   }
   infile.close();
-  if (!ok) {
-    std::cerr << "    Error reading dielectric function.\n";
-    return false;
-  }
+  if (!ok) throw Exception("Error reading dielectric function");
 
   // Read in a table of the generalized oscillator strength density
   // integrated over the momentum transfer K, corresponding to the
@@ -111,10 +105,7 @@ bool TrackBichsel::Initialise() {
   // with large momentum transfer.
   std::cout << "    Reading K and L shell calculations.\n";
   infile.open(path + "macom.tab", std::ios::in);
-  if (!infile) {
-    std::cerr << "    Could not open macom.tab.\n";
-    return false;
-  }
+  if (!infile) throw Exception("Could not open macom.tab");
   for (std::string line; std::getline(infile, line);) {
     ltrim(line);
     if (IsComment(line)) continue;
@@ -131,10 +122,7 @@ bool TrackBichsel::Initialise() {
     m_int[j] = val;
   }
   infile.close();
-  if (!ok) {
-    std::cerr << "    Error reading K/L shell data.\n";
-    return false;
-  }
+  if (!ok) throw Exception("Error reading K/L shell data");
 
   // Read in a table of the generalized oscillator strength density
   // for M shell electrons integrated over the momentum transfer K.
@@ -142,10 +130,7 @@ bool TrackBichsel::Initialise() {
   // Phys. Rev. B 7 (1973), 1798 (DOI 10.1103/PhysRevB.7.1798)
   std::cout << "    Reading M shell calculations.\n";
   infile.open(path + "emerc.tab", std::ios::in);
-  if (!infile) {
-    std::cerr << "    Could not open emerc.tab.\n";
-    return false;
-  }
+  if (!infile) throw Exception("Could not open emerc.tab");
   for (std::string line; std::getline(infile, line);) {
     ltrim(line);
     if (IsComment(line)) continue;
@@ -167,10 +152,7 @@ bool TrackBichsel::Initialise() {
                 m_int[j], m_k1[j]);
   }
   infile.close();
-  if (!ok) {
-    std::cerr << "    Error reading M shell data.\n";
-    return false;
-  }
+  if (!ok) throw Exception("Error reading M shell data");
 
   double s0 = 0.;
   double s1 = 0.;
@@ -192,10 +174,7 @@ bool TrackBichsel::Initialise() {
 }
 
 bool TrackBichsel::ComputeCrossSection() {
-  if (!m_initialised) {
-    std::cerr << m_className << "::ComputeCrossSection: Not initialised.\n";
-    return false;
-  }
+  if (!m_initialised) throw Exception("Not initialised");
 
   const double bg = GetBetaGamma();
   if (m_debug) {
@@ -362,38 +341,24 @@ bool TrackBichsel::ComputeCrossSection() {
 bool TrackBichsel::NewTrack(const double x0, const double y0, const double z0,
                             const double t0, const double dx0, const double dy0,
                             const double dz0) {
+  // Make sure a sensor has been defined.
+  if (!m_sensor) throw Exception("Sensor is not defined");
   // Reset the list of clusters.
   m_clusters.clear();
-
-  // Make sure a sensor has been defined.
-  if (!m_sensor) {
-    std::cerr << m_className << "::NewTrack: Sensor is not defined.\n";
-    return false;
-  }
-
   // If not yet done, compute the cross-section table.
   if (m_isChanged) {
-    if (!ComputeCrossSection()) {
-      std::cerr << m_className << "::NewTrack:\n"
-                << "    Could not calculate cross-section table.\n";
-      return false;
-    }
+    if (!ComputeCrossSection())
+      throw Exception("Could not calculate cross-section table");
     m_isChanged = false;
   }
 
   // Make sure we are inside a medium.
   Medium* medium = m_sensor->GetMedium(x0, y0, z0);
-  if (!medium || !medium->IsIonisable()) {
-    std::cerr << m_className << "::NewTrack:\n"
-              << "    No ionisable medium at initial position.\n";
-    return false;
-  }
+  if (!medium || !medium->IsIonisable())
+    throw Exception("No ionisable medium at initial position");
 
   // Check if the medium is silicon.
-  if (medium->GetName() != "Si") {
-    std::cerr << m_className << "::NewTrack: Medium is not silicon.\n";
-    return false;
-  }
+  if (medium->GetName() != "Si") throw Exception("Medium is not silicon");
 
   // Normalise the direction vector.
   double dx = dx0, dy = dy0, dz = dz0;
