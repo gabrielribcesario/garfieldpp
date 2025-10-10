@@ -39,31 +39,22 @@ bool TrackElectron::NewTrack(const double x0, const double y0, const double z0,
 
   // Make sure the medium at this location is an ionisable gas.
   Medium* medium = m_sensor->GetMedium(x0, y0, z0);
-  if (!medium || !medium->IsIonisable() || !medium->IsGas()) {
-    std::cerr << m_className << "::NewTrack:\n"
-              << "    No ionisable gas medium at initial position.\n";
-    return false;
-  }
+  if (!medium || !medium->IsIonisable() || !medium->IsGas())
+    throw Exception("No ionisable gas medium at initial position");
   std::vector<Parameters> par;
   std::vector<double> frac;
-  if (!Setup(medium, par, frac)) {
-    std::cerr << m_className << "::NewTrack:\n"
-              << "    Properties of " << medium->GetName()
-              << " are not implemented.\n";
-    return false;
-  }
-
+  if (!Setup(medium, par, frac))
+    throw Exception(std::string("Properties of " + medium->GetName() +
+                                " are not implemented")
+                        .c_str());
   const std::string mediumName = medium->GetName();
   const double density = medium->GetNumberDensity();
 
   const size_t nComponents = frac.size();
   std::vector<double> prob(nComponents, 0.);
   double mfp = 0., dedx = 0.;
-  if (!Update(density, m_beta2, par, frac, prob, mfp, dedx)) {
-    std::cerr << m_className << "::NewTrack:\n"
-              << "    Cross-sections could not be calculated.\n";
-    return false;
-  }
+  if (!Update(density, m_beta2, par, frac, prob, mfp, dedx))
+    throw Exception("Cross-sections could not be calculated");
   m_mfp = mfp;
   m_dedx = dedx;
 
@@ -282,10 +273,7 @@ bool TrackElectron::Update(const double density, const double beta2,
   }
   // Normalise and add up the probabilities.
   const double psum = std::accumulate(prob.begin(), prob.end(), 0.);
-  if (psum <= 0.) {
-    std::cerr << "TrackElectron::Update: Total cross-section <= 0.";
-    return false;
-  }
+  if (psum <= 0.) throw Exception("Total cross-section <= 0");
   const double scale = 1. / psum;
   for (size_t i = 0; i < n; ++i) {
     prob[i] *= scale;
