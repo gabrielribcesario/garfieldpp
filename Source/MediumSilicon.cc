@@ -220,6 +220,25 @@ bool MediumSilicon::ElectronAttachment(const double ex, const double ey,
   return true;
 }
 
+bool MediumSilicon::ElectronDiffusion(const double ex, const double ey, 
+                                      const double ez, const double bx, 
+                                      const double by, const double bz, 
+                                      double& dl, double& dt) {
+
+  bool ok = true;
+  if (!m_eDifL.empty() || !m_eDifT.empty()) {
+    ok = Medium::ElectronDiffusion(ex, ey, ez, bx, by, bz, dl, dt);
+  } 
+  if (m_eDifL.empty() || m_eDifT.empty()) {
+    const double emag = sqrt(ex * ex + ey * ey + ez * ez);
+    const double d = sqrt(2. * BoltzmannConstant * m_temperature * m_eMu /
+                          (ElectronMobility(emag) * emag));
+    if (m_eDifL.empty()) dl = d;
+    if (m_eDifT.empty()) dt = d;
+  }
+  return ok;
+}
+
 bool MediumSilicon::HoleVelocity(const double ex, const double ey,
                                  const double ez, const double bx,
                                  const double by, const double bz, double& vx,
@@ -291,6 +310,25 @@ bool MediumSilicon::HoleAttachment(const double ex, const double ey,
   }
 
   return true;
+}
+
+bool MediumSilicon::HoleDiffusion(const double ex, const double ey, 
+                                  const double ez, const double bx, 
+                                  const double by, const double bz, 
+                                  double& dl, double& dt) {
+
+  bool ok = true;
+  if (!m_hDifL.empty() || !m_hDifT.empty()) {
+    ok = Medium::HoleDiffusion(ex, ey, ez, bx, by, bz, dl, dt);
+  } 
+  if (m_hDifL.empty() || m_hDifT.empty()) {
+    const double emag = sqrt(ex * ex + ey * ey + ez * ez);
+    const double d = sqrt(2. * BoltzmannConstant * m_temperature * m_hMu /
+                          (HoleMobility(emag) * emag));
+    if (m_hDifL.empty()) dl = d;
+    if (m_hDifT.empty()) dt = d;
+  }
+  return ok;
 }
 
 void MediumSilicon::SetLowFieldMobility(const double mue, const double muh) {

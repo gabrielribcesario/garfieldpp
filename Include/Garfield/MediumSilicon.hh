@@ -126,6 +126,9 @@ class MediumSilicon : public Medium {
                           const double bx, const double by, const double bz,
                           double& eta) override;
   double ElectronMobility() override { return m_eMu; }
+  bool ElectronDiffusion(const double ex, const double ey, const double ez, 
+                         const double bx, const double by, const double bz, 
+                         double& dl, double& dt) override;
 
   // Hole transport parameters
   bool HoleVelocity(const double ex, const double ey, const double ez,
@@ -138,6 +141,9 @@ class MediumSilicon : public Medium {
                       const double bx, const double by, const double bz,
                       double& eta) override;
   double HoleMobility() override { return m_hMu; }
+  bool HoleDiffusion(const double ex, const double ey, const double ez, 
+                     const double bx, const double by, const double bz, 
+                     double& dl, double& dt) override;
   // Get the electron energy (and its gradient)
   // for a given (crystal) momentum
   double GetElectronEnergy(const double px, const double py, const double pz,
