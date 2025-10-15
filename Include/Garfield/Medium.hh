@@ -2,6 +2,7 @@
 #define G_MEDIUM_H
 
 #include <cstddef>
+#include <mutex>
 #include <string>
 #include <utility>
 #include <vector>
@@ -608,6 +609,9 @@ class Medium {
 
   /// Create and initialise GPU Transfer class
   virtual double CreateGPUTransferObject(MediumGPU*& med_gpu);
+
+ private:
+  std::mutex m_mutex; 
 
  protected:
   std::string m_className{"Medium"};
