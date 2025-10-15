@@ -3,6 +3,7 @@
 #include <cmath>
 #include <iostream>
 
+#include "Garfield/Exceptions.hh"
 #include "Garfield/FundamentalConstants.hh"
 #include "Garfield/GarfieldConstants.hh"
 
@@ -12,10 +13,7 @@ std::size_t Solid::s_id = 0;
 
 void Solid::SetDirection(const double dx, const double dy, const double dz) {
   const double d = sqrt(dx * dx + dy * dy + dz * dz);
-  if (d < Small) {
-    std::cerr << m_className << ": Direction vector has zero norm.\n";
-    return;
-  }
+  if (d < Small) throw Exception("Direction vector has zero norm");
   m_dX = dx / d;
   m_dY = dy / d;
   m_dZ = dz / d;

@@ -97,17 +97,11 @@ bool SolidExtrusion::SolidPanels(std::vector<Panel>& panels) {
   // -----------------------------------------------------------------------
   const auto id = GetId();
   const auto nPanels = panels.size();
-  if (m_xp.empty()) {
-    std::cerr << "SolidExtrusion::SolidPanels: Profile is not defined.\n";
-    return false;
-  }
+  if (m_xp.empty()) throw Exception("Profile is not defined");
   // Direction vector.
   const double fnorm = sqrt(m_dX * m_dX + m_dY * m_dY + m_dZ * m_dZ);
-  if (fnorm <= 0) {
-    std::cerr << "SolidExtrusion::SolidPanels:\n"
-              << "    Zero norm direction vector; no panels generated.\n";
-    return false;
-  }
+  if (fnorm <= 0)
+    throw Exception("Zero norm direction vector; no panels generated");
   const double a = m_dX / fnorm;
   const double b = m_dY / fnorm;
   const double c = m_dZ / fnorm;

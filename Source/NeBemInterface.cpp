@@ -2,10 +2,10 @@
 
 // #include <stdio.h>
 
+#include <string.h>
+
 #include "Garfield/ComponentNeBem3d.hh"
 #include "neBEM.h"
-
-#include <string.h>
 
 namespace neBEM {
 

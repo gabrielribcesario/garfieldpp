@@ -19,15 +19,15 @@ namespace {
 double Mag(const double x, const double y) { return std::sqrt(x * x + y * y); }
 
 // Get the gas gap number of a given layer, else -1.
-int GetGasGapNumber(const std::vector<int>& gasLayers, const int layer) {
+int GetGasGapNumber(const std::vector<int> &gasLayers, const int layer) {
   auto it = std::find(gasLayers.begin(), gasLayers.end(), layer);
   return (it != gasLayers.end()) ? std::distance(gasLayers.begin(), it) : -1;
 }
 
 // Get size of avalanche when going from x to x+dx in Monte Carlo fashion
-void GetAvalancheSizeFromStep(double dx, const long nEIn,
-                              const double alpha, const double eta,
-                              long &nEOut, double &nPOut, double &nNOut) {
+void GetAvalancheSizeFromStep(double dx, const long nEIn, const double alpha,
+                              const double eta, long &nEOut, double &nPOut,
+                              double &nNOut) {
   // Monte Carlo Avalanche gain per travelled distance dx (cm)
   nEOut = 0;
   nPOut = 0;
@@ -69,11 +69,11 @@ void GetAvalancheSizeFromStep(double dx, const long nEIn,
       //  and net Nion = nPos - nNeg = nOut - nIn
       if (nEOut <= 0) nEOut = 0;  //< unphysical
       if (nEOut >= nEIn) {
-        nNOut = std::expm1(eta * dx) * nEIn;         //< >= 0
-        nPOut = (nEOut - nEIn) + nNOut;  //< >= 0
+        nNOut = std::expm1(eta * dx) * nEIn;  //< >= 0
+        nPOut = (nEOut - nEIn) + nNOut;       //< >= 0
       } else {
-        nPOut = std::expm1(alpha * dx) * nEIn;       //< >= 0
-        nNOut = nPOut - (nEOut - nEIn);  //< >= 0
+        nPOut = std::expm1(alpha * dx) * nEIn;  //< >= 0
+        nNOut = nPOut - (nEOut - nEIn);         //< >= 0
       }
     }
   } else if (alpha < 1.e-8 && eta > 1.e-8) {
@@ -162,8 +162,7 @@ void GetAvalancheSizeFromStep(double dx, const long nEIn,
 // Get mean size of avalanche when going from x to x+dx
 void GetMeanAvalancheSizeFromStep(double dx, const long nEIn,
                                   const double alpha, const double eta,
-                                  long &nEOut, double &nPOut,
-                                  double &nNOut) {
+                                  long &nEOut, double &nPOut, double &nNOut) {
   // Mean size gain
   nPOut = 0;
   nNOut = 0;
@@ -174,11 +173,11 @@ void GetMeanAvalancheSizeFromStep(double dx, const long nEIn,
 
   // either the above has not been executed or nPOut was not positive
   if (nEOut >= nEIn) {
-    nNOut = std::expm1(eta * dx) * nEIn;         //< >= 0
-    nPOut = (nEOut - nEIn) + nNOut;  //< >= 0
+    nNOut = std::expm1(eta * dx) * nEIn;  //< >= 0
+    nPOut = (nEOut - nEIn) + nNOut;       //< >= 0
   } else {
-    nPOut = std::expm1(alpha * dx) * nEIn;       //< >= 0
-    nNOut = nPOut - (nEOut - nEIn);  //< >= 0
+    nPOut = std::expm1(alpha * dx) * nEIn;  //< >= 0
+    nNOut = nPOut - (nEOut - nEIn);         //< >= 0
   }
 }
 
@@ -240,7 +239,7 @@ void AvalancheGridSpaceCharge::Set2dGrid(const double zmin, const double zmax,
   m_rSteps = rsteps;
   m_rStepSize = rmax / rsteps;
   m_rInvStep = 1. / m_rStepSize;
-  for (int i = 0; i < rsteps + 1; i++) {  
+  for (int i = 0; i < rsteps + 1; i++) {
     m_rGrid.push_back(0 + i * m_rStepSize);
   }
 
@@ -251,10 +250,10 @@ void AvalancheGridSpaceCharge::Set2dGrid(const double zmin, const double zmax,
   }
 }
 
-void AvalancheGridSpaceCharge::SetFieldCalculation(const std::string& option,
+void AvalancheGridSpaceCharge::SetFieldCalculation(const std::string &option,
                                                    const int nof_approx) {
   std::string opt = option;
-  std::transform(opt.begin(), opt.end(), opt.begin(), toupper); 
+  std::transform(opt.begin(), opt.end(), opt.begin(), toupper);
   if (opt == "COULOMB") {
     m_fieldOption = FieldOption::Coulomb;
   } else if (opt == "MIRROR") {
@@ -271,12 +270,12 @@ void AvalancheGridSpaceCharge::AddElectrons(AvalancheMicroscopic *avmc) {
 
   if (m_bDebug) std::cout << m_className << "::AddElectrons:\n";
   for (const auto &electron : avmc->GetElectrons()) {
-    // Skip "inactive" electrons, i. e. electrons that don't have 
+    // Skip "inactive" electrons, i. e. electrons that don't have
     // status code "outside time window".
     if (electron.status != StatusOutsideTimeWindow) {
-      if (m_bDebug) { 
-        std::cout << "    Skipping electron with status " 
-                  << electron.status << ".\n";
+      if (m_bDebug) {
+        std::cout << "    Skipping electron with status " << electron.status
+                  << ".\n";
       }
       continue;
     }
@@ -312,9 +311,9 @@ void AvalancheGridSpaceCharge::StartGridAvalanche(double dtime) {
   if (!m_sensor) return;
 
   if (m_nEtot > 0) {
-    // There are still electrons on the mesh from a previous run. 
+    // There are still electrons on the mesh from a previous run.
     if (m_bDebug) {
-      std::cout << m_className 
+      std::cout << m_className
                 << "::StartGridAvalanche: Resuming from previous run.\n";
     }
   } else {
@@ -349,15 +348,14 @@ void AvalancheGridSpaceCharge::StartGridAvalanche(double dtime) {
 
   if (!m_evolution.empty()) {
     // determine maximal size of electron maxSize at time maxTime.
-    auto maxSize = std::max_element(m_evolution.begin(),
-                                    m_evolution.end(),
+    auto maxSize = std::max_element(m_evolution.begin(), m_evolution.end(),
                                     [](const std::pair<double, long> &p1,
                                        const std::pair<double, long> &p2) {
                                       return p1.second < p2.second;
                                     });
 
     std::cout << m_className << "::StartGridAvalanche:\n"
-              << "    Maximum avalanche (" << maxSize->second 
+              << "    Maximum avalanche (" << maxSize->second
               << " electrons) reached at " << maxSize->first << " ns.\n";
     std::cout << "    Avalanche ended at " << m_time << " ns.\n";
     std::cout << "    Final avalanche size (number of positive ions): "
@@ -445,8 +443,8 @@ bool AvalancheGridSpaceCharge::SnapToGrid(const double x, const double y,
   int iR = (int)std::round(r * m_rInvStep);
 
   if (m_bDebug) {
-    std::cout << m_className << "::SnapToGrid: Adding point (" 
-              << y << ", " << r << ") to the grid.\n"
+    std::cout << m_className << "::SnapToGrid: Adding point (" << y << ", " << r
+              << ") to the grid.\n"
               << "    Nearest grid node is (" << iZ << ", " << iR << ").\n";
   }
 
@@ -469,8 +467,8 @@ bool AvalancheGridSpaceCharge::SnapToGrid(const double x, const double y,
   // along ...). e-field is along y (micro)
   const double step = m_zGrid[iZ] - y;
   // determine if against (ok) or with e field (not ok):
-  int against = (step > 0 && m_ezBkg[gap] < 0) ||
-                (step < 0 && m_ezBkg[gap] > 0);
+  int against =
+      (step > 0 && m_ezBkg[gap] < 0) || (step < 0 && m_ezBkg[gap] > 0);
 
   if (!against) {
     m_grid[iZ][iR].nE += n;
@@ -498,8 +496,8 @@ bool AvalancheGridSpaceCharge::SnapToGrid(const double x, const double y,
   m_nPtot += (long)nPOut;
 
   if (m_bDebug) {
-    std::cout << m_className << "::SnapToGrid: e- from " << n << " to "
-              << nEOut << " p+: " << nPOut << " n-: " << nNOut << ".\n"
+    std::cout << m_className << "::SnapToGrid: e- from " << n << " to " << nEOut
+              << " p+: " << nPOut << " n-: " << nNOut << ".\n"
               << "    Snapped to (z, r) = (" << y << " -> " << m_zGrid[iZ]
               << ", " << r << " -> " << m_rGrid[iR] << ").\n";
   }
@@ -507,10 +505,9 @@ bool AvalancheGridSpaceCharge::SnapToGrid(const double x, const double y,
 }
 
 bool AvalancheGridSpaceCharge::Prepare() {
-
   if (!m_sensor) return false;
   // Determine if the sensor has a parallel-plate component.
-  ComponentParallelPlate* pp = nullptr;
+  ComponentParallelPlate *pp = nullptr;
   const size_t nCmp = m_sensor->GetNumberOfComponents();
   for (size_t i = 0; i < nCmp; i++) {
     pp = dynamic_cast<ComponentParallelPlate *>(m_sensor->GetComponent(i));
@@ -518,7 +515,7 @@ bool AvalancheGridSpaceCharge::Prepare() {
   }
   // Number of gas gaps.
   unsigned int nG = 1;
-  std::vector<int> gasLayers; 
+  std::vector<int> gasLayers;
   if (pp) {
     pp->IndexOfGasGaps(gasLayers);
     nG = gasLayers.size();
@@ -527,14 +524,14 @@ bool AvalancheGridSpaceCharge::Prepare() {
     std::cerr << "AvalancheGridSpaceCharge::Prepare:\n"
               << "    Geometry does not have any gas gaps.\n";
     return false;
-  } 
+  }
   // Assign the electrons to the respective gas gaps.
   std::vector<std::vector<Point> > electronsPerGap(nG);
   std::vector<std::size_t> nPerGap(nG, 0);
   m_centre.assign(nG, {0., 0., 0.});
   m_time = 0.;
   std::size_t nOutside = 0;
-  for (const auto& pt : m_electrons) {
+  for (const auto &pt : m_electrons) {
     int gap = 0;
     if (pp) {
       const int layer = pp->GetLayer(pt.y);
@@ -560,8 +557,8 @@ bool AvalancheGridSpaceCharge::Prepare() {
   }
 
   if (nOutside > 0) {
-    std::cerr << m_className << "::Prepare: Skipped " 
-              << nOutside << " electrons that are not in a gas gap.\n";
+    std::cerr << m_className << "::Prepare: Skipped " << nOutside
+              << " electrons that are not in a gas gap.\n";
   }
   const size_t nTotal = std::accumulate(nPerGap.begin(), nPerGap.end(), 0);
   if (nTotal == 0) {
@@ -589,19 +586,17 @@ bool AvalancheGridSpaceCharge::Prepare() {
     m_centre[k][1] *= s;
     m_centre[k][2] *= s;
     if (m_bDebug) {
-      std::cout
-          << m_className
-          << "::Prepare: Electrons in gas gap "
-          << k << " are centred at (" << m_centre[k][0] << ", "
-          << m_centre[k][1] << ", " << m_centre[k][2] << ").\n";
+      std::cout << m_className << "::Prepare: Electrons in gas gap " << k
+                << " are centred at (" << m_centre[k][0] << ", "
+                << m_centre[k][1] << ", " << m_centre[k][2] << ").\n";
     }
-    // Calculate the mid-point of the gap. 
+    // Calculate the mid-point of the gap.
     double zGap = 0.;
     if (pp) {
       const int layer = gasLayers[k];
       pp->getZBoundFromLayer(layer, m_zBot[k], m_zTop[k]);
       zGap = 0.5 * (m_zBot[k] + m_zTop[k]);
-      // Get dielectric constant of the neighboring layer 
+      // Get dielectric constant of the neighboring layer
       // (assume both layers have the same epsilon).
       const double eps = pp->GetPermittivityFromLayer(layer + 1);
       m_alpha12[k] = (1. - eps) / (1. + eps);
@@ -620,8 +615,8 @@ bool AvalancheGridSpaceCharge::Prepare() {
 
     if (status != 0) {
       std::cerr << m_className
-          << "::Prepare: Cannot retrieve background field for gas gap "
-          << k << ".\n";
+                << "::Prepare: Cannot retrieve background field for gas gap "
+                << k << ".\n";
     }
 
     // In ComponentParallelPlate the electric field is along the y-axis
@@ -630,8 +625,8 @@ bool AvalancheGridSpaceCharge::Prepare() {
     // Set the threshold field for streamer formation.
     m_ezThr[k] = std::abs(m_ezBkg[k]) * (1. + m_fStreamerK);
     const double emag = std::abs(e[1]);
-    GetSwarmParameters(m_medium[k], emag, vd[k], dL[k], dT[k], 
-                       wv[k], wr[k], alphaPT[k], etaPT[k]);
+    GetSwarmParameters(m_medium[k], emag, vd[k], dL[k], dT[k], wv[k], wr[k],
+                       alphaPT[k], etaPT[k]);
 
     // print-out to double-check the swarm parameters
     std::cout << m_className << "::Prepare:\n Gas gap " << k + 1 << ":\n";
@@ -679,11 +674,11 @@ bool AvalancheGridSpaceCharge::Prepare() {
       // Set the electric field.
       m_grid[iz][ir].emag = std::abs(m_ezBkg[k]);
       m_grid[iz][ir].ctheta = m_ezBkg[k] > 0. ? -1. : 1.;
-      m_grid[iz][ir].stheta = 0.; 
+      m_grid[iz][ir].stheta = 0.;
       // Continue if nodes are not in a gas gap.
       if (k < 0) continue;
       // Set swarm parameters.
-      // Magnitude of the drift velocity 
+      // Magnitude of the drift velocity
       // (direction is antiparallel to the electric field).
       m_grid[iz][ir].vd = vd[k];
       m_grid[iz][ir].dL = dL[k];
@@ -713,17 +708,18 @@ bool AvalancheGridSpaceCharge::Prepare() {
 
   // Place the electrons onto the grid.
   for (unsigned int k = 0; k < nG; ++k) {
-    for (const auto& electron : electronsPerGap[k]) {
+    for (const auto &electron : electronsPerGap[k]) {
       SnapToGrid(electron.x, electron.y, electron.z, electron.n, k);
     }
   }
   return true;
 }
 
-void AvalancheGridSpaceCharge::GetSwarmParameters(
-    Medium* m, const double emag, 
-    double &vd, double &dL, double &dT, 
-    double &wv, double &wr, double &alphaPT, double &etaPT) const {
+void AvalancheGridSpaceCharge::GetSwarmParameters(Medium *m, const double emag,
+                                                  double &vd, double &dL,
+                                                  double &dT, double &wv,
+                                                  double &wr, double &alphaPT,
+                                                  double &etaPT) const {
   if (m_bDebug && false)
     std::cerr << m_className
               << "::GetSwarmParameters: Getting parameters at "
@@ -787,25 +783,26 @@ void AvalancheGridSpaceCharge::GetSwarmParameters(
 }
 
 bool AvalancheGridSpaceCharge::Step() {
-  // Propagate grid nodes by one time step with updated electric fields 
+  // Propagate grid nodes by one time step with updated electric fields
   // (Lippmann et al. approach).
   if (m_nEtot <= 0) return false;
 
   if (m_bDebug) {
     std::cout << m_className << "::Step: Start time: " << m_time << " ns\n";
   }
-  
+
   const auto nG = m_ezBkg.size();
   if (m_bSpaceCharge && m_nEtot > 1e5) {
     // Clear existing rings.
-    for (auto & ringsystem : m_rings) {
+    for (auto &ringsystem : m_rings) {
       ringsystem.ClearActiveRings();
       ringsystem.UpdateCentre(0., 0.);
     }
-    
+
     for (int iz = 0; iz <= m_zSteps; iz++) {
       for (int ir = 0; ir <= m_rSteps; ir++) {
-        const double q = -m_grid[iz][ir].nE + m_grid[iz][ir].nP - m_grid[iz][ir].nN;
+        const double q =
+            -m_grid[iz][ir].nE + m_grid[iz][ir].nP - m_grid[iz][ir].nN;
         // If there is enough charge, create a ring.
         if (std::abs(q) < 0.1) continue;
         const double zf = m_zGrid[iz];
@@ -813,7 +810,7 @@ bool AvalancheGridSpaceCharge::Step() {
         const int gap = m_grid[iz][ir].gap;
         // Add a ring to the gas gap.
         // Direct charge interaction
-        m_rings[gap].AddChargedRing(rf, zf, 0., q); 
+        m_rings[gap].AddChargedRing(rf, zf, 0., q);
 
         if (m_fieldOption == FieldOption::Mirror) {
           // Assume symmetric single-layer RPC with resistive layers of
@@ -830,7 +827,7 @@ bool AvalancheGridSpaceCharge::Step() {
               // 2a, alpha12 = delta_Q
               double zf0 = zf + 2. * (m_zTop[gap] - zf);
               m_rings[gap].AddChargedRing(rf, zf0, 0., q * m_alpha12[gap]);
-  
+
               // -2a', alpha12 = delta_Q
               zf0 = zf + 2. * (m_zBot[gap] - zf);
               m_rings[gap].AddChargedRing(rf, zf0, 0., q * m_alpha12[gap]);
@@ -842,7 +839,7 @@ bool AvalancheGridSpaceCharge::Step() {
         }
       }
     }
-  } 
+  }
 
   // choose MC or Mean version depending on m_bMC; total electron > 1e5
   std::function<void(double, const long, const double, const double, long &,
@@ -879,7 +876,7 @@ bool AvalancheGridSpaceCharge::Step() {
         // Get the space charge field on this node.
         double erS = 0., ezS = 0.;
         m_rings[gap].ElectricField(ri, zi, 0., erS, ezS, dummy, m, stat);
-        nd.emag = Mag(ezS + m_ezBkg[gap], erS); 
+        nd.emag = Mag(ezS + m_ezBkg[gap], erS);
         if (nd.emag > 1.e-8) {
           const double einv = 1. / nd.emag;
           nd.ctheta = -(ezS + m_ezBkg[gap]) * einv;
@@ -889,17 +886,15 @@ bool AvalancheGridSpaceCharge::Step() {
           std::cout << m_className << ":Step:\n"
                     << "    Space-charge field reached "
                     << std::to_string(int(m_fStreamerK * 100))
-                    << "% of background field in gas gap " << gap + 1
-                    << "\n";
+                    << "% of background field in gas gap " << gap + 1 << "\n";
           // TODO: Total electrons in gas gap
           m_lElectronsK = m_evolution.back().second;
           m_bFieldK = true;
         }
 
         // Calculate the swarm parameters.
-        GetSwarmParameters(m_medium[gap], nd.emag, nd.vd,
-                           nd.dL, nd.dT, nd.wv, nd.wr, nd.alpha,
-                           nd.eta);
+        GetSwarmParameters(m_medium[gap], nd.emag, nd.vd, nd.dL, nd.dT, nd.wv,
+                           nd.wr, nd.alpha, nd.eta);
 
         // Get the new step distance.
         double step = std::abs(nd.wr * m_dt);
@@ -912,15 +907,14 @@ bool AvalancheGridSpaceCharge::Step() {
           m_dt = m_zStepSize / nd.wr;
 
           if (m_bDebug) {
-            std::cout << m_className << "::Step: Changed dt from "
-                      << dtPrev << " to: " << m_dt << "\n"
+            std::cout << m_className << "::Step: Changed dt from " << dtPrev
+                      << " to: " << m_dt << "\n"
                       << "      due to step size: " << step
                       << " bulk velocity: " << nd.wr << "\n"
                       << "      electric field: " << nd.emag
-                      << " alpha: " << nd.alpha
-                      << " eta: " << nd.eta << "\n"
-                      << "      diffusion longitudinal/transversal: "
-                      << nd.dL << " " << nd.dT << "\n";
+                      << " alpha: " << nd.alpha << " eta: " << nd.eta << "\n"
+                      << "      diffusion longitudinal/transversal: " << nd.dL
+                      << " " << nd.dT << "\n";
             ExportGrid("TIME_STEP_ADAPTION_" + std::to_string(m_dt));
           }
         }
@@ -931,7 +925,7 @@ bool AvalancheGridSpaceCharge::Step() {
   // finish if stop reached and set at 100 * K %
   if (m_bStopAtK && m_bFieldK) return false;
 
-  // Propagate the electrons with the updated field, swarm parameters 
+  // Propagate the electrons with the updated field, swarm parameters
   // and time step.
   for (int iz = 0; iz <= m_zSteps; iz++) {
     // continue if not in gas gap
@@ -954,8 +948,7 @@ bool AvalancheGridSpaceCharge::Step() {
         nNOut = 0;  //< strictly this is completely wrong because
                     // SC-bremsung creates huge amounts of ions
       } else {
-        AvalancheGain(step, nd.nE, nd.alpha, nd.eta,
-                      nEOut, nPOut, nNOut);
+        AvalancheGain(step, nd.nE, nd.alpha, nd.eta, nEOut, nPOut, nNOut);
       }
       m_nPtot += std::round(nPOut);
 
@@ -965,20 +958,20 @@ bool AvalancheGridSpaceCharge::Step() {
 
       if (m_bDiffusion) {
         // correct the stepping from diffusion + charge distribution
-        DiffuseTimeStep(step, nEOut, std::round(nPOut), std::round(nNOut),
-                        iz, ir, gap);
+        DiffuseTimeStep(step, nEOut, std::round(nPOut), std::round(nNOut), iz,
+                        ir, gap);
       } else {
         // calculate steps and distribute charges (no diffusion)
-        DistributeCharges(nEOut, std::round(nPOut), std::round(nNOut), 
-                          iz, ir, stepZ, stepR, gap);
+        DistributeCharges(nEOut, std::round(nPOut), std::round(nNOut), iz, ir,
+                          stepZ, stepR, gap);
       }
 
       if (m_sensor->GetNumberOfElectrodes() > 0) {
         // For now, use a single charge at phi = 0.
-        // TODO: 
+        // TODO:
         // - Discretize phi and add signal for each slice with nElectron / M.
         // - At anode, the signal from diffusion is due to bounded plane not
-        //   net 0 because diffusion tends more backwards, since forward they 
+        //   net 0 because diffusion tends more backwards, since forward they
         //   reach the boundary at earlier distance.
         constexpr double cphi = 1.;
         constexpr double sphi = 0.;
@@ -1003,10 +996,10 @@ bool AvalancheGridSpaceCharge::Step() {
 
         // Induced current from flux drift velocity i.e. introduce weight factor
         //< 1 if (Wv = velocity): Wr = flux
-        const double weight = nd.vd / nd.wr;  
-        m_sensor->AddSignalWeightingPotential(
-            -weight, {m_time, m_time + m_dt}, {{x0, y0, z0}, {x1, y1, z1}},
-            {(double)nd.nE, (double)nEOut});
+        const double weight = nd.vd / nd.wr;
+        m_sensor->AddSignalWeightingPotential(-weight, {m_time, m_time + m_dt},
+                                              {{x0, y0, z0}, {x1, y1, z1}},
+                                              {(double)nd.nE, (double)nEOut});
       }
     }
   }
@@ -1056,17 +1049,17 @@ bool AvalancheGridSpaceCharge::Step() {
   return true;
 }
 
-void AvalancheGridSpaceCharge::DiffuseTimeStep(
-    const double dx, const long nE, const double nP, const double nN,
-    const int iz, const int ir, const int gap) {
+void AvalancheGridSpaceCharge::DiffuseTimeStep(const double dx, const long nE,
+                                               const double nP, const double nN,
+                                               const int iz, const int ir,
+                                               const int gap) {
   // Add diffusion onto the step dx
 
   // Minimum number of groups (same values as Lippmann).
-  constexpr long nMinGroups = 50; 
+  constexpr long nMinGroups = 50;
   // Same values as Lippmann & Riegler
-  constexpr std::array<long, 10> groupSizes = {
-    1500, 800, 400, 200, 100,
-      50,   20,  10,  5,   2};  
+  constexpr std::array<long, 10> groupSizes = {1500, 800, 400, 200, 100,
+                                               50,   20,  10,  5,   2};
 
   // Split in at least nMinGroups groups of size groupSize.
   long rest = 0, groups = 0, groupSize = 0;
@@ -1110,11 +1103,11 @@ void AvalancheGridSpaceCharge::DiffuseTimeStep(
     const double dX = nd.ctheta * dU + nd.stheta * dW;
     // dY = dV
     // Sign seems correct due to sign in cos- and sinTheta
-    const double dZ = nd.ctheta * dW - nd.stheta * dU;  
+    const double dZ = nd.ctheta * dW - nd.stheta * dU;
 
     // calculate the change of radius
     // sign correct and stepR >= -r
-    const double stepR = std::sqrt((r + dX) * (r + dX) + dV * dV) - r; 
+    const double stepR = std::sqrt((r + dX) * (r + dX) + dV * dV) - r;
 
     // Distribute nodes and add electrons/ions to Holder.
     // Fractional ion number is allowed otherwise loss of ions.
@@ -1122,15 +1115,15 @@ void AvalancheGridSpaceCharge::DiffuseTimeStep(
   }
 }
 
-void AvalancheGridSpaceCharge::DistributeCharges(long nE, double nP,
-                                                 double nN, int iz, int ir,
-                                                 double stepZ, double stepR,
-                                                 int gap) {
+void AvalancheGridSpaceCharge::DistributeCharges(long nE, double nP, double nN,
+                                                 int iz, int ir, double stepZ,
+                                                 double stepR, int gap) {
   // distributes the charges from a movement in Z and R direction
   // Compute the effective step size in r-direction
   stepR = std::abs(m_rGrid[ir] + stepR) - m_rGrid[ir];
   double zRatio = (m_zGrid[iz] + stepZ - m_zGrid[0]) * m_zInvStep;
-  double rRatio = std::abs(m_rGrid[ir] + stepR) * m_rInvStep;  // can travel through r=0
+  double rRatio =
+      std::abs(m_rGrid[ir] + stepR) * m_rInvStep;  // can travel through r=0
 
   int iz1, signZstep;
   if (stepZ < 0) {

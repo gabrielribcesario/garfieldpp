@@ -2,8 +2,8 @@
 #define G_HEED_FIELDMAP_H
 #include <limits>
 
-#include "Garfield/Medium.hh"
 #include "Garfield/Exceptions.hh"
+#include "Garfield/Medium.hh"
 #include "wcpplib/clhep_units/WSystemOfUnits.h"
 #include "wcpplib/geometry/vec.h"
 #include "wcpplib/particle/fieldmap.h"
@@ -17,9 +17,8 @@ class HeedFieldMap : public Heed::fieldmap {
  public:
   HeedFieldMap() = default;
   HeedFieldMap(Sensor* sensor) { SetSensor(sensor); }
-  void SetSensor(Sensor* sensor)
-  { 
-    if(!sensor) throw Exception("Sensor* is nullptr");
+  void SetSensor(Sensor* sensor) {
+    if (!sensor) throw Exception("Sensor* is nullptr");
     m_sensor = sensor;
   }
   void SetCentre(const double x, const double y, const double z) {

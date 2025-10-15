@@ -40,34 +40,22 @@ void ViewCell::SetComponent(ComponentNeBem2d* cmp) {
 }
 
 void ViewCell::Plot2d() {
-  if (!Plot(true)) {
-    std::cerr << m_className << "::Plot2d: Error creating plot.\n";
-  }
+  if (!Plot(true)) throw Exception("Error creating plot");
 }
 
 void ViewCell::Plot3d() {
-  if (!Plot(false)) {
-    std::cerr << m_className << "::Plot3d: Error creating plot.\n";
-  }
+  if (!Plot(false)) throw Exception("Error creating plot");
 }
 
 bool ViewCell::Plot(const bool twod) {
-  if (!m_component && !m_nebem) {
-    std::cerr << m_className << "::Plot: Component is not defined.\n";
-    return false;
-  }
-
+  if (!m_component && !m_nebem) throw Exception("Component is not defined");
   double pmin = 0., pmax = 0.;
   if (m_component) {
-    if (!m_component->GetVoltageRange(pmin, pmax)) {
-      std::cerr << m_className << "::Plot: Component is not ready.\n";
-      return false;
-    }
+    if (!m_component->GetVoltageRange(pmin, pmax))
+      throw Exception("Component is not ready");
   } else if (m_nebem) {
-    if (!m_nebem->GetVoltageRange(pmin, pmax)) {
-      std::cerr << m_className << "::Plot: Component is not ready.\n";
-      return false;
-    }
+    if (!m_nebem->GetVoltageRange(pmin, pmax))
+      throw Exception("Component is not ready");
   }
 
   // Get the bounding box.
@@ -80,19 +68,13 @@ bool ViewCell::Plot(const bool twod) {
     y1 = m_yMaxPlot;
   } else if (!m_userBox) {
     if (m_component) {
-      if (!m_component->GetBoundingBox(x0, y0, z0, x1, y1, z1)) {
-        std::cerr << m_className << "::Plot:\n"
-                  << "    Bounding box cannot be determined.\n"
-                  << "    Call SetArea first.\n";
-        return false;
-      }
+      if (!m_component->GetBoundingBox(x0, y0, z0, x1, y1, z1))
+        throw Exception(
+            "Bounding box cannot be determined. Call SetArea first");
     } else {
-      if (!m_nebem->GetBoundingBox(x0, y0, z0, x1, y1, z1)) {
-        std::cerr << m_className << "::Plot:\n"
-                  << "    Bounding box cannot be determined.\n"
-                  << "    Call SetArea first.\n";
-        return false;
-      }
+      if (!m_nebem->GetBoundingBox(x0, y0, z0, x1, y1, z1))
+        throw Exception(
+            "Bounding box cannot be determined. Call SetArea first");
     }
   }
   const double dx = std::max(fabs(x0), fabs(x1));
@@ -304,11 +286,7 @@ bool ViewCell::Plot(const bool twod) {
 }
 
 bool ViewCell::PlotNeBem(const bool twod) {
-  if (!twod) {
-    std::cerr << m_className << "::PlotNeBem: 3D plot not implemented yet.\n";
-    return false;
-  }
-
+  if (!twod) throw Exception("3D plot not implemented yet");
   // Draw the regions.
   const std::size_t nRegions = m_nebem->GetNumberOfRegions();
   for (std::size_t i = nRegions; i-- > 0;) {

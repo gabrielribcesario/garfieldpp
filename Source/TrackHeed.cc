@@ -95,11 +95,8 @@ bool TrackHeed::NewTrack(const double x0, const double y0, const double z0,
 
   // Make sure the initial position is inside an ionisable medium.
   Medium* medium = m_sensor->GetMedium(x0, y0, z0);
-  if (!medium || !medium->IsIonisable()) {
-    std::cerr << m_className << "::NewTrack:\n"
-              << "    No ionisable medium at initial position.\n";
-    return false;
-  }
+  if (!medium || !medium->IsIonisable())
+    throw Exception("No ionisable medium at initial position");
 
   // Check if the medium has changed since the last call.
   if (medium->GetName() != m_mediumName ||
@@ -228,20 +225,14 @@ bool TrackHeed::NewTrack(const double x0, const double y0, const double z0,
 }
 
 double TrackHeed::GetClusterDensity() {
-  if (!m_transferCs) {
-    std::cerr << m_className << "::GetClusterDensity:\n"
-              << "    Ionisation cross-section is not available.\n";
-    return 0.;
-  }
+  if (!m_transferCs)
+    throw Exception("Ionisation cross-section is not available");
   return m_transferCs->quanC;
 }
 
 double TrackHeed::GetStoppingPower() {
-  if (!m_transferCs) {
-    std::cerr << m_className << "::GetStoppingPower:\n"
-              << "    Ionisation cross-section is not available.\n";
-    return 0.;
-  }
+  if (!m_transferCs)
+    throw Exception("Ionisation cross-section is not available");
   return m_transferCs->meanC1 * 1.e6;
 }
 
@@ -404,10 +395,8 @@ bool TrackHeed::GetElectron(const std::size_t i, double& x, double& y,
                             double& dy, double& dz) {
   if (m_clusters.empty() || m_cluster >= m_clusters.size()) return false;
   // Make sure an electron with this number exists.
-  if (i >= m_clusters[m_cluster].electrons.size()) {
-    std::cerr << m_className << "::GetElectron: Index out of range.\n";
-    return false;
-  }
+  if (i >= m_clusters[m_cluster].electrons.size())
+    throw Exception("Index out of range");
   const auto& electron = m_clusters[m_cluster].electrons[i];
   x = electron.x;
   y = electron.y;

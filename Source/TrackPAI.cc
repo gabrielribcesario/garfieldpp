@@ -23,11 +23,8 @@ bool TrackPAI::NewTrack(const double x0, const double y0, const double z0,
   m_clusters.clear();
   // Make sure there is an "ionisable" medium at this location.
   Medium* medium = m_sensor->GetMedium(x0, y0, z0);
-  if (!medium || !medium->IsIonisable()) {
-    std::cerr << m_className << "::NewTrack:\n"
-              << "    No ionisable medium at initial position.\n";
-    return false;
-  }
+  if (!medium || !medium->IsIonisable())
+    throw Exception("No ionisable medium at initial position");
 
   if (medium->GetName() != m_mediumName ||
       medium->GetNumberDensity() != m_mediumDensity) {
@@ -42,11 +39,8 @@ bool TrackPAI::NewTrack(const double x0, const double y0, const double z0,
   }
 
   if (m_isChanged) {
-    if (!SetupCrossSectionTable()) {
-      std::cerr << m_className << "::NewTrack:\n"
-                << "    Calculation of ionisation cross-section failed.\n";
-      return false;
-    }
+    if (!SetupCrossSectionTable())
+      throw Exception("Calculation of ionisation cross-section failed");
     m_isChanged = false;
   }
 
@@ -142,22 +136,17 @@ bool TrackPAI::SetupMedium(Medium* medium) {
 
   // Get the density and effective Z.
   m_electronDensity = medium->GetNumberDensity() * medium->GetAtomicNumber();
-  if (m_electronDensity <= 0.) {
-    std::cerr << m_className << "::SetupMedium:\n"
-              << "    Unphysical electron density (" << m_electronDensity
-              << ")\n";
-    return false;
-  }
+  if (m_electronDensity <= 0.)
+    throw Exception(std::string("Unphysical electron density (" +
+                                std::to_string(m_electronDensity) + ")")
+                        .c_str());
 
   // Get the dielectric function.
   double emin, emax;
-  if (!medium->GetOpticalDataRange(emin, emax)) {
-    std::cerr << m_className << "::SetupMedium:\n";
-    std::cerr << "    Could not load optical data for medium " << m_mediumName
-              << ".\n";
-    return false;
-  }
-
+  if (!medium->GetOpticalDataRange(emin, emax))
+    throw Exception(
+        std::string("Could not load optical data for medium " + m_mediumName)
+            .c_str());
   // Make sure the minimum energy is positive.
   if (emin < Small) emin = Small;
 
@@ -211,11 +200,8 @@ double TrackPAI::GetClusterDensity() {
   if (m_isChanged) {
     if (SetupCrossSectionTable()) {
       m_isChanged = false;
-    } else {
-      std::cerr << m_className << "::GetClusterDensity:\n";
-      std::cerr << "    Ionisation cross-section could not be calculated.\n";
-      return 0.;
-    }
+    } else
+      throw Exception("Ionisation cross-section could not be calculated");
   }
   return 1. / m_imfp;
 }
@@ -224,11 +210,8 @@ double TrackPAI::GetStoppingPower() {
   if (m_isChanged) {
     if (SetupCrossSectionTable()) {
       m_isChanged = false;
-    } else {
-      std::cerr << m_className << "::GetStoppingPower:\n";
-      std::cerr << "    Ionisation cross-section could not be calculated.\n";
-      return 0.;
-    }
+    } else
+      throw Exception("Ionisation cross-section could not be calculated");
   }
   return m_dedx;
 }
@@ -326,12 +309,7 @@ bool TrackPAI::SetupCrossSectionTable() {
     std::cerr << "    Max. energy transfer lower than optical data range.\n";
   }
 
-  if (cs <= 0.) {
-    std::cerr << m_className << "::SetupCrossSectionTable:\n";
-    std::cerr << "    Total cross-section <= 0.\n";
-    return false;
-  }
-
+  if (cs <= 0.) throw Exception("Total cross-section <= 0");
   // Normalise the cumulative distribution.
   for (size_t i = 0; i < m_nSteps; ++i) m_cdf[i] /= cs;
 

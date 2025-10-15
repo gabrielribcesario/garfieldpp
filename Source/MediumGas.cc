@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "Garfield/Exceptions.hh"
 #include "Garfield/GarfieldConstants.hh"
 #include "Garfield/OpticalData.hh"
 #include "Garfield/Utilities.hh"
@@ -173,12 +174,8 @@ bool MediumGas::SetComposition(const std::string& gas1, const double f1,
   }
 
   // Check if at least one valid ingredient was specified.
-  if (m_nComponents == 0) {
-    std::cerr << m_className << "::SetComposition:\n"
-              << "    Error setting the composition. No valid components.\n";
-    return false;
-  }
-
+  if (m_nComponents == 0)
+    throw Exception("Error setting the composition. No valid components");
   // Establish the name.
   m_name = "";
   double sum = 0.;
@@ -257,39 +254,33 @@ void MediumGas::GetComposition(std::string& gas1, double& f1, std::string& gas2,
 
 void MediumGas::GetComponent(const std::size_t i, std::string& label,
                              double& f) {
-  if (i >= m_nComponents) {
-    std::cerr << m_className << "::GetComponent: Index out of range.\n";
-    label = "";
-    f = 0.;
-    return;
-  }
-
+  if (i >= m_nComponents) throw Exception("Index out of range");
   label = m_gas[i];
   f = m_fraction[i];
 }
 
 void MediumGas::SetAtomicNumber(const double /*z*/) {
-  std::cerr << m_className << "::SetAtomicNumber:\n"
-            << "    Effective Z cannot be changed directly.\n"
-            << "    Use SetComposition to define the gas mixture.\n";
+  throw Exception(
+      "Effective Z cannot be changed directly. Use SetComposition to define "
+      "the gas mixture");
 }
 
 void MediumGas::SetAtomicWeight(const double /*a*/) {
-  std::cerr << m_className << "::SetAtomicWeight:\n"
-            << "    Effective A cannot be changed directly.\n"
-            << "    Use SetComposition to define the gas mixture.\n";
+  throw Exception(
+      "Effective A cannot be changed directly. Use SetComposition to define "
+      "the gas mixture");
 }
 
 void MediumGas::SetNumberDensity(const double /*n*/) {
-  std::cerr << m_className << "::SetNumberDensity:\n"
-            << "    Density cannot be changed directly.\n"
-            << "    Use SetTemperature and SetPressure.\n";
+  throw Exception(
+      "Density cannot be changed directly. Use SetComposition to define the "
+      "gas mixture");
 }
 
 void MediumGas::SetMassDensity(const double /*rho*/) {
-  std::cerr << m_className << "::SetMassDensity:\n"
-            << "    Density cannot be changed directly.\n"
-            << "    Use SetTemperature, SetPressure and SetComposition.\n";
+  throw Exception(
+      "Mass density cannot be changed directly. Use SetComposition to define "
+      "the gas mixture");
 }
 
 double MediumGas::GetAtomicWeight() const {
@@ -327,11 +318,8 @@ bool MediumGas::LoadGasFile(const std::string& filename, const bool quiet) {
   // Open the file.
   std::ifstream gasfile(filename);
   // Make sure the file could be opened.
-  if (!gasfile) {
-    std::cerr << m_className << "::LoadGasFile:\n"
-              << "    Cannot open file " << filename << ".\n";
-    return false;
-  }
+  if (!gasfile)
+    throw Exception(std::string("Cannot open file " + filename).c_str());
   if (!quiet || m_debug) {
     std::cout << m_className << "::LoadGasFile:\n"
               << "    Reading file " << filename << ".\n";
@@ -358,10 +346,8 @@ bool MediumGas::LoadGasFile(const std::string& filename, const bool quiet) {
   std::vector<std::string> gasnames;
   std::vector<double> percentages;
   if (!GetMixture(mixture, version, gasnames, percentages)) {
-    std::cerr << m_className << "::LoadGasFile:\n    "
-              << "Cannot determine the gas composition.\n";
     gasfile.close();
-    return false;
+    throw Exception("Cannot determine the gas composition");
   }
 
   m_name = "";
@@ -627,19 +613,15 @@ bool MediumGas::ReadHeader(
     while (token) {
       if (strcmp(token, "Version") == 0) {
         token = strtok(NULL, " :,%");
-        if (!token) {
-          std::cerr << m_className << "::ReadHeader:\n"
-                    << "    Cannot read version number.\n";
-          return false;
-        }
+        if (!token) throw Exception("Cannot read version number");
         version = atoi(token);
         // Check the version number.
-        if (version != 10 && version != 11 && version != 12 && version != 13) {
-          std::cerr << m_className << "::ReadHeader:\n"
-                    << "    The file has version number " << version << ".\n"
-                    << "    Files written in this format cannot be read.\n";
-          return false;
-        }
+        if (version != 10 && version != 11 && version != 12 && version != 13)
+          throw Exception(
+              std::string("The file has version number " +
+                          std::to_string(version) +
+                          ". Files written in this format cannot be read")
+                  .c_str());
       } else if (strcmp(token, "GASOK") == 0) {
         // Get the GASOK bits indicating if a parameter
         // is present in the table (T) or not (F).
@@ -647,12 +629,10 @@ bool MediumGas::ReadHeader(
         token = strtok(NULL, " :,%\t");
         std::string okstr(token);
         if (m_debug) std::cout << "    GASOK bits: " << okstr << "\n";
-        if (okstr.size() < 20) {
-          std::cerr << m_className << "::ReadHeader:\n"
-                    << "    Unexpected size of GASOK string (" << okstr.size()
-                    << ").\n";
-          return false;
-        }
+        if (okstr.size() < 20)
+          throw Exception(std::string("Unexpected size of GASOK string (" +
+                                      std::to_string(okstr.size()) + ")")
+                              .c_str());
         for (std::size_t i = 0; i < 20; ++i) {
           if (okstr[i] == 'T') gasok.set(i);
         }
@@ -672,27 +652,16 @@ bool MediumGas::ReadHeader(
         token = strtok(NULL, " :,%\t");
         const int nE = atoi(token);
         // Check the number of E points.
-        if (nE <= 0) {
-          std::cerr << m_className << "::ReadHeader:\n"
-                    << "    Number of E fields out of range.\n";
-          return false;
-        }
+        if (nE <= 0) throw Exception("Number of E fields out of range");
         token = strtok(NULL, " :,%\t");
         const int nA = atoi(token);
         // Check the number of angles.
-        if (is3d && nA <= 0) {
-          std::cerr << m_className << "::ReadHeader:\n"
-                    << "    Number of E-B angles out of range.\n";
-          return false;
-        }
+        if (is3d && nA <= 0)
+          throw Exception("Number of E-B angles out of range");
         token = strtok(NULL, " :,%\t");
         const int nB = atoi(token);
         // Check the number of B points.
-        if (is3d && nB <= 0) {
-          std::cerr << m_className << "::ReadHeader:\n"
-                    << "    Number of B fields out of range.\n";
-          return false;
-        }
+        if (is3d && nB <= 0) throw Exception("Number of B fields out of range");
         efields.resize(nE);
         angles.resize(nA);
         bfields.resize(nB);
@@ -968,24 +937,21 @@ bool MediumGas::GetMixture(const std::vector<double>& mixture,
   for (std::size_t i = 0; i < nMagboltzGases; ++i) {
     if (mixture[i] < Small) continue;
     const std::string gasname = GetGasName(i + 1, version);
-    if (gasname.empty()) {
-      std::cerr << m_className << "::GetMixture:\n"
-                << "    Unknown gas (gas number " << i + 1 << ").\n";
-      return false;
-    }
+    if (gasname.empty())
+      throw Exception(
+          std::string("Unknown gas (gas number " + std::to_string(i + 1) + ")")
+              .c_str());
     gasnames.push_back(gasname);
     percentages.push_back(mixture[i]);
   }
-  if (gasnames.size() > m_nMaxGases) {
-    std::cerr << m_className << "::GetMixture:\n"
-              << "    Gas mixture has " << gasnames.size() << " components.\n"
-              << "    Number of gases is limited to " << m_nMaxGases << ".\n";
-    return false;
-  } else if (gasnames.empty()) {
-    std::cerr << m_className << "::GetMixture:\n"
-              << "    Gas mixture is not defined (zero components).\n";
-    return false;
-  }
+  if (gasnames.size() > m_nMaxGases)
+    throw Exception(std::string("Gas mixture has " +
+                                std::to_string(gasnames.size()) +
+                                "components. Number of gases is limited to " +
+                                std::to_string(m_nMaxGases))
+                        .c_str());
+  if (gasnames.empty())
+    throw Exception("Gas mixture is not defined (zero components)");
   double sum = std::accumulate(percentages.begin(), percentages.end(), 0.);
   if (sum != 100.) {
     std::cout << m_className << "::GetMixture:\n"
@@ -1006,11 +972,8 @@ bool MediumGas::MergeGasFile(const std::string& filename,
   // Open the file.
   std::ifstream gasfile(filename);
   // Make sure the file could be opened.
-  if (!gasfile) {
-    std::cerr << m_className << "::MergeGasFile:\n"
-              << "    Cannot open file " << filename << ".\n";
-    return false;
-  }
+  if (!gasfile)
+    throw Exception(std::string("Cannot open file " + filename).c_str());
 
   int version = 13;
   std::bitset<20> gasok;
@@ -1024,40 +987,36 @@ bool MediumGas::MergeGasFile(const std::string& filename,
   std::vector<IonLevel> ionLevels;
   if (!ReadHeader(gasfile, version, gasok, new3d, mixture, efields, bfields,
                   angles, excLevels, ionLevels)) {
-    std::cerr << m_className << "::MergeGasFile: Error reading header.\n";
     gasfile.close();
-    return false;
+    throw Exception("Error reading header");
   }
   // Check the version.
   if (version != 13) {
-    std::cout << m_className << "::MergeGasFile:\n    "
-              << "This dataset cannot be read because of a change in format.\n";
     gasfile.close();
-    return false;
+    throw Exception(
+        "This dataset cannot be read because of a change in format");
   }
 
   // Check the gas composition.
   std::vector<std::string> gasnames;
   std::vector<double> percentages;
   if (!GetMixture(mixture, version, gasnames, percentages)) {
-    std::cerr << m_className << "::MergeGasFile:\n    "
-              << "Cannot determine the gas composition.\n";
     gasfile.close();
+    throw Exception("Cannot determine the gas composition");
     return false;
   }
   if (m_nComponents != gasnames.size()) {
-    std::cerr << m_className << "::MergeGasFile:\n    "
-              << "Composition of the dataset differs from the present one.\n";
     gasfile.close();
+    throw Exception("Composition of the dataset differs from the present one");
     return false;
   }
 
   for (std::size_t i = 0; i < m_nComponents; ++i) {
     const auto it = std::find(gasnames.begin(), gasnames.end(), m_gas[i]);
     if (it == gasnames.end()) {
-      std::cerr << m_className << "::MergeGasFile:\n    "
-                << "Composition of the dataset differs from the present one.\n";
       gasfile.close();
+      throw Exception(
+          "Composition of the dataset differs from the present one");
       return false;
     }
     const double f2 = m_fraction[i];
@@ -1143,18 +1102,16 @@ bool MediumGas::MergeGasFile(const std::string& filename,
 
   // Check the pressure and temperature.
   if (!Similar(pgas, m_pressureTable, eps)) {
-    std::cerr << m_className << "::MergeGasFile:\n    "
-              << "The gas pressure of the dataset to be read differs\n    "
-              << "from the current reference pressure; stop.\n";
     gasfile.close();
-    return false;
+    throw Exception(
+        "The gas pressure of the dataset to be read differs from the current "
+        "reference pressure");
   }
   if (!Similar(tgas, m_temperatureTable, eps)) {
-    std::cerr << m_className << "::MergeGasFile:\n    "
-              << "The gas temperature of the dataset to be read differs\n    "
-              << "from the current reference temperature; stop.\n";
     gasfile.close();
-    return false;
+    throw Exception(
+        "The gas temperature of the dataset to be read differs from the "
+        "current reference temperature");
   }
 
   // Go back to the start and re-read the header to get to the gas tables.
@@ -1162,9 +1119,8 @@ bool MediumGas::MergeGasFile(const std::string& filename,
   gasfile.seekg(0);
   if (!ReadHeader(gasfile, version, gasok, new3d, mixture, efields, bfields,
                   angles, excLevels, ionLevels)) {
-    std::cerr << m_className << "::MergeGasFile: Error re-reading header.\n";
     gasfile.close();
-    return false;
+    throw Exception("Error re-reading header");
   }
 
   // Multiply the E/p values by the pressure.
@@ -1204,10 +1160,9 @@ bool MediumGas::MergeGasFile(const std::string& filename,
   }
   // Ensure there is a common mode.
   if (iemode + iamode + ibmode < 2) {
-    std::cerr << m_className << "::MergeGasFile:\n    Existing data and data "
-              << "in the file don't have two common axes; not merged.\n";
     gasfile.close();
-    return false;
+    throw Exception(
+        "Existing data and data in the file don't have two common axes");
   }
   // Decide whether we have to produce a 3D table or a 1D table.
   const bool old3d = m_tab2d;
@@ -1862,10 +1817,8 @@ bool MediumGas::WriteGasFile(const std::string& filename) {
 
   std::ofstream outfile(filename, std::ios::out);
   if (!outfile) {
-    std::cerr << m_className << "::WriteGasFile:\n"
-              << "    Cannot open file " << filename << ".\n";
     outfile.close();
-    return false;
+    throw Exception(std::string("Cannot open file " + filename).c_str());
   }
 
   // Assemble the GASOK bits.
@@ -2371,10 +2324,7 @@ bool MediumGas::LoadMobility(const std::string& filename, const bool quiet,
   }
   infile.close();
 
-  if (data.empty()) {
-    std::cerr << m_className << "::LoadMobility: No valid data found.\n";
-    return false;
-  }
+  if (data.empty()) throw Exception("No valid data found");
   // Sort by electric field.
   std::sort(data.begin(), data.end());
 
@@ -2758,20 +2708,14 @@ bool MediumGas::GetPenningTransfer(const std::string& gasname, double& r,
 
 void MediumGas::GetIonisationLevel(const size_t level, std::string& label,
                                    double& energy) const {
-  if (level >= m_ionLevels.size()) {
-    std::cerr << m_className << "::GetIonisationLevel: Index out of range.\n";
-    return;
-  }
+  if (level >= m_ionLevels.size()) throw Exception("Index out of range");
   label = m_ionLevels[level].label;
   energy = m_ionLevels[level].energy;
 }
 
 void MediumGas::GetExcitationLevel(const size_t level, std::string& label,
                                    double& energy) const {
-  if (level >= m_excLevels.size()) {
-    std::cerr << m_className << "::GetExcitationLevel: Index out of range.\n";
-    return;
-  }
+  if (level >= m_excLevels.size()) throw Exception("Index out of range");
   label = m_excLevels[level].label;
   energy = m_excLevels[level].energy;
 }
@@ -2779,33 +2723,21 @@ void MediumGas::GetExcitationLevel(const size_t level, std::string& label,
 bool MediumGas::GetElectronIonisationRate(const size_t level, const size_t ie,
                                           const size_t ib, const size_t ia,
                                           double& f) const {
-  if (level >= m_ionLevels.size()) {
-    std::cerr << m_className << "::GetElectronIonisationRate:\n"
-              << "    Level index out of range.\n";
-    return false;
-  }
+  if (level >= m_ionLevels.size()) throw Exception("Level index out of range");
   return GetEntry(ie, ib, ia, "ElectronIonisationRate", m_ionRates[level], f);
 }
 
 bool MediumGas::GetElectronExcitationRate(const size_t level, const size_t ie,
                                           const size_t ib, const size_t ia,
                                           double& f) const {
-  if (level >= m_excLevels.size()) {
-    std::cerr << m_className << "::GetElectronExcitationRate:\n"
-              << "    Level index out of range.\n";
-    return false;
-  }
+  if (level >= m_excLevels.size()) throw Exception("Level index out of range");
   return GetEntry(ie, ib, ia, "ElectronExcitationRate", m_excRates[level], f);
 }
 
 bool MediumGas::DisablePenningTransfer(std::string gasname) {
   // Get the "standard" name of this gas.
   gasname = GetGasName(gasname);
-  if (gasname.empty()) {
-    std::cerr << m_className << "::DisablePenningTransfer: Unknown gas name.\n";
-    return false;
-  }
-
+  if (gasname.empty()) throw Exception("Unknown gas name");
   // Look for this gas in the present gas mixture.
   int iGas = -1;
   for (std::size_t i = 0; i < m_nComponents; ++i) {
@@ -2842,22 +2774,13 @@ bool MediumGas::AdjustTownsendCoefficient() {
   // -----------------------------------------------------------------------
 
   // Make sure there are Townsend coefficients.
-  if (m_eAlp.empty() || m_eAlp0.empty()) {
-    std::cerr << m_className << "::AdjustTownsendCoefficient:\n    "
-              << "Present gas table does not include Townsend coefficients.\n";
-    return false;
-  }
+  if (m_eAlp.empty() || m_eAlp0.empty())
+    throw Exception("Present gas table does not include Townsend coefficients");
   // Make sure there are excitation and ionisation rates.
-  if (m_excLevels.empty() || m_excRates.empty()) {
-    std::cerr << m_className << "::AdjustTownsendCoefficient:\n    "
-              << "Present gas table does not include excitation rates.\n";
-    return false;
-  }
-  if (m_ionLevels.empty() || m_ionRates.empty()) {
-    std::cerr << m_className << "::AdjustTownsendCoefficient:\n    "
-              << "Present gas table does not include ionisation rates.\n";
-    return false;
-  }
+  if (m_excLevels.empty() || m_excRates.empty())
+    throw Exception("Present gas table does not include excitation rates");
+  if (m_ionLevels.empty() || m_ionRates.empty())
+    throw Exception("Present gas table does not include ionisation rates");
   const std::size_t nE = m_eFields.size();
   const std::size_t nB = m_bFields.size();
   const std::size_t nA = m_bAngles.size();
@@ -3726,12 +3649,7 @@ int MediumGas::GetGasNumberGasFile(const std::string& input) {
 
 bool MediumGas::GetPhotoAbsorptionCrossSection(const double e, double& sigma,
                                                const std::size_t i) {
-  if (i >= m_nMaxGases) {
-    std::cerr << m_className
-              << "::GetPhotoAbsorptionCrossSection: Index out of range.\n";
-    return false;
-  }
-
+  if (i >= m_nMaxGases) throw Exception("Index out of range");
   if (!OpticalData::IsAvailable(m_gas[i])) return false;
   double eta = 0.;
   return OpticalData::PhotoabsorptionCrossSection(m_gas[i], e, sigma, eta);

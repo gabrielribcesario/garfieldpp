@@ -2,11 +2,11 @@
 (c) 2005, Supratik Mukhopadhayay, Nayana Majumdar
 */
 
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
-#include <math.h>
 
 #ifdef _OPENMP
 #include <omp.h>

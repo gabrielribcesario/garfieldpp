@@ -40,17 +40,11 @@ void ComponentParallelPlate::Setup(const std::size_t N, std::vector<double> eps,
                                    std::vector<int> sigmaIndex) {
   // Here I switch conventions with the z-axis the direction of drift.
 
-  if (N != eps.size() || N != d.size()) {
-    std::cout << m_className << "::Setup:\n"
-              << "    Inconsistency between the number of layers, "
-              << "permittivities and thicknesses given.\n";
-    return;
-  } else if (N < 2) {
-    std::cout << m_className
-              << "::Setup: Number of layers must be larger then 1.\n";
-    return;
-  }
-
+  if (N != eps.size() || N != d.size())
+    throw Exception(
+        "Inconsistency between the number of layers, permittivities and "
+        "thicknesses given");
+  if (N < 2) throw Exception("Number of layers must be larger then 1");
   if (m_debug) std::cout << m_className << "::Setup: Loading parameters.\n";
   m_epsHolder = eps;
   m_eps.assign(N + 1, 0.);

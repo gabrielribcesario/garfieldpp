@@ -213,8 +213,7 @@ bool MediumSilicon::ElectronAttachment(const double ex, const double ey,
       eta = -m_eTrapRate;
       break;
     default:
-      std::cerr << m_className << "::ElectronAttachment: Unknown model. Bug!\n";
-      return false;
+      throw Exception("Unknown model");
   }
 
   return true;
@@ -305,8 +304,7 @@ bool MediumSilicon::HoleAttachment(const double ex, const double ey,
       if (eta > 0.) eta = -1. / eta;
       break;
     default:
-      std::cerr << m_className << "::HoleAttachment: Unknown model. Bug!\n";
-      return false;
+      throw Exception("Unknown model");
   }
 
   return true;
@@ -1083,8 +1081,7 @@ bool MediumSilicon::Update() {
         UpdateDopingMobilityMasetti();
         break;
       default:
-        std::cerr << m_className << "::Update: Unknown mobility model!\n";
-        break;
+        throw Exception("Unknown mobility model");
     }
   }
 
@@ -1146,9 +1143,7 @@ void MediumSilicon::UpdateLatticeMobility() {
       m_hMuLat = 0.460e-6 * pow(t, -2.2);
       break;
     default:
-      std::cerr << m_className << "::UpdateLatticeMobility:\n"
-                << "    Unknown lattice mobility model. Program bug!\n";
-      break;
+      throw Exception("Unknown lattice mobility model");
   }
 }
 
@@ -1420,8 +1415,7 @@ double MediumSilicon::HoleAlpha(const double emag) const {
     const double f = m_hImpactB0 / emag;
     return m_hImpactA0 * emag * exp(-f * f);
   }
-  std::cerr << m_className << "::HoleAlpha: Unknown model. Program bug!\n";
-  return 0.;
+  throw Exception("Unknown model");
 }
 
 bool MediumSilicon::ElectronScatteringRates() {
