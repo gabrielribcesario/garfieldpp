@@ -174,7 +174,6 @@ neBEMGLOBAL double LengthScale;
 
 // Variables to facilitate time stepping
 neBEMGLOBAL int TimeStep, EndOfTime;
-neBEMGLOBAL char TimeStr[256];
 
 // Outputs are written in various subdirectories.
 // DeviceOutDir:
@@ -450,9 +449,6 @@ neBEMGLOBAL int FastElePFAtPoint(Point3D *globalPt, double *Pot,
                                  Vector3D *Flux);
 neBEMGLOBAL int FastKnChPFAtPoint(Point3D *globalPt, double *Pot,
                                   Vector3D *Flux);
-
-// identify the pickup electrode
-neBEMGLOBAL int IdPkupElektrd;
 
 // variables related to FIXED weighting field
 neBEMGLOBAL int OptFixedWtField[MAXWtFld];
