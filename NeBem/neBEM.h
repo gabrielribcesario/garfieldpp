@@ -4,6 +4,7 @@
 #ifndef _neBEM_H_
 #define _neBEM_H_
 
+#include "neBEMInterface.h"
 #ifdef DEFINE_neBEMGLOBAL
 #define neBEMGLOBAL
 #else
@@ -362,7 +363,7 @@ neBEMGLOBAL VoxelVol Voxel;
 
 // Compute flux components, potential and regions within the voxelized
 // volume and store them in an external file
-neBEMGLOBAL int VoxelFPR(void);
+neBEMGLOBAL int VoxelFPR(const Functors &);
 
 // Variables and functions related to output 3dMap for Garfield++
 neBEMGLOBAL int OptMap;
@@ -387,7 +388,7 @@ neBEMGLOBAL MapVol Map;
 
 // Compute flux components, potential and regions within the 3dMap volume
 // and store them in an external file
-neBEMGLOBAL int MapFPR(void);
+neBEMGLOBAL int MapFPR(const Functors &);
 
 // Variables and functions related to the FAST algorithm (physical potential
 // and fields)
