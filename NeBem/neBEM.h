@@ -302,12 +302,8 @@ neBEMGLOBAL double ComputeInfluence(int fld, int src, Point3D *localPt,
 neBEMGLOBAL double SatisfyValue(int src, Point3D *localPt);
 neBEMGLOBAL double SatisfyContinuity(int fld, int src, Point3D *localPt,
                                      DirnCosn3D *DirCos);
-// neBEMGLOBAL double EffectChUp(int caseid, int fld);
-neBEMGLOBAL double EffectChUp(int fld);
 neBEMGLOBAL double ValueChUp(int fld);
 neBEMGLOBAL double ContinuityChUp(int fld);
-// neBEMGLOBAL double EffectKnCh(int caseid, int fld);
-neBEMGLOBAL double EffectKnCh(int fld);
 neBEMGLOBAL double ValueKnCh(int fld);
 neBEMGLOBAL double ContinuityKnCh(int fld);
 
