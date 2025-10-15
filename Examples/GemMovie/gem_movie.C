@@ -152,7 +152,7 @@ int main(int argc, char* argv[]) {
     constexpr bool gif = false;
     if (!gif) {
       char filename[50];
-      snprintf(filename, 50, "frames/frame_%03d.png", i);
+      snprintf(filename, 50, "frames/frame_%03zu.png", i);
       canvas.SaveAs(filename);
     } else {
       if (i == nFrames - 1) {

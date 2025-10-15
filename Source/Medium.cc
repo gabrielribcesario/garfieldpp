@@ -644,9 +644,11 @@ bool Medium::IonVelocity(const double ex, const double ey, const double ez,
                          const double bx, const double by, const double bz,
                          double& vx, double& vy, double& vz) {
   std::vector<std::vector<std::vector<double> > > vB;
+  std::unique_lock<std::mutex> guard(m_mutex);
   if (m_iVel.empty() && !m_iMob.empty()) {
     VelocityFromMobility(m_iMob, m_iVel);
   }
+  guard.unlock();
   return Velocity(ex, ey, ez, bx, by, bz, m_iVel, vB, vB, +1., vx, vy, vz);
 }
 

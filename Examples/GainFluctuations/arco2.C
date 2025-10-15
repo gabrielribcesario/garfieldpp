@@ -85,7 +85,7 @@ int main() {
     const double mean = hElectrons.GetMean();
     const double rms = hElectrons.GetRMS();
     std::cout << " f = " << rms * rms / (mean * mean) << "\n";
-    std::printf("    %20u ionisations, %20u excitations\n", nIon, nExc);
+    std::printf("    %20zu ionisations, %20zu excitations\n", nIon, nExc);
     field += 5.;
   }
   outfile.Close();

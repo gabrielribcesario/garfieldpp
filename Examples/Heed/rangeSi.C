@@ -73,7 +73,7 @@ int main(int argc, char* argv[]) {
     std::cout << "Primary energy: " << e0 << " eV" << std::endl;
     double nEntries = 0.;
     for (std::size_t i = 0; i < nEvents; ++i) {
-      if (i % 1000 == 0) std::printf("  %10d\r", i);
+      if (i % 1000 == 0) std::printf("  %10zu\r", i);
       auto cluster = track.TransportDeltaElectron(0, 0, 0, 0, e0, 0, 0, 1);
       if (cluster.electrons.empty()) continue;
       for (const auto& electron : cluster.electrons) {

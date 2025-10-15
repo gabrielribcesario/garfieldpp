@@ -1151,6 +1151,7 @@ bool MediumMagboltz::Mixer(const bool verbose) {
                       scln, nc0, ec0, wklm, efl, ng1, eg1, ng2, eg2, scrpt,
                       scrptn, Magboltz::nCharName, Magboltz::nCharDescr,
                       Magboltz::nCharDescr);
+    name[Magboltz::nCharName - 1] = '\0';
     const double m = (2. / e[1]) * ElectronMass / AtomicMassUnitElectronVolt;
     m_mgas[iGas] = m;
     if (m_debug || verbose) {
