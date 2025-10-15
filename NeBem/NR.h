@@ -77,9 +77,6 @@ NRGLOBAL float **submatrix(float **a, long oldrl, long oldrh, long oldcl,
 NRGLOBAL float **convert_matrix(float *a, long nrl, long nrh, long ncl,
                                 long nch);
 
-NRGLOBAL int ***i3tensor(long nrl, long nrh, long ncl, long nch, long ndl,
-                         long ndh);
-
 NRGLOBAL float ***f3tensor(long nrl, long nrh, long ncl, long nch, long ndl,
                            long ndh);
 
@@ -109,9 +106,6 @@ NRGLOBAL void free_submatrix(float **b, long nrl, long nrh, long ncl, long nch);
 
 NRGLOBAL void free_convert_matrix(float **b, long nrl, long nrh, long ncl,
                                   long nch);
-
-NRGLOBAL void free_i3tensor(int ***t, long nrl, long nrh, long ncl, long nch,
-                            long ndl, long ndh);
 
 NRGLOBAL void free_f3tensor(float ***t, long nrl, long nrh, long ncl, long nch,
                             long ndl, long ndh);
@@ -143,16 +137,11 @@ NRGLOBAL float *vector();
 namespace neBEM {
 #endif
 
-NRGLOBAL void gaussj(double **a, int n, double *b, int m);
-
 NRGLOBAL void ludcmp(double **a, int matsize, int *b, double *c);
 
 NRGLOBAL void lubksb(double **a, int matsize, int *b, double *c);
 
 NRGLOBAL void svdcmp(double **a, int matrow, int matcol, double *w, double **v);
-
-NRGLOBAL void svbksb(double **a, double *w, double **v, int matrow, int matcol,
-                     double *V, double *ChDen);
 
 #ifdef __cplusplus
 }  // namespace
