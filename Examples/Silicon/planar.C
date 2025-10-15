@@ -167,7 +167,7 @@ int main(int argc, char* argv[]) {
     // Save the induced current signal to a file.
     if (writeSignal) {
       char filename[50];
-      snprintf(filename, 50, "signal_%05d.txt", i);
+      snprintf(filename, 50, "signal_%05zu.txt", i);
       std::ofstream outfile;
       outfile.open(filename, std::ios::out);
       for (std::size_t j = 0; j < nTimeBins; ++j) {
