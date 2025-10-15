@@ -124,9 +124,7 @@ class ComponentParallelPlate : public Component {
     return true;
   }
   // Obtain the relative permittivity of the layer with index m.
-  double GetPermittivityFromLayer(int m) const {
-    return m_epsHolder.at(m - 1);
-  }
+  double GetPermittivityFromLayer(int m) const { return m_epsHolder.at(m - 1); }
   // Obtain the z-coordinate bounds of layer m
   void getZBoundFromLayer(int m, double &zbottom, double &ztop) {
     ztop = m_z.at(m);

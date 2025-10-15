@@ -98,7 +98,7 @@ void TrackTrim::SetCharge(const double q) {
 }
 
 void TrackTrim::SetParticle(const std::string& /*particle*/) {
-  throw Exception("Not applicable.");
+  std::cerr << m_className << "::SetParticle: Not applicable.\n";
 }
 
 bool TrackTrim::ReadFile(const std::string& filename, const std::size_t nIons,

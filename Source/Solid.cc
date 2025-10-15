@@ -1,6 +1,7 @@
 #include "Garfield/Solid.hh"
 
 #include <cmath>
+#include <iostream>
 
 #include "Garfield/Exceptions.hh"
 #include "Garfield/FundamentalConstants.hh"
@@ -37,11 +38,13 @@ void Solid::SetDirection(const double dx, const double dy, const double dz) {
 
 bool Solid::GetProfile(std::vector<double>& /*xv*/,
                        std::vector<double>& /*yv*/) const {
-  throw Exception("function not implemented");
+  std::cerr << m_className << "::GetProfile: function not implemented.\n";
+  return false;
 }
 
 double Solid::NotImplemented(const std::string& fcn) const {
-  throw Exception("function not implemented");
+  std::cerr << m_className << "::" << fcn << ": function not implemented.\n";
+  return 0.;
 }
 
 bool Solid::Intersect(const double x1, const double y1, const double z1,

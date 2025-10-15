@@ -2,11 +2,11 @@
 (c) 2005, Supratik Mukhopadhayay, Nayana Majumdar
 */
 
-#include <stdio.h>
-#include <time.h>
-#include <stdlib.h>
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
 #include "Isles.h"
 #include "NR.h"

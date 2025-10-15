@@ -91,7 +91,7 @@ class AvalancheGridSpaceCharge {
   void AddElectrons(AvalancheMicroscopic *avmc);
 
   /// Set n electrons onto the grid
-  void AddElectron(const double x, const double y, const double z, 
+  void AddElectron(const double x, const double y, const double z,
                    const double t = 0., const unsigned int n = 1);
 
   /// Starts the simulation with the imported electrons for a time step dt
@@ -177,19 +177,18 @@ class AvalancheGridSpaceCharge {
   bool Step();
 
   // Diffuses the electrons/nodes a timestep
-  void DiffuseTimeStep(const double dx, 
-                       const long nE, const double nP, const double nN,
-                       const int iz, const int ir, const int gasGap);
+  void DiffuseTimeStep(const double dx, const long nE, const double nP,
+                       const double nN, const int iz, const int ir,
+                       const int gasGap);
 
   // Redistributes the charges
   void DistributeCharges(long nElectron, double nPosIon, double nNegIon, int iz,
                          int ir, double stepZ, double stepR, int gasGap);
 
   // Get swarm parameters.
-  void GetSwarmParameters(Medium* medium, const double emag, 
-                          double &vd, double &dL, double &dT,
-                          double &wv, double &wr, double &alphaPT,
-                          double &etaPT) const;
+  void GetSwarmParameters(Medium *medium, const double emag, double &vd,
+                          double &dL, double &dT, double &wv, double &wr,
+                          double &alphaPT, double &etaPT) const;
 
   std::string m_className{"AvalancheGridSpaceCharge"};
 
@@ -211,7 +210,7 @@ class AvalancheGridSpaceCharge {
 
   bool m_bMC{true};
 
-  int m_iFieldApprox{1};    //< order of approximation in Set(1,2,3,...)
+  int m_iFieldApprox{1};  //< order of approximation in Set(1,2,3,...)
 
   Sensor *m_sensor{nullptr};
 
@@ -226,32 +225,32 @@ class AvalancheGridSpaceCharge {
   double m_rInvStep{0.};        ///< Inverse of the grid spacing.
 
   /// Total number of electrons.
-  long m_nEtot{0};   
+  long m_nEtot{0};
   /// Total amount of charge (number of positive ions) created.
-  long m_nPtot{0};   
+  long m_nPtot{0};
 
-  double m_time{0.};   ///< Clock.
-  double m_dt{0.};     ///< Time step.
+  double m_time{0.};  ///< Clock.
+  double m_dt{0.};    ///< Time step.
 
   /// Grid.
-  std::vector<std::vector<GridNode>> m_grid;  
+  std::vector<std::vector<GridNode>> m_grid;
   /// Electrons to transfer onto the grid.
   std::vector<Point> m_electrons;
 
   std::vector<std::pair<double, long>> m_evolution;
 
   /// Axis centres of each gas gap.
-  std::vector<std::array<double, 3> > m_centre;
+  std::vector<std::array<double, 3>> m_centre;
   /// Boundaries of each gas gap.
   std::vector<double> m_zBot;
   std::vector<double> m_zTop;
   /// Smallest and largest z-grid index of each gas gap.
   std::vector<int> m_izMin;
-  std::vector<int> m_izMax; 
+  std::vector<int> m_izMax;
   std::vector<double> m_alpha12;
 
   /// Medium in each gas gap.
-  std::vector<Medium*> m_medium = {nullptr}; 
+  std::vector<Medium *> m_medium = {nullptr};
   /// Uniform background field in z direction, can be negative.
   std::vector<double> m_ezBkg = {0.};
   /// Threshold field for streamer formation.
@@ -259,10 +258,7 @@ class AvalancheGridSpaceCharge {
   /// Is the gas gap saturated?
   std::vector<bool> m_saturated = {false};
 
-  enum class FieldOption {
-    Coulomb,
-    Mirror
-  };
+  enum class FieldOption { Coulomb, Mirror };
   FieldOption m_fieldOption{FieldOption::Coulomb};
 
   /// Vector of ComponentChargedRing objects

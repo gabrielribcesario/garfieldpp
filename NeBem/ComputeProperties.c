@@ -2,12 +2,12 @@
 (c) 2005, Supratik Mukhopadhayay, Nayana Majumdar
 */
 #include <assert.h>
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <time.h>
 #include <unistd.h>
-#include <math.h>
 
 #ifdef _OPENMP
 #include <omp.h>

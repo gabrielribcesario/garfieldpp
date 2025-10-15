@@ -14,11 +14,11 @@
 #define DEFINE_NRGLOBAL
 
 #include <float.h>
-#include <stdio.h>
-#include <sys/stat.h>  // use of stat function
-#include <string.h>
-#include <stdlib.h>
 #include <math.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <sys/stat.h>  // use of stat function
 
 #ifdef __cplusplus
 #include <vector>
