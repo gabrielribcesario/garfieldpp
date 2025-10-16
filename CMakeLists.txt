@@ -253,6 +253,7 @@ Include/Garfield/AvalancheMC.hh
 Include/Garfield/ComponentNeBem2d.hh
 Include/Garfield/GarfieldConstants.hh
 Include/Garfield/MediumGaN.hh
+Include/Garfield/Symmetry.hh
 Include/Garfield/RandomEngineRoot.hh
 Include/Garfield/TetrahedralTree.hh
 Include/Garfield/ViewCell.hh
