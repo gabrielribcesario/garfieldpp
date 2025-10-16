@@ -482,16 +482,6 @@ class Component {
   bool m_debug{false};
 
   Symmetry m_symmetries;
-  /// Simple periodicity in x, y, z.
-  // std::array<bool, 3> m_periodic = {{false, false, false}};
-  /// Mirror periodicity in x, y, z.
-  // std::array<bool, 3> m_mirrorPeriodic = {{false, false, false}};
-  /// Axial periodicity in x, y, z.
-  // std::array<bool, 3> m_axiallyPeriodic = {{false, false, false}};
-  /// Rotation symmetry around x-axis, y-axis, z-axis.
-  // std::array<bool, 3> m_rotationSymmetric = {{false, false, false}};
-  /// Triangle symmetric in the xy, xz, and yz plane.
-  // std::array<bool, 3> m_triangleSymmetric = {{false, false, false}};
   /// Triangle symmetric octant of imported map (0 < phi < Pi/4 --> octant 1).
   int m_triangleSymmetricOct = 0;
   /// Octants where |x| >= |y|
