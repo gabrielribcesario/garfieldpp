@@ -2232,11 +2232,9 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
   }
 
   for (size_t i = 0; i < 3; ++i) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
     // No regular and mirror periodicity at the same time.
-    if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) &&
-        m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
+    if (sym.Has(Symmetry::Type::Periodic) && sym.Has(Symmetry::Type::Mirror)) {
       std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
@@ -2247,8 +2245,7 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
     }
     // In case of axial periodicity,
     // the range must be an integral part of two pi.
-    if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::AxialX) << i))) {
+    if (m_symmetries.Has(Symmetry::Type::Axial)) {
       if (m_mapamin[i] >= m_mapamax[i]) {
         m_mapna[i] = 0;
       } else {
@@ -2333,9 +2330,8 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
     m_cells[i] = fabs(m_mapmax[i] - m_mapmin[i]);
   }
   for (size_t i = 0; i < 3; ++i) {
-    if (!m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::RotationX) << i)))
-      continue;
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (!sym.Has(Symmetry::Type::Rotation)) continue;
     const double r = std::max(fabs(m_mapmin[0]), fabs(m_mapmax[0]));
     m_minBoundingBox.fill(-r);
     m_maxBoundingBox.fill(+r);
@@ -2368,10 +2364,8 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
   }
 
   for (size_t i = 0; i < 3; ++i) {
-    if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) ||
-        m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (sym.Has(Symmetry::Type::Periodic) || sym.Has(Symmetry::Type::Mirror)) {
       m_minBoundingBox[i] = -INFINITY;
       m_maxBoundingBox[i] = +INFINITY;
     }

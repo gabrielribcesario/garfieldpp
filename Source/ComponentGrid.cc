@@ -263,10 +263,8 @@ Medium* ComponentGrid::GetMedium(const double x, const double y,
     }
   }
   for (size_t i = 0; i < 3; ++i) {
-    if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) ||
-        m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)))
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (sym.Has(Symmetry::Type::Periodic) || sym.Has(Symmetry::Type::Mirror))
       continue;
     if (xx[i] < m_xMin[i] || xx[i] > m_xMax[i]) return nullptr;
   }
@@ -2079,10 +2077,8 @@ void ComponentGrid::ClearFields() {
 void ComponentGrid::UpdatePeriodicity() {
   // Check for conflicts.
   for (size_t i = 0; i < 3; ++i) {
-    if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) &&
-        m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (sym.Has(Symmetry::Type::Periodic) && sym.Has(Symmetry::Type::Mirror)) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(

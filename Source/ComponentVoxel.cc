@@ -937,10 +937,8 @@ void ComponentVoxel::UpdatePeriodicity() {
 
   // Check for conflicts.
   for (std::size_t i = 0; i < 3; ++i) {
-    if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) &&
-        m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (sym.Has(Symmetry::Type::Periodic) && sym.Has(Symmetry::Type::Mirror)) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
       m_symmetries.Deactivate(Symmetry::Type::Periodic);

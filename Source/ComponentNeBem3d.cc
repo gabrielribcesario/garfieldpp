@@ -3473,11 +3473,9 @@ void ComponentNeBem3d::Reset() {
 
 void ComponentNeBem3d::UpdatePeriodicity() {
   for (std::size_t i = 0; i < 3; ++i) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
     // Cannot have regular and mirror periodicity at the same time.
-    if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) &&
-        m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
+    if (sym.Has(Symmetry::Type::Periodic) && sym.Has(Symmetry::Type::Mirror)) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
@@ -3486,10 +3484,8 @@ void ComponentNeBem3d::UpdatePeriodicity() {
           static_cast<std::size_t>(Symmetry::Type::MirrorX) << i));
       continue;
     }
-    if ((m_symmetries.Has(static_cast<Symmetry::Type>(
-             static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) ||
-         m_symmetries.Has(static_cast<Symmetry::Type>(
-             static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) &&
+    if ((m_symmetries.Has(Symmetry::Type::Periodic) ||
+         m_symmetries.Has(Symmetry::Type::Mirror)) &&
         m_periodicLength[i] < Small) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Periodic length is not set. Reset.\n";
