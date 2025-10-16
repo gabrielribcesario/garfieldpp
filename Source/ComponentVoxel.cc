@@ -604,7 +604,7 @@ bool ComponentVoxel::LoadData(
 bool ComponentVoxel::GetBoundingBox(double& xmin, double& ymin, double& zmin,
                                     double& xmax, double& ymax, double& zmax) {
   if (!m_ready) return false;
-  if (m_symmetries.Has(Symmetry::Type::X) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicX) ||
       m_symmetries.Has(Symmetry::Type::MirrorX)) {
     xmin = -INFINITY;
     xmax = +INFINITY;
@@ -613,7 +613,7 @@ bool ComponentVoxel::GetBoundingBox(double& xmin, double& ymin, double& zmin,
     xmax = m_xMax;
   }
 
-  if (m_symmetries.Has(Symmetry::Type::Y) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY) ||
       m_symmetries.Has(Symmetry::Type::MirrorY)) {
     ymin = -INFINITY;
     ymax = +INFINITY;
@@ -622,7 +622,7 @@ bool ComponentVoxel::GetBoundingBox(double& xmin, double& ymin, double& zmin,
     ymax = m_yMax;
   }
 
-  if (m_symmetries.Has(Symmetry::Type::Z) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
       m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     zmin = -INFINITY;
     zmax = +INFINITY;
@@ -724,17 +724,17 @@ bool ComponentVoxel::GetField(
   // check if it is inside the mesh.
   bool xMirrored = false;
   const double x =
-      Reduce(xi, m_xMin, m_xMax, m_symmetries.Has(Symmetry::Type::X),
+      Reduce(xi, m_xMin, m_xMax, m_symmetries.Has(Symmetry::Type::PeriodicX),
              m_symmetries.Has(Symmetry::Type::MirrorX), xMirrored);
   if (x < m_xMin || x > m_xMax) return false;
   bool yMirrored = false;
   const double y =
-      Reduce(yi, m_yMin, m_yMax, m_symmetries.Has(Symmetry::Type::Y),
+      Reduce(yi, m_yMin, m_yMax, m_symmetries.Has(Symmetry::Type::PeriodicY),
              m_symmetries.Has(Symmetry::Type::MirrorY), yMirrored);
   if (y < m_yMin || y > m_yMax) return false;
   bool zMirrored = false;
   const double z =
-      Reduce(zi, m_zMin, m_zMax, m_symmetries.Has(Symmetry::Type::Z),
+      Reduce(zi, m_zMin, m_zMax, m_symmetries.Has(Symmetry::Type::PeriodicZ),
              m_symmetries.Has(Symmetry::Type::MirrorZ), zMirrored);
   if (z < m_zMin || z > m_zMax) return false;
 
@@ -765,11 +765,11 @@ bool ComponentVoxel::GetField(
     std::size_t i1 = i0 + 1;
     std::size_t j1 = j0 + 1;
     std::size_t k1 = k0 + 1;
-    const bool perx = m_symmetries.Has(Symmetry::Type::X) ||
+    const bool perx = m_symmetries.Has(Symmetry::Type::PeriodicX) ||
                       m_symmetries.Has(Symmetry::Type::MirrorX);
-    const bool pery = m_symmetries.Has(Symmetry::Type::Y) ||
+    const bool pery = m_symmetries.Has(Symmetry::Type::PeriodicY) ||
                       m_symmetries.Has(Symmetry::Type::MirrorY);
-    const bool perz = m_symmetries.Has(Symmetry::Type::Z) ||
+    const bool perz = m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
                       m_symmetries.Has(Symmetry::Type::MirrorZ);
     if (i0 < 0) {
       if (perx) {
@@ -867,15 +867,15 @@ bool ComponentVoxel::GetElement(const double xi, const double yi,
   // Reduce the point to the basic cell (in case of periodicity) and
   // check if it is inside the mesh.
   const double x =
-      Reduce(xi, m_xMin, m_xMax, m_symmetries.Has(Symmetry::Type::X),
+      Reduce(xi, m_xMin, m_xMax, m_symmetries.Has(Symmetry::Type::PeriodicX),
              m_symmetries.Has(Symmetry::Type::MirrorX), xMirrored);
   if (x < m_xMin || x > m_xMax) return false;
   const double y =
-      Reduce(yi, m_yMin, m_yMax, m_symmetries.Has(Symmetry::Type::Y),
+      Reduce(yi, m_yMin, m_yMax, m_symmetries.Has(Symmetry::Type::PeriodicY),
              m_symmetries.Has(Symmetry::Type::MirrorY), yMirrored);
   if (y < m_yMin || y > m_yMax) return false;
   const double z =
-      Reduce(zi, m_zMin, m_zMax, m_symmetries.Has(Symmetry::Type::Z),
+      Reduce(zi, m_zMin, m_zMax, m_symmetries.Has(Symmetry::Type::PeriodicZ),
              m_symmetries.Has(Symmetry::Type::MirrorZ), zMirrored);
   if (z < m_zMin || z > m_zMax) return false;
 
@@ -950,7 +950,7 @@ void ComponentVoxel::UpdatePeriodicity() {
   // Check for conflicts.
   for (std::size_t i = 0; i < 3; ++i) {
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::X) << i)) &&
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) &&
         m_symmetries.Has(static_cast<Symmetry::Type>(
             static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"

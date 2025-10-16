@@ -431,7 +431,7 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
 
   // If chamber is periodic, reduce to the cell volume.
   xmirrored = false;
-  if (m_symmetries.Has(Symmetry::Type::X)) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicX)) {
     const double xrange = m_mapmax[0] - m_mapmin[0];
     xpos = m_mapmin[0] + fmod(xpos - m_mapmin[0], xrange);
     if (xpos < m_mapmin[0]) xpos += xrange;
@@ -460,7 +460,7 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
   }
 
   ymirrored = false;
-  if (m_symmetries.Has(Symmetry::Type::Y)) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY)) {
     const double yrange = m_mapmax[1] - m_mapmin[1];
     ypos = m_mapmin[1] + fmod(ypos - m_mapmin[1], yrange);
     if (ypos < m_mapmin[1]) ypos += yrange;
@@ -489,7 +489,7 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
   }
 
   zmirrored = false;
-  if (m_symmetries.Has(Symmetry::Type::Z)) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ)) {
     const double zrange = m_mapmax[2] - m_mapmin[2];
     zpos = m_mapmin[2] + fmod(zpos - m_mapmin[2], zrange);
     if (zpos < m_mapmin[2]) zpos += zrange;

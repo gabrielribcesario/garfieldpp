@@ -841,7 +841,7 @@ void ComponentNeBem3d::SetPeriodicityX(const double s) {
     return;
   }
   m_periodicLength[0] = s;
-  m_symmetries.Activate(Symmetry::Type::X);
+  m_symmetries.Activate(Symmetry::Type::PeriodicX);
   m_symmetries.Deactivate(Symmetry::Type::MirrorX);
   UpdatePeriodicity();
 }
@@ -853,7 +853,7 @@ void ComponentNeBem3d::SetPeriodicityY(const double s) {
     return;
   }
   m_periodicLength[1] = s;
-  m_symmetries.Activate(Symmetry::Type::Y);
+  m_symmetries.Activate(Symmetry::Type::PeriodicY);
   m_symmetries.Deactivate(Symmetry::Type::MirrorY);
   UpdatePeriodicity();
 }
@@ -865,7 +865,7 @@ void ComponentNeBem3d::SetPeriodicityZ(const double s) {
     return;
   }
   m_periodicLength[2] = s;
-  m_symmetries.Activate(Symmetry::Type::Z);
+  m_symmetries.Activate(Symmetry::Type::PeriodicZ);
   m_symmetries.Deactivate(Symmetry::Type::MirrorZ);
   UpdatePeriodicity();
 }
@@ -877,7 +877,7 @@ void ComponentNeBem3d::SetMirrorPeriodicityX(const double s) {
     return;
   }
   m_periodicLength[0] = s;
-  m_symmetries.Deactivate(Symmetry::Type::X);
+  m_symmetries.Deactivate(Symmetry::Type::PeriodicX);
   m_symmetries.Activate(Symmetry::Type::MirrorX);
   UpdatePeriodicity();
 }
@@ -889,7 +889,7 @@ void ComponentNeBem3d::SetMirrorPeriodicityY(const double s) {
     return;
   }
   m_periodicLength[1] = s;
-  m_symmetries.Deactivate(Symmetry::Type::Y);
+  m_symmetries.Deactivate(Symmetry::Type::PeriodicY);
   m_symmetries.Activate(Symmetry::Type::MirrorY);
   UpdatePeriodicity();
 }
@@ -901,13 +901,13 @@ void ComponentNeBem3d::SetMirrorPeriodicityZ(const double s) {
     return;
   }
   m_periodicLength[2] = s;
-  m_symmetries.Deactivate(Symmetry::Type::Z);
+  m_symmetries.Deactivate(Symmetry::Type::PeriodicZ);
   m_symmetries.Activate(Symmetry::Type::MirrorZ);
   UpdatePeriodicity();
 }
 
 bool ComponentNeBem3d::GetPeriodicityX(double& s) const {
-  if (!m_symmetries.Has(Symmetry::Type::X) &&
+  if (!m_symmetries.Has(Symmetry::Type::PeriodicX) &&
       !m_symmetries.Has(Symmetry::Type::MirrorX)) {
     s = 0.;
     return false;
@@ -917,7 +917,7 @@ bool ComponentNeBem3d::GetPeriodicityX(double& s) const {
 }
 
 bool ComponentNeBem3d::GetPeriodicityY(double& s) const {
-  if (!m_symmetries.Has(Symmetry::Type::Y) &&
+  if (!m_symmetries.Has(Symmetry::Type::PeriodicY) &&
       !m_symmetries.Has(Symmetry::Type::MirrorY)) {
     s = 0.;
     return false;
@@ -927,7 +927,7 @@ bool ComponentNeBem3d::GetPeriodicityY(double& s) const {
 }
 
 bool ComponentNeBem3d::GetPeriodicityZ(double& s) const {
-  if (!m_symmetries.Has(Symmetry::Type::Z) &&
+  if (!m_symmetries.Has(Symmetry::Type::PeriodicZ) &&
       !m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     s = 0.;
     return false;
@@ -1643,11 +1643,11 @@ void ComponentNeBem3d::ShiftPanels(std::vector<Panel>& panels) const {
   // *---------------------------------------------------------------------
   // *   BEMBAS - Reduces panels to the basic period.
   // *---------------------------------------------------------------------
-  const bool perx = m_symmetries.Has(Symmetry::Type::X) ||
+  const bool perx = m_symmetries.Has(Symmetry::Type::PeriodicX) ||
                     m_symmetries.Has(Symmetry::Type::MirrorX);
-  const bool pery = m_symmetries.Has(Symmetry::Type::Y) ||
+  const bool pery = m_symmetries.Has(Symmetry::Type::PeriodicY) ||
                     m_symmetries.Has(Symmetry::Type::MirrorY);
-  const bool perz = m_symmetries.Has(Symmetry::Type::Z) ||
+  const bool perz = m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
                     m_symmetries.Has(Symmetry::Type::MirrorZ);
   // Nothing to do if there is no periodicity.
   if (!perx && !pery && !perz) return;
@@ -3475,26 +3475,26 @@ void ComponentNeBem3d::UpdatePeriodicity() {
   for (std::size_t i = 0; i < 3; ++i) {
     // Cannot have regular and mirror periodicity at the same time.
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::X) << i)) &&
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) &&
         m_symmetries.Has(static_cast<Symmetry::Type>(
             static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
-          static_cast<std::size_t>(Symmetry::Type::X) << i));
+          static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i));
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
           static_cast<std::size_t>(Symmetry::Type::MirrorX) << i));
       continue;
     }
     if ((m_symmetries.Has(static_cast<Symmetry::Type>(
-             static_cast<std::size_t>(Symmetry::Type::X) << i)) ||
+             static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) ||
          m_symmetries.Has(static_cast<Symmetry::Type>(
              static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) &&
         m_periodicLength[i] < Small) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Periodic length is not set. Reset.\n";
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
-          static_cast<std::size_t>(Symmetry::Type::X) << i));
+          static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i));
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
           static_cast<std::size_t>(Symmetry::Type::MirrorX) << i));
     }

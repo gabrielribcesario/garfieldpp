@@ -252,24 +252,24 @@ class Component {
 
   /// Enable simple periodicity in the \f$x\f$ direction.
   void EnablePeriodicityX(const bool on = true) {
-    m_symmetries.Set(Symmetry::Type::X, on);
+    m_symmetries.Set(Symmetry::Type::PeriodicX, on);
     UpdatePeriodicity();
   }
   /// Enable simple periodicity in the \f$y\f$ direction.
   void EnablePeriodicityY(const bool on = true) {
-    m_symmetries.Set(Symmetry::Type::Y, on);
+    m_symmetries.Set(Symmetry::Type::PeriodicY, on);
     UpdatePeriodicity();
   }
   /// Enable simple periodicity in the \f$z\f$ direction.
   void EnablePeriodicityZ(const bool on = true) {
-    m_symmetries.Set(Symmetry::Type::Z, on);
+    m_symmetries.Set(Symmetry::Type::PeriodicZ, on);
     UpdatePeriodicity();
   }
   /// Return periodicity flags.
   void IsPeriodic(bool& perx, bool& pery, bool& perz) {
-    perx = m_symmetries.Has(Symmetry::Type::X);
-    pery = m_symmetries.Has(Symmetry::Type::Y);
-    perz = m_symmetries.Has(Symmetry::Type::Z);
+    perx = m_symmetries.Has(Symmetry::Type::PeriodicX);
+    pery = m_symmetries.Has(Symmetry::Type::PeriodicY);
+    perz = m_symmetries.Has(Symmetry::Type::PeriodicZ);
   }
 
   /// Enable mirror periodicity in the \f$x\f$ direction.

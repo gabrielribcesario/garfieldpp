@@ -1951,7 +1951,7 @@ void ComponentTcadBase<N>::UpdatePeriodicity() {
   // Check for conflicts.
   for (size_t i = 0; i < 3; ++i) {
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::X) << i)) &&
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) &&
         m_symmetries.Has(static_cast<Symmetry::Type>(
             static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
@@ -2017,7 +2017,7 @@ void ComponentTcadBase<N>::MapCoordinates(std::array<double, N>& x,
     // In case of periodicity, reduce to the cell volume.
     const double cellsx = m_bbMax[i] - m_bbMin[i];
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::X) << i))) {
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i))) {
       x[i] = m_bbMin[i] + fmod(x[i] - m_bbMin[i], cellsx);
       if (x[i] < m_bbMin[i]) x[i] += cellsx;
     } else if (m_symmetries.Has(static_cast<Symmetry::Type>(

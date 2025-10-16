@@ -1424,7 +1424,7 @@ void ComponentAnalyticField::SetPeriodicityX(const double s) {
   if (m_polar)
     throw Exception("Cannot use x-periodicity with polar coordinates");
   if (s < Small) throw Exception("Periodic length must be greater than zero");
-  m_symmetries.Set(Symmetry::Type::X);
+  m_symmetries.Set(Symmetry::Type::PeriodicX);
   m_sx = s;
   UpdatePeriodicity();
 }
@@ -1433,7 +1433,7 @@ void ComponentAnalyticField::SetPeriodicityY(const double s) {
   if (m_polar)
     throw Exception("Cannot use y-periodicity with polar coordinates");
   if (s < Small) throw Exception("Periodic length must be greater than zero");
-  m_symmetries.Set(Symmetry::Type::Y);
+  m_symmetries.Set(Symmetry::Type::PeriodicY);
   m_sy = s;
   UpdatePeriodicity();
 }
@@ -1443,15 +1443,15 @@ void ComponentAnalyticField::SetPeriodicityPhi(const double s) {
     throw Exception("Cannot use phi-periodicity with Cartesian coordinates");
   if (std::abs(360. - s * int(360. / s)) > 1.e-4)
     throw Exception("Phi periods must divide 360");
-  m_symmetries.Set(
-      Symmetry::Type::Y);  // TODO PUT GOOD NAME FOR CYLINDRICAL/SPERICAL
+  m_symmetries.Set(Symmetry::Type::PeriodicY);  // TODO PUT GOOD NAME FOR
+                                                // CYLINDRICAL/SPERICAL
   m_sy = DegreeToRad * s;
   m_mtube = int(360. / s);
   UpdatePeriodicity();
 }
 
 bool ComponentAnalyticField::GetPeriodicityX(double& s) {
-  if (!m_symmetries.Has(Symmetry::Type::X) || m_polar) {
+  if (!m_symmetries.Has(Symmetry::Type::PeriodicX) || m_polar) {
     s = 0.;
     return false;
   }
@@ -1461,7 +1461,7 @@ bool ComponentAnalyticField::GetPeriodicityX(double& s) {
 }
 
 bool ComponentAnalyticField::GetPeriodicityY(double& s) {
-  if (!m_symmetries.Has(Symmetry::Type::Y) || m_polar) {
+  if (!m_symmetries.Has(Symmetry::Type::PeriodicY) || m_polar) {
     s = 0.;
     return false;
   }
@@ -1471,7 +1471,7 @@ bool ComponentAnalyticField::GetPeriodicityY(double& s) {
 }
 
 bool ComponentAnalyticField::GetPeriodicityPhi(double& s) {
-  if (!m_symmetries.Has(Symmetry::Type::Y) || (!m_polar && !m_tube)) {
+  if (!m_symmetries.Has(Symmetry::Type::PeriodicY) || (!m_polar && !m_tube)) {
     s = 0.;
     return false;
   }
@@ -1482,11 +1482,11 @@ bool ComponentAnalyticField::GetPeriodicityPhi(double& s) {
 
 void ComponentAnalyticField::UpdatePeriodicity() {
   // Check if the settings have actually changed.
-  if (m_perx && !m_symmetries.Has(Symmetry::Type::X)) {
+  if (m_perx && !m_symmetries.Has(Symmetry::Type::PeriodicX)) {
     m_perx = false;
     m_cellset = false;
     m_sigset = false;
-  } else if (!m_perx && m_symmetries.Has(Symmetry::Type::X)) {
+  } else if (!m_perx && m_symmetries.Has(Symmetry::Type::PeriodicX)) {
     if (m_sx < Small) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Periodicity in x direction was enabled"
@@ -1498,11 +1498,11 @@ void ComponentAnalyticField::UpdatePeriodicity() {
     }
   }
 
-  if (m_pery && !m_symmetries.Has(Symmetry::Type::Y)) {
+  if (m_pery && !m_symmetries.Has(Symmetry::Type::PeriodicY)) {
     m_pery = false;
     m_cellset = false;
     m_sigset = false;
-  } else if (!m_pery && m_symmetries.Has(Symmetry::Type::Y)) {
+  } else if (!m_pery && m_symmetries.Has(Symmetry::Type::PeriodicY)) {
     if (m_sy < Small) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Periodicity in y direction was enabled"
@@ -1515,7 +1515,7 @@ void ComponentAnalyticField::UpdatePeriodicity() {
   }
 
   // Check if symmetries other than x/y periodicity have been requested
-  if (m_symmetries.Has(Symmetry::Type::Z)) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ)) {
     std::cerr << m_className << "::UpdatePeriodicity:\n"
               << "    Periodicity in z is not possible.\n";
   }
@@ -2402,8 +2402,8 @@ void ComponentAnalyticField::CellInit() {
 
   // Periodicities
   m_perx = m_pery = false;
-  m_symmetries.Deactivate(Symmetry::Type::X);
-  m_symmetries.Deactivate(Symmetry::Type::Y);
+  m_symmetries.Deactivate(Symmetry::Type::PeriodicX);
+  m_symmetries.Deactivate(Symmetry::Type::PeriodicY);
   m_sx = m_sy = 1.;
 
   // Signals

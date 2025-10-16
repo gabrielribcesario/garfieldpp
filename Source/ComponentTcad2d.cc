@@ -212,7 +212,7 @@ void ComponentTcad2d::FillTree() {
 bool ComponentTcad2d::GetBoundingBox(double& xmin, double& ymin, double& zmin,
                                      double& xmax, double& ymax, double& zmax) {
   if (!m_ready) return false;
-  if (m_symmetries.Has(Symmetry::Type::X) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicX) ||
       m_symmetries.Has(Symmetry::Type::MirrorX)) {
     xmin = -std::numeric_limits<double>::infinity();
     xmax = +std::numeric_limits<double>::infinity();
@@ -221,7 +221,7 @@ bool ComponentTcad2d::GetBoundingBox(double& xmin, double& ymin, double& zmin,
     xmax = m_bbMax[0];
   }
 
-  if (m_symmetries.Has(Symmetry::Type::Y) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY) ||
       m_symmetries.Has(Symmetry::Type::MirrorY)) {
     ymin = -std::numeric_limits<double>::infinity();
     ymax = +std::numeric_limits<double>::infinity();

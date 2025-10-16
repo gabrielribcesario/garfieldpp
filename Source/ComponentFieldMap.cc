@@ -2234,13 +2234,13 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
   for (size_t i = 0; i < 3; ++i) {
     // No regular and mirror periodicity at the same time.
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::X) << i)) &&
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) &&
         m_symmetries.Has(static_cast<Symmetry::Type>(
             static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
       std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
-          static_cast<std::size_t>(Symmetry::Type::X) << i));
+          static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i));
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
           static_cast<std::size_t>(Symmetry::Type::MirrorX) << i));
       m_warning = true;
@@ -2369,7 +2369,7 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
 
   for (size_t i = 0; i < 3; ++i) {
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::X) << i)) ||
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) ||
         m_symmetries.Has(static_cast<Symmetry::Type>(
             static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
       m_minBoundingBox[i] = -INFINITY;
@@ -2389,12 +2389,12 @@ void ComponentFieldMap::UpdatePeriodicity2d() {
   }
 
   // No z-periodicity in 2d
-  if (m_symmetries.Has(Symmetry::Type::Z) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
       m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     std::cerr << m_className << "::UpdatePeriodicity2d:\n"
               << "    Simple or mirror periodicity along z\n"
               << "    requested for a 2d map; reset.\n";
-    m_symmetries.Deactivate(Symmetry::Type::Z);
+    m_symmetries.Deactivate(Symmetry::Type::PeriodicZ);
     m_symmetries.Deactivate(Symmetry::Type::MirrorZ);
     m_warning = true;
   }
@@ -2527,7 +2527,7 @@ void ComponentFieldMap::PrintRange() {
   for (std::size_t i = 0; i < 3; ++i) {
     std::cout << "            " << axes[i] << ":";
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::X) << i))) {
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i))) {
       std::cout << " simple with length " << m_cells[i] << " cm";
     }
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
@@ -2542,7 +2542,7 @@ void ComponentFieldMap::PrintRange() {
             static_cast<std::size_t>(Symmetry::Type::RotationX) << i)))
       std::cout << " rotational symmetry";
     if (!(m_symmetries.Has(static_cast<Symmetry::Type>(
-              static_cast<std::size_t>(Symmetry::Type::X) << i)) ||
+              static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) ||
           m_symmetries.Has(static_cast<Symmetry::Type>(
               static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)) ||
           m_symmetries.Has(static_cast<Symmetry::Type>(
@@ -2603,7 +2603,7 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
 
   // If chamber is periodic, reduce to the cell volume.
   xmirrored = false;
-  if (m_symmetries.Has(Symmetry::Type::X)) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicX)) {
     const double xrange = m_mapmax[0] - m_mapmin[0];
     xpos = m_mapmin[0] + fmod(xpos - m_mapmin[0], xrange);
     if (xpos < m_mapmin[0]) xpos += xrange;
@@ -2632,7 +2632,7 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
   }
 
   ymirrored = false;
-  if (m_symmetries.Has(Symmetry::Type::Y)) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY)) {
     const double yrange = m_mapmax[1] - m_mapmin[1];
     ypos = m_mapmin[1] + fmod(ypos - m_mapmin[1], yrange);
     if (ypos < m_mapmin[1]) ypos += yrange;
@@ -2661,7 +2661,7 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
   }
 
   zmirrored = false;
-  if (m_symmetries.Has(Symmetry::Type::Z)) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ)) {
     const double zrange = m_mapmax[2] - m_mapmin[2];
     zpos = m_mapmin[2] + fmod(zpos - m_mapmin[2], zrange);
     if (zpos < m_mapmin[2]) zpos += zrange;

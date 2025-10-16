@@ -264,7 +264,7 @@ Medium* ComponentGrid::GetMedium(const double x, const double y,
   }
   for (size_t i = 0; i < 3; ++i) {
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::X) << i)) ||
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) ||
         m_symmetries.Has(static_cast<Symmetry::Type>(
             static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)))
       continue;
@@ -273,12 +273,13 @@ Medium* ComponentGrid::GetMedium(const double x, const double y,
   if (m_active.empty()) return m_medium;
   for (size_t i = 0; i < 3; ++i) {
     bool mirrored = false;
-    xx[i] = Reduce(xx[i], m_xMin[i], m_xMax[i],
-                   m_symmetries.Has(static_cast<Symmetry::Type>(
-                       static_cast<std::size_t>(Symmetry::Type::X) << i)),
-                   m_symmetries.Has(static_cast<Symmetry::Type>(
-                       static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)),
-                   mirrored);
+    xx[i] =
+        Reduce(xx[i], m_xMin[i], m_xMax[i],
+               m_symmetries.Has(static_cast<Symmetry::Type>(
+                   static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)),
+               m_symmetries.Has(static_cast<Symmetry::Type>(
+                   static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)),
+               mirrored);
   }
   // Get the indices.
   const double sx = (xx[0] - m_xMin[0]) * m_sX[0];
@@ -345,10 +346,10 @@ bool ComponentGrid::SetMesh(const std::size_t nx, const std::size_t ny,
   }
   if (m_coordinates == Coordinates::Cylindrical) {
     if (fabs(m_xMax[1] - m_xMin[1] - Garfield::TwoPi) < tol) {
-      if (!m_symmetries.Has(Symmetry::Type::Y)) {
+      if (!m_symmetries.Has(Symmetry::Type::PeriodicY)) {
         std::cerr << m_className << "::SetMesh: Enabling theta periodicity.\n";
       }
-      m_symmetries.Activate(Symmetry::Type::Y);
+      m_symmetries.Activate(Symmetry::Type::PeriodicY);
       m_symmetries.Deactivate(Symmetry::Type::MirrorY);
     }
   }
@@ -378,14 +379,14 @@ void ComponentGrid::SetCylindricalCoordinates() {
               << "    Invalid mesh limits. Radial coordinate must be >= 0.\n";
     return;
   }
-  if (m_symmetries.Has(Symmetry::Type::Y) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY) ||
       m_symmetries.Has(Symmetry::Type::MirrorY)) {
     const double s = m_xMax[1] - m_xMin[1];
     if (std::abs(TwoPi - s * int(TwoPi / s)) > 1.e-4) {
       std::cerr << m_className << "::SetCylindricalCoordinates:\n"
                 << "    Angular range does not divide 2 pi.\n"
                 << "    Switching off periodicity.\n";
-      m_symmetries.Deactivate(Symmetry::Type::Y);
+      m_symmetries.Deactivate(Symmetry::Type::PeriodicY);
       m_symmetries.Deactivate(Symmetry::Type::MirrorY);
     }
   }
@@ -1754,17 +1755,17 @@ bool ComponentGrid::GetBoundingBox(double& xmin, double& ymin, double& zmin,
     ymin = -rmax;
     xmax = +rmax;
     ymax = +rmax;
-    zmin = (m_symmetries.Has(Symmetry::Type::Z) ||
+    zmin = (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
             m_symmetries.Has(Symmetry::Type::MirrorZ))
                ? -INFINITY
                : m_xMin[2];
-    zmax = (m_symmetries.Has(Symmetry::Type::Z) ||
+    zmax = (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
             m_symmetries.Has(Symmetry::Type::MirrorZ))
                ? +INFINITY
                : m_xMax[2];
     return true;
   }
-  if (m_symmetries.Has(Symmetry::Type::X) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicX) ||
       m_symmetries.Has(Symmetry::Type::MirrorX)) {
     xmin = -INFINITY;
     xmax = +INFINITY;
@@ -1773,7 +1774,7 @@ bool ComponentGrid::GetBoundingBox(double& xmin, double& ymin, double& zmin,
     xmax = m_xMax[0];
   }
 
-  if (m_symmetries.Has(Symmetry::Type::Y) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY) ||
       m_symmetries.Has(Symmetry::Type::MirrorY)) {
     ymin = -INFINITY;
     ymax = +INFINITY;
@@ -1782,7 +1783,7 @@ bool ComponentGrid::GetBoundingBox(double& xmin, double& ymin, double& zmin,
     ymax = m_xMax[1];
   }
 
-  if (m_symmetries.Has(Symmetry::Type::Z) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
       m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     zmin = -INFINITY;
     zmax = +INFINITY;
@@ -1872,12 +1873,13 @@ bool ComponentGrid::GetField(
     }
   }
   for (size_t i = 0; i < 3; ++i) {
-    xx[i] = Reduce(xx[i], m_xMin[i], m_xMax[i],
-                   m_symmetries.Has(static_cast<Symmetry::Type>(
-                       static_cast<std::size_t>(Symmetry::Type::X) << i)),
-                   m_symmetries.Has(static_cast<Symmetry::Type>(
-                       static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)),
-                   mirrored[i]);
+    xx[i] =
+        Reduce(xx[i], m_xMin[i], m_xMax[i],
+               m_symmetries.Has(static_cast<Symmetry::Type>(
+                   static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)),
+               m_symmetries.Has(static_cast<Symmetry::Type>(
+                   static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)),
+               mirrored[i]);
     if (xx[i] < m_xMin[i] || xx[i] > m_xMax[i]) return false;
   }
   // Get the indices.
@@ -2088,13 +2090,13 @@ void ComponentGrid::UpdatePeriodicity() {
   // Check for conflicts.
   for (size_t i = 0; i < 3; ++i) {
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
-            static_cast<std::size_t>(Symmetry::Type::X) << i)) &&
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) &&
         m_symmetries.Has(static_cast<Symmetry::Type>(
             static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
-          static_cast<std::size_t>(Symmetry::Type::X) << i));
+          static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i));
       m_symmetries.Deactivate(static_cast<Symmetry::Type>(
           static_cast<std::size_t>(Symmetry::Type::MirrorX) << i));
     }
@@ -2497,19 +2499,19 @@ bool ComponentGrid::GetData(
   // Reduce the point to the basic cell (in case of periodicity) and
   // check if it is inside the mesh.
   bool xMirrored = false;
-  const double x =
-      Reduce(xi, m_xMin[0], m_xMax[0], m_symmetries.Has(Symmetry::Type::X),
-             m_symmetries.Has(Symmetry::Type::MirrorX), xMirrored);
+  const double x = Reduce(xi, m_xMin[0], m_xMax[0],
+                          m_symmetries.Has(Symmetry::Type::PeriodicX),
+                          m_symmetries.Has(Symmetry::Type::MirrorX), xMirrored);
   if (x < m_xMin[0] || x > m_xMax[0]) return false;
   bool yMirrored = false;
-  const double y =
-      Reduce(yi, m_xMin[1], m_xMax[1], m_symmetries.Has(Symmetry::Type::Y),
-             m_symmetries.Has(Symmetry::Type::MirrorY), yMirrored);
+  const double y = Reduce(yi, m_xMin[1], m_xMax[1],
+                          m_symmetries.Has(Symmetry::Type::PeriodicY),
+                          m_symmetries.Has(Symmetry::Type::MirrorY), yMirrored);
   if (y < m_xMin[1] || y > m_xMax[1]) return false;
   bool zMirrored = false;
-  const double z =
-      Reduce(zi, m_xMin[2], m_xMax[2], m_symmetries.Has(Symmetry::Type::Z),
-             m_symmetries.Has(Symmetry::Type::MirrorZ), zMirrored);
+  const double z = Reduce(zi, m_xMin[2], m_xMax[2],
+                          m_symmetries.Has(Symmetry::Type::PeriodicZ),
+                          m_symmetries.Has(Symmetry::Type::MirrorZ), zMirrored);
   if (z < m_xMin[2] || z > m_xMax[2]) return false;
 
   // Get the indices.

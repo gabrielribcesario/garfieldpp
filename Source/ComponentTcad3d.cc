@@ -245,17 +245,17 @@ bool ComponentTcad3d::GetBoundingBox(double& xmin, double& ymin, double& zmin,
   xmax = m_bbMax[0];
   ymax = m_bbMax[1];
   zmax = m_bbMax[2];
-  if (m_symmetries.Has(Symmetry::Type::X) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicX) ||
       m_symmetries.Has(Symmetry::Type::MirrorX)) {
     xmin = -std::numeric_limits<double>::infinity();
     xmax = +std::numeric_limits<double>::infinity();
   }
-  if (m_symmetries.Has(Symmetry::Type::Y) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY) ||
       m_symmetries.Has(Symmetry::Type::MirrorY)) {
     ymin = -std::numeric_limits<double>::infinity();
     ymax = +std::numeric_limits<double>::infinity();
   }
-  if (m_symmetries.Has(Symmetry::Type::Z) ||
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
       m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     zmin = -std::numeric_limits<double>::infinity();
     zmax = +std::numeric_limits<double>::infinity();
