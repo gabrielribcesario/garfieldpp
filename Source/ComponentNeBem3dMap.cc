@@ -1160,16 +1160,13 @@ bool ComponentNeBem3dMap::GetElement(const double xi, const double yi,
   // Reduce the point to the basic cell (in case of periodicity) and
   // check if it is inside the mesh.
   const double x =
-      Reduce(xi, m_xMin, m_xMax, m_symmetries.Has(Symmetry::Type::PeriodicX),
-             m_symmetries.Has(Symmetry::Type::MirrorX), xMirrored);
+      Reduce(xi, m_xMin, m_xMax, m_symmetries.GetSymmetriesX(), xMirrored);
   if (x < m_xMin || x > m_xMax) return false;
   const double y =
-      Reduce(yi, m_yMin, m_yMax, m_symmetries.Has(Symmetry::Type::PeriodicY),
-             m_symmetries.Has(Symmetry::Type::MirrorY), yMirrored);
+      Reduce(yi, m_yMin, m_yMax, m_symmetries.GetSymmetriesY(), yMirrored);
   if (y < m_yMin || y > m_yMax) return false;
   const double z =
-      Reduce(zi, m_zMin, m_zMax, m_symmetries.Has(Symmetry::Type::PeriodicZ),
-             m_symmetries.Has(Symmetry::Type::MirrorZ), zMirrored);
+      Reduce(zi, m_zMin, m_zMax, m_symmetries.GetSymmetriesZ(), zMirrored);
   if (z < m_zMin || z > m_zMax) return false;
 
   // Get the indices.
@@ -1280,16 +1277,15 @@ void ComponentNeBem3dMap::UpdatePeriodicity() {
 }
 
 double ComponentNeBem3dMap::Reduce(const double xin, const double xmin,
-                                   const double xmax, const bool simplePeriodic,
-                                   const bool mirrorPeriodic,
+                                   const double xmax, const Symmetry sym,
                                    bool& mirrored) const {
   // In case of periodicity, reduce the coordinate to the basic cell.
   double x = xin;
   const double lx = xmax - xmin;
-  if (simplePeriodic) {
+  if (sym.Has(Symmetry::Type::Periodic)) {
     x = xmin + fmod(x - xmin, lx);
     if (x < xmin) x += lx;
-  } else if (mirrorPeriodic) {
+  } else if (sym.Has(Symmetry::Type::Mirror)) {
     double xNew = xmin + fmod(x - xmin, lx);
     if (xNew < xmin) xNew += lx;
     const int nx = int(floor(0.5 + (xNew - x) / lx));

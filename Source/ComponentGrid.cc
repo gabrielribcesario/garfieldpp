@@ -273,13 +273,8 @@ Medium* ComponentGrid::GetMedium(const double x, const double y,
   if (m_active.empty()) return m_medium;
   for (size_t i = 0; i < 3; ++i) {
     bool mirrored = false;
-    xx[i] =
-        Reduce(xx[i], m_xMin[i], m_xMax[i],
-               m_symmetries.Has(static_cast<Symmetry::Type>(
-                   static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)),
-               m_symmetries.Has(static_cast<Symmetry::Type>(
-                   static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)),
-               mirrored);
+    Symmetry sym = m_symmetries.GetSymmetries(i);
+    xx[i] = Reduce(xx[i], m_xMin[i], m_xMax[i], sym, mirrored);
   }
   // Get the indices.
   const double sx = (xx[0] - m_xMin[0]) * m_sX[0];
@@ -1873,13 +1868,8 @@ bool ComponentGrid::GetField(
     }
   }
   for (size_t i = 0; i < 3; ++i) {
-    xx[i] =
-        Reduce(xx[i], m_xMin[i], m_xMax[i],
-               m_symmetries.Has(static_cast<Symmetry::Type>(
-                   static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)),
-               m_symmetries.Has(static_cast<Symmetry::Type>(
-                   static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)),
-               mirrored[i]);
+    Symmetry sym = m_symmetries.GetSymmetries(i);
+    xx[i] = Reduce(xx[i], m_xMin[i], m_xMax[i], sym, mirrored[i]);
     if (xx[i] < m_xMin[i] || xx[i] > m_xMax[i]) return false;
   }
   // Get the indices.
@@ -2116,15 +2106,15 @@ void ComponentGrid::UpdatePeriodicity() {
 }
 
 double ComponentGrid::Reduce(const double xin, const double xmin,
-                             const double xmax, const bool simplePeriodic,
-                             const bool mirrorPeriodic, bool& mirrored) const {
+                             const double xmax, const Symmetry sym,
+                             bool& mirrored) const {
   // In case of periodicity, reduce the coordinate to the basic cell.
   double x = xin;
   const double lx = xmax - xmin;
-  if (simplePeriodic) {
+  if (sym.Has(Symmetry::Type::Periodic)) {
     x = xmin + fmod(x - xmin, lx);
     if (x < xmin) x += lx;
-  } else if (mirrorPeriodic) {
+  } else if (sym.Has(Symmetry::Type::Mirror)) {
     double xNew = xmin + fmod(x - xmin, lx);
     if (xNew < xmin) xNew += lx;
     const int nx = int(floor(0.5 + (xNew - x) / lx));
@@ -2495,29 +2485,20 @@ bool ComponentGrid::GetData(
     std::cerr << m_className << "::GetData: Mesh is not set.\n";
     return false;
   }
-
+  std::array<double, 3> Xs;
   // Reduce the point to the basic cell (in case of periodicity) and
   // check if it is inside the mesh.
-  bool xMirrored = false;
-  const double x = Reduce(xi, m_xMin[0], m_xMax[0],
-                          m_symmetries.Has(Symmetry::Type::PeriodicX),
-                          m_symmetries.Has(Symmetry::Type::MirrorX), xMirrored);
-  if (x < m_xMin[0] || x > m_xMax[0]) return false;
-  bool yMirrored = false;
-  const double y = Reduce(yi, m_xMin[1], m_xMax[1],
-                          m_symmetries.Has(Symmetry::Type::PeriodicY),
-                          m_symmetries.Has(Symmetry::Type::MirrorY), yMirrored);
-  if (y < m_xMin[1] || y > m_xMax[1]) return false;
-  bool zMirrored = false;
-  const double z = Reduce(zi, m_xMin[2], m_xMax[2],
-                          m_symmetries.Has(Symmetry::Type::PeriodicZ),
-                          m_symmetries.Has(Symmetry::Type::MirrorZ), zMirrored);
-  if (z < m_xMin[2] || z > m_xMax[2]) return false;
+  for (std::size_t i = 0; i != 3; ++i) {
+    bool Mirrored = false;
+    Symmetry sym = m_symmetries.GetSymmetries(i);
+    Xs[i] = Reduce(xi, m_xMin[i], m_xMax[i], sym, Mirrored);
+    if (Xs[i] < m_xMin[i] || Xs[i] > m_xMax[i]) return false;
+  }
 
   // Get the indices.
-  const double sx = (x - m_xMin[0]) * m_sX[0];
-  const double sy = (y - m_xMin[1]) * m_sX[1];
-  const double sz = (z - m_xMin[2]) * m_sX[2];
+  const double sx = (Xs[0] - m_xMin[0]) * m_sX[0];
+  const double sy = (Xs[1] - m_xMin[1]) * m_sX[1];
+  const double sz = (Xs[2] - m_xMin[2]) * m_sX[2];
   const std::size_t i0 = static_cast<std::size_t>(std::floor(sx));
   const std::size_t j0 = static_cast<std::size_t>(std::floor(sy));
   const std::size_t k0 = static_cast<std::size_t>(std::floor(sz));

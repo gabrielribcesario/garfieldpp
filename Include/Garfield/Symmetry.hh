@@ -96,7 +96,7 @@ class Symmetry {
    * @param i 0 for X, 1 for Y, 2 for Z
    * @return __device__
    */
-  __device__ __host__ Symmetry GetSymmetries(const std::size_t i) {
+  __device__ __host__ Symmetry GetSymmetries(const std::size_t i) const {
     switch (i) {
       case 0:
         return GetSymmetriesX();
