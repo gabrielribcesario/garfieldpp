@@ -6,6 +6,8 @@
 #include <string>
 #include <vector>
 
+#include "Garfield/Symmetry.hh"
+
 namespace Garfield {
 
 class ComponentGPU;
@@ -250,112 +252,112 @@ class Component {
 
   /// Enable simple periodicity in the \f$x\f$ direction.
   void EnablePeriodicityX(const bool on = true) {
-    m_periodic[0] = on;
+    m_symmetries.Set(Symmetry::Type::X, on);
     UpdatePeriodicity();
   }
   /// Enable simple periodicity in the \f$y\f$ direction.
   void EnablePeriodicityY(const bool on = true) {
-    m_periodic[1] = on;
+    m_symmetries.Set(Symmetry::Type::Y, on);
     UpdatePeriodicity();
   }
   /// Enable simple periodicity in the \f$z\f$ direction.
   void EnablePeriodicityZ(const bool on = true) {
-    m_periodic[2] = on;
+    m_symmetries.Set(Symmetry::Type::Z, on);
     UpdatePeriodicity();
   }
   /// Return periodicity flags.
   void IsPeriodic(bool& perx, bool& pery, bool& perz) {
-    perx = m_periodic[0];
-    pery = m_periodic[1];
-    perz = m_periodic[2];
+    perx = m_symmetries.Has(Symmetry::Type::X);
+    pery = m_symmetries.Has(Symmetry::Type::Y);
+    perz = m_symmetries.Has(Symmetry::Type::Z);
   }
 
   /// Enable mirror periodicity in the \f$x\f$ direction.
   void EnableMirrorPeriodicityX(const bool on = true) {
-    m_mirrorPeriodic[0] = on;
+    m_symmetries.Set(Symmetry::Type::MirrorX, on);
     UpdatePeriodicity();
   }
   /// Enable mirror periodicity in the \f$y\f$ direction.
   void EnableMirrorPeriodicityY(const bool on = true) {
-    m_mirrorPeriodic[1] = on;
+    m_symmetries.Set(Symmetry::Type::MirrorY, on);
     UpdatePeriodicity();
   }
   /// Enable mirror periodicity in the \f$y\f$ direction.
   void EnableMirrorPeriodicityZ(const bool on = true) {
-    m_mirrorPeriodic[2] = on;
+    m_symmetries.Set(Symmetry::Type::MirrorZ, on);
     UpdatePeriodicity();
   }
   /// Return mirror periodicity flags.
   void IsMirrorPeriodic(bool& perx, bool& pery, bool& perz) {
-    perx = m_mirrorPeriodic[0];
-    pery = m_mirrorPeriodic[1];
-    perz = m_mirrorPeriodic[2];
+    perx = m_symmetries.Has(Symmetry::Type::MirrorX);
+    pery = m_symmetries.Has(Symmetry::Type::MirrorY);
+    perz = m_symmetries.Has(Symmetry::Type::MirrorZ);
   }
 
   /// Enable axial periodicity in the \f$x\f$ direction.
   void EnableAxialPeriodicityX(const bool on = true) {
-    m_axiallyPeriodic[0] = on;
+    m_symmetries.Set(Symmetry::Type::AxialX, on);
     UpdatePeriodicity();
   }
   /// Enable axial periodicity in the \f$y\f$ direction.
   void EnableAxialPeriodicityY(const bool on = true) {
-    m_axiallyPeriodic[1] = on;
+    m_symmetries.Set(Symmetry::Type::AxialY, on);
     UpdatePeriodicity();
   }
   /// Enable axial periodicity in the \f$z\f$ direction.
   void EnableAxialPeriodicityZ(const bool on = true) {
-    m_axiallyPeriodic[2] = on;
+    m_symmetries.Set(Symmetry::Type::AxialZ, on);
     UpdatePeriodicity();
   }
   /// Return axial periodicity flags.
   void IsAxiallyPeriodic(bool& perx, bool& pery, bool& perz) {
-    perx = m_axiallyPeriodic[0];
-    pery = m_axiallyPeriodic[1];
-    perz = m_axiallyPeriodic[2];
+    perx = m_symmetries.Has(Symmetry::Type::AxialX);
+    pery = m_symmetries.Has(Symmetry::Type::AxialY);
+    perz = m_symmetries.Has(Symmetry::Type::AxialZ);
   }
 
   /// Enable rotation symmetry around the \f$x\f$ axis.
   void EnableRotationSymmetryX(const bool on = true) {
-    m_rotationSymmetric[0] = on;
+    m_symmetries.Set(Symmetry::Type::RotationX, on);
     UpdatePeriodicity();
   }
   /// Enable rotation symmetry around the \f$y\f$ axis.
   void EnableRotationSymmetryY(const bool on = true) {
-    m_rotationSymmetric[1] = on;
+    m_symmetries.Set(Symmetry::Type::RotationY, on);
     UpdatePeriodicity();
   }
   /// Enable rotation symmetry around the \f$z\f$ axis.
   void EnableRotationSymmetryZ(const bool on = true) {
-    m_rotationSymmetric[2] = on;
+    m_symmetries.Set(Symmetry::Type::RotationZ, on);
     UpdatePeriodicity();
   }
   /// Return rotation symmetry flags.
   void IsRotationSymmetric(bool& rotx, bool& roty, bool& rotz) {
-    rotx = m_rotationSymmetric[0];
-    roty = m_rotationSymmetric[1];
-    rotz = m_rotationSymmetric[2];
+    rotx = m_symmetries.Has(Symmetry::Type::RotationX);
+    roty = m_symmetries.Has(Symmetry::Type::RotationY);
+    rotz = m_symmetries.Has(Symmetry::Type::RotationZ);
   }
 
   /// Enable triangular periodicity in the \f$xy\f$ plane.
   void EnableTriangleSymmetricXY(const bool on = true, const int oct = 2) {
-    m_triangleSymmetric[0] = on;
+    m_symmetries.Set(Symmetry::Type::TriangleXY, on);
+    m_symmetries.Set(Symmetry::Type::MirrorX, on);
+    m_symmetries.Set(Symmetry::Type::MirrorY, on);
     m_triangleSymmetricOct = oct;
-    m_mirrorPeriodic[0] = on;
-    m_mirrorPeriodic[1] = on;
   }
   /// Enable triangular periodicity in the \f$xz\f$ plane.
   void EnableTriangleSymmetricXZ(const bool on = true, const int oct = 2) {
-    m_triangleSymmetric[1] = on;
+    m_symmetries.Set(Symmetry::Type::TriangleXZ, on);
+    m_symmetries.Set(Symmetry::Type::MirrorX, on);
+    m_symmetries.Set(Symmetry::Type::MirrorZ, on);
     m_triangleSymmetricOct = oct;
-    m_mirrorPeriodic[0] = on;
-    m_mirrorPeriodic[2] = on;
   }
   /// Enable triangular periodicity in the \f$yz\f$ plane.
   void EnableTriangleSymmetricYZ(const bool on = true, const int oct = 2) {
-    m_triangleSymmetric[2] = on;
+    m_symmetries.Set(Symmetry::Type::TriangleYZ, on);
+    m_symmetries.Set(Symmetry::Type::MirrorY, on);
+    m_symmetries.Set(Symmetry::Type::MirrorZ, on);
     m_triangleSymmetricOct = oct;
-    m_mirrorPeriodic[1] = on;
-    m_mirrorPeriodic[2] = on;
   }
 
   /// Switch on debugging messages.
@@ -479,16 +481,17 @@ class Component {
   /// Switch on/off debugging messages
   bool m_debug{false};
 
+  Symmetry m_symmetries;
   /// Simple periodicity in x, y, z.
-  std::array<bool, 3> m_periodic = {{false, false, false}};
+  // std::array<bool, 3> m_periodic = {{false, false, false}};
   /// Mirror periodicity in x, y, z.
-  std::array<bool, 3> m_mirrorPeriodic = {{false, false, false}};
+  // std::array<bool, 3> m_mirrorPeriodic = {{false, false, false}};
   /// Axial periodicity in x, y, z.
-  std::array<bool, 3> m_axiallyPeriodic = {{false, false, false}};
+  // std::array<bool, 3> m_axiallyPeriodic = {{false, false, false}};
   /// Rotation symmetry around x-axis, y-axis, z-axis.
-  std::array<bool, 3> m_rotationSymmetric = {{false, false, false}};
+  // std::array<bool, 3> m_rotationSymmetric = {{false, false, false}};
   /// Triangle symmetric in the xy, xz, and yz plane.
-  std::array<bool, 3> m_triangleSymmetric = {{false, false, false}};
+  // std::array<bool, 3> m_triangleSymmetric = {{false, false, false}};
   /// Triangle symmetric octant of imported map (0 < phi < Pi/4 --> octant 1).
   int m_triangleSymmetricOct = 0;
   /// Octants where |x| >= |y|

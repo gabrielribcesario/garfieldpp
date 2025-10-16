@@ -1950,21 +1950,25 @@ void ComponentTcadBase<N>::UpdatePeriodicity() {
 
   // Check for conflicts.
   for (size_t i = 0; i < 3; ++i) {
-    if (m_periodic[i] && m_mirrorPeriodic[i]) {
+    if (m_symmetries.Has(static_cast<Symmetry::Type>(
+            static_cast<std::size_t>(Symmetry::Type::X) << i)) &&
+        m_symmetries.Has(static_cast<Symmetry::Type>(
+            static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
-      m_periodic[i] = m_mirrorPeriodic[i] = false;
+      m_symmetries.Deactivate(Symmetry::Type::Periodic);
+      m_symmetries.Deactivate(Symmetry::Type::Mirror);
     }
-    if (m_axiallyPeriodic[i]) {
-      std::cerr << m_className << "::UpdatePeriodicity:\n"
-                << "    Axial symmetry is not supported. Reset.\n";
-      m_axiallyPeriodic.fill(false);
-    }
-    if (m_rotationSymmetric[i]) {
-      std::cerr << m_className << "::UpdatePeriodicity:\n"
-                << "    Rotation symmetry is not supported. Reset.\n";
-      m_rotationSymmetric.fill(false);
-    }
+  }
+  if (m_symmetries.Has(Symmetry::Type::Axial)) {
+    std::cerr << m_className << "::UpdatePeriodicity:\n"
+              << "    Axial symmetry is not supported. Reset.\n";
+    m_symmetries.Deactivate(Symmetry::Type::Axial);
+  }
+  if (m_symmetries.Has(Symmetry::Type::Rotation)) {
+    std::cerr << m_className << "::UpdatePeriodicity:\n"
+              << "    Rotation symmetry is not supported. Reset.\n";
+    m_symmetries.Deactivate(Symmetry::Type::Rotation);
   }
 }
 
@@ -2012,10 +2016,12 @@ void ComponentTcadBase<N>::MapCoordinates(std::array<double, N>& x,
   for (size_t i = 0; i < N; ++i) {
     // In case of periodicity, reduce to the cell volume.
     const double cellsx = m_bbMax[i] - m_bbMin[i];
-    if (m_periodic[i]) {
+    if (m_symmetries.Has(static_cast<Symmetry::Type>(
+            static_cast<std::size_t>(Symmetry::Type::X) << i))) {
       x[i] = m_bbMin[i] + fmod(x[i] - m_bbMin[i], cellsx);
       if (x[i] < m_bbMin[i]) x[i] += cellsx;
-    } else if (m_mirrorPeriodic[i]) {
+    } else if (m_symmetries.Has(static_cast<Symmetry::Type>(
+                   static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
       double xNew = m_bbMin[i] + fmod(x[i] - m_bbMin[i], cellsx);
       if (xNew < m_bbMin[i]) xNew += cellsx;
       const int nx = int(floor(0.5 + (xNew - x[i]) / cellsx));

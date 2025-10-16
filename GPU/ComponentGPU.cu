@@ -431,11 +431,11 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
 
   // If chamber is periodic, reduce to the cell volume.
   xmirrored = false;
-  if (m_periodic[0]) {
+  if (m_symmetries.Has(Symmetry::Type::X)) {
     const double xrange = m_mapmax[0] - m_mapmin[0];
     xpos = m_mapmin[0] + fmod(xpos - m_mapmin[0], xrange);
     if (xpos < m_mapmin[0]) xpos += xrange;
-  } else if (m_mirrorPeriodic[0]) {
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorX)) {
     const double xrange = m_mapmax[0] - m_mapmin[0];
     double xnew = m_mapmin[0] + fmod(xpos - m_mapmin[0], xrange);
     if (xnew < m_mapmin[0]) xnew += xrange;
@@ -446,7 +446,7 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
     }
     xpos = xnew;
   }
-  if (m_axiallyPeriodic[0] && (zpos != 0 || ypos != 0)) {
+  if (m_symmetries.Has(Symmetry::Type::AxialX) && (zpos != 0 || ypos != 0)) {
     const double auxr = sqrt(zpos * zpos + ypos * ypos);
     double auxphi = atan2(zpos, ypos);
     const double phirange = m_mapamax[0] - m_mapamin[0];
@@ -460,11 +460,11 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
   }
 
   ymirrored = false;
-  if (m_periodic[1]) {
+  if (m_symmetries.Has(Symmetry::Type::Y)) {
     const double yrange = m_mapmax[1] - m_mapmin[1];
     ypos = m_mapmin[1] + fmod(ypos - m_mapmin[1], yrange);
     if (ypos < m_mapmin[1]) ypos += yrange;
-  } else if (m_mirrorPeriodic[1]) {
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorY)) {
     const double yrange = m_mapmax[1] - m_mapmin[1];
     double ynew = m_mapmin[1] + fmod(ypos - m_mapmin[1], yrange);
     if (ynew < m_mapmin[1]) ynew += yrange;
@@ -475,7 +475,7 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
     }
     ypos = ynew;
   }
-  if (m_axiallyPeriodic[1] && (xpos != 0 || zpos != 0)) {
+  if (m_symmetries.Has(Symmetry::Type::AxialY) && (xpos != 0 || zpos != 0)) {
     const double auxr = sqrt(xpos * xpos + zpos * zpos);
     double auxphi = atan2(xpos, zpos);
     const double phirange = (m_mapamax[1] - m_mapamin[1]);
@@ -489,11 +489,11 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
   }
 
   zmirrored = false;
-  if (m_periodic[2]) {
+  if (m_symmetries.Has(Symmetry::Type::Z)) {
     const double zrange = m_mapmax[2] - m_mapmin[2];
     zpos = m_mapmin[2] + fmod(zpos - m_mapmin[2], zrange);
     if (zpos < m_mapmin[2]) zpos += zrange;
-  } else if (m_mirrorPeriodic[2]) {
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     const double zrange = m_mapmax[2] - m_mapmin[2];
     double znew = m_mapmin[2] + fmod(zpos - m_mapmin[2], zrange);
     if (znew < m_mapmin[2]) znew += zrange;
@@ -504,7 +504,7 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
     }
     zpos = znew;
   }
-  if (m_axiallyPeriodic[2] && (ypos != 0 || xpos != 0)) {
+  if (m_symmetries.Has(Symmetry::Type::AxialZ) && (ypos != 0 || xpos != 0)) {
     const double auxr = sqrt(ypos * ypos + xpos * xpos);
     double auxphi = atan2(ypos, xpos);
     const double phirange = m_mapamax[2] - m_mapamin[2];
@@ -520,26 +520,24 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
   // If we have a rotationally symmetric field map, store coordinates.
   rcoordinate = 0;
   double zcoordinate = 0;
-  if (m_rotationSymmetric[0]) {
+  if (m_symmetries.Has(Symmetry::Type::RotationX)) {
     rcoordinate = sqrt(ypos * ypos + zpos * zpos);
     zcoordinate = xpos;
-  } else if (m_rotationSymmetric[1]) {
+  } else if (m_symmetries.Has(Symmetry::Type::RotationY)) {
     rcoordinate = sqrt(xpos * xpos + zpos * zpos);
     zcoordinate = ypos;
-  } else if (m_rotationSymmetric[2]) {
+  } else if (m_symmetries.Has(Symmetry::Type::RotationZ)) {
     rcoordinate = sqrt(xpos * xpos + ypos * ypos);
     zcoordinate = zpos;
   }
 
-  if (m_rotationSymmetric[0] || m_rotationSymmetric[1] ||
-      m_rotationSymmetric[2]) {
+  if (m_symmetries.Has(Symmetry::Type::Rotation)) {
     xpos = rcoordinate;
     ypos = zcoordinate;
     zpos = 0;
   }
 
-  if (m_triangleSymmetric[0] || m_triangleSymmetric[1] ||
-      m_triangleSymmetric[2]) {
+  if (m_symmetries.Has(Symmetry::Type::Triangle)) {
     const double pH[2] = {xpos, ypos};
     bool triSwap = false;
     double prefixH = 1.;
@@ -553,10 +551,10 @@ __device__ void ComponentGPU::MapCoordinates(double& xpos, double& ypos,
     }
 
     if (triSwap) {
-      if (m_triangleSymmetric[0]) {
+      if (m_symmetries.Has(Symmetry::Type::TriangleXY)) {
         xpos = prefixH * ypos;
         ypos = prefixH * pH[0];
-      } else if (m_triangleSymmetric[1]) {
+      } else if (m_symmetries.Has(Symmetry::Type::TriangleXZ)) {
         xpos = prefixH * zpos;
         zpos = prefixH * pH[0];
       } else {
@@ -579,21 +577,21 @@ __device__ void ComponentGPU::UnmapFields(
 
   // Rotate the field.
   double er, theta;
-  if (m_axiallyPeriodic[0]) {
+  if (m_symmetries.Has(Symmetry::Type::AxialX)) {
     er = sqrt(ey * ey + ez * ez);
     theta = atan2(ez, ey);
     theta += rotation;
     ey = er * cos(theta);
     ez = er * sin(theta);
   }
-  if (m_axiallyPeriodic[1]) {
+  if (m_symmetries.Has(Symmetry::Type::AxialY)) {
     er = sqrt(ez * ez + ex * ex);
     theta = atan2(ex, ez);
     theta += rotation;
     ez = er * cos(theta);
     ex = er * sin(theta);
   }
-  if (m_axiallyPeriodic[2]) {
+  if (m_symmetries.Has(Symmetry::Type::AxialZ)) {
     er = sqrt(ex * ex + ey * ey);
     theta = atan2(ey, ex);
     theta += rotation;
@@ -607,7 +605,7 @@ __device__ void ComponentGPU::UnmapFields(
   eaxis = ey;
 
   // Rotational symmetry
-  if (m_rotationSymmetric[0]) {
+  if (m_symmetries.Has(Symmetry::Type::RotationX)) {
     if (rcoordinate <= 0) {
       ex = eaxis;
       ey = 0;
@@ -618,7 +616,7 @@ __device__ void ComponentGPU::UnmapFields(
       ez = er * zpos / rcoordinate;
     }
   }
-  if (m_rotationSymmetric[1]) {
+  if (m_symmetries.Has(Symmetry::Type::RotationY)) {
     if (rcoordinate <= 0) {
       ex = 0;
       ey = eaxis;
@@ -629,7 +627,7 @@ __device__ void ComponentGPU::UnmapFields(
       ez = er * zpos / rcoordinate;
     }
   }
-  if (m_rotationSymmetric[2]) {
+  if (m_symmetries.Has(Symmetry::Type::RotationZ)) {
     if (rcoordinate <= 0) {
       ex = 0;
       ey = 0;
@@ -646,12 +644,7 @@ __device__ void ComponentGPU::UnmapFields(
 
 double Component::CreateGPUTransferObject(ComponentGPU*& comp_gpu) {
   // copy periodicity and min/max
-  for (int i = 0; i < 3; i++) {
-    comp_gpu->m_periodic[i] = m_periodic[i];
-    comp_gpu->m_mirrorPeriodic[i] = m_mirrorPeriodic[i];
-    comp_gpu->m_axiallyPeriodic[i] = m_axiallyPeriodic[i];
-    comp_gpu->m_rotationSymmetric[i] = m_rotationSymmetric[i];
-  }
+  comp_gpu->m_symmetries = m_symmetries;
   comp_gpu->m_ready = m_ready;
 
   comp_gpu->m_ComponentType = ComponentGPU::ComponentType::Component;
