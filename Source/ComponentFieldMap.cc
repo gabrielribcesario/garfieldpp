@@ -2692,15 +2692,16 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
 
   if (m_triangleSymmetric[0] || m_triangleSymmetric[1] ||
       m_triangleSymmetric[2]) {
+    
     const double pH[2] = {xpos, ypos};
     bool triSwap = false;
     double prefixH = 1.;
 
     if (m_outsideCone) {
-      prefixH = (m_triangleSymmetricOct % 2 == 0) ? 1 : -1;
+      prefixH = (m_triangleSymmetricOct % 2 == 0) ? -1 : 1;
       if (std::abs(xpos) < std::abs(ypos)) triSwap = true;
     } else {
-      prefixH = (m_triangleSymmetricOct % 2 == 0) ? -1 : 1;
+      prefixH = (m_triangleSymmetricOct % 2 == 0) ? 1 : -1;
       if (std::abs(xpos) > std::abs(ypos)) triSwap = true;
     }
 
