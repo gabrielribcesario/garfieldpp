@@ -2709,10 +2709,10 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
     double prefixH = 1.;
 
     if (m_outsideCone) {
-      prefixH = (m_triangleSymmetricOct % 2 == 0) ? 1 : -1;
+      prefixH = (m_triangleSymmetricOct % 2 == 0) ? -1 : 1;
       if (std::abs(xpos) < std::abs(ypos)) triSwap = true;
     } else {
-      prefixH = (m_triangleSymmetricOct % 2 == 0) ? -1 : 1;
+      prefixH = (m_triangleSymmetricOct % 2 == 0) ? 1 : -1;
       if (std::abs(xpos) > std::abs(ypos)) triSwap = true;
     }
 
