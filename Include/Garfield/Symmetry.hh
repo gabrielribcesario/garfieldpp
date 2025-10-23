@@ -66,8 +66,15 @@ class Symmetry {
                              static_cast<std::uint16_t>(sym));
   }
   __device__ __host__ std::size_t NumberOf(Type sym) const {
-    return static_cast<std::size_t>(static_cast<std::uint16_t>(m_symmetries) &
-                                    static_cast<std::uint16_t>(sym));
+    std::uint16_t result = static_cast<std::uint16_t>(m_symmetries) &
+                           static_cast<std::uint16_t>(sym);
+    // Count the number of 1's in the result
+    std::size_t count = 0;
+    while (result) {
+      count += result & 1;  // Add 1 if the least significant bit is 1
+      result >>= 1;         // Right shift to check the next bit
+    }
+    return count;
   }
   /**
    * @brief Get the Symmmetries X object
