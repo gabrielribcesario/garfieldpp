@@ -334,8 +334,6 @@ class ComponentFieldMap : public Component {
 
   void PrintWarning(const std::string& header);
   void PrintNotReady(const std::string& header) const;
-  void PrintCouldNotOpen(const std::string& header,
-                         const std::string& filename) const;
   void PrintElement(const std::string& header, const double x, const double y,
                     const double z, const double t1, const double t2,
                     const double t3, const double t4, const std::size_t i,

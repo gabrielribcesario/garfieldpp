@@ -94,10 +94,9 @@ bool ComponentCST::Initialise(std::string elist, std::string nlist,
   char line[size];
   // Open the material list
   std::ifstream fmplist(mplist);
-  if (!fmplist) {
-    PrintCouldNotOpen("Initialise", mplist);
-    return false;
-  }
+  if (!fmplist)
+    throw Exception("Could not open file " + mplist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the material list
   int il = 0;
@@ -227,10 +226,10 @@ bool ComponentCST::Initialise(std::string elist, std::string nlist,
 
   // Open the node list
   std::ifstream fnlist(nlist);
-  if (!fnlist) {
-    PrintCouldNotOpen("Initialise", nlist);
-    return false;
-  }
+  if (!fnlist)
+    throw Exception("Could not open file " + nlist +
+                    " for reading.\nThe file perhaps does not exist");
+
   // Read the node list
   m_nNodes = 0;
   il = 0;
@@ -339,10 +338,10 @@ bool ComponentCST::Initialise(std::string elist, std::string nlist,
 
   // Open the element list
   std::ifstream felist(elist);
-  if (!felist) {
-    PrintCouldNotOpen("Initialise", elist);
-    return false;
-  }
+  if (!felist)
+    throw Exception("Could not open file " + elist +
+                    " for reading.\nThe file perhaps does not exist");
+
   // Read the element list
   m_elementMaterial.resize(m_nElements);
   il = 0;
@@ -404,10 +403,10 @@ bool ComponentCST::Initialise(std::string elist, std::string nlist,
   // Open the voltage list
   m_potential.resize(m_nNodes);
   std::ifstream fprnsol(prnsol);
-  if (!fprnsol) {
-    PrintCouldNotOpen("Initialise", prnsol);
-    return false;
-  }
+  if (!fprnsol)
+    throw Exception("Could not open file " + prnsol +
+                    " for reading.\nThe file perhaps does not exist");
+
   // Read the voltage list
   il = 0;
   int nread = 0;
@@ -485,10 +484,9 @@ bool ComponentCST::Initialise(std::string dataFile, std::string unit) {
               << ".\n";
   }
   FILE* f = fopen(dataFile.c_str(), "rb");
-  if (f == nullptr) {
-    PrintCouldNotOpen("Initialise", dataFile);
-    return false;
-  }
+  if (f == nullptr)
+    throw Exception("Could not open file " + dataFile +
+                    " for reading.\nThe file perhaps does not exist");
 
   struct stat fileStatus;
   stat(dataFile.c_str(), &fileStatus);
@@ -665,10 +663,10 @@ bool ComponentCST::SetWeightingField(std::string prnsol, std::string label,
 
   // Open the voltage list
   std::ifstream fprnsol(prnsol);
-  if (!fprnsol) {
-    PrintCouldNotOpen("SetWeightingField", prnsol);
-    return false;
-  }
+  if (!fprnsol)
+    throw Exception("Could not open file " + prnsol +
+                    " for reading.\nThe file perhaps does not exist");
+
   // Check if a weighting field with the same label already exists.
   auto it = m_weightingFields.find(label);
   if (it != m_weightingFields.end()) {
@@ -685,10 +683,9 @@ bool ComponentCST::SetWeightingField(std::string prnsol, std::string label,
     std::cout << "    Reading weighting field from binary file:" << prnsol
               << std::endl;
     FILE* f = fopen(prnsol.c_str(), "rb");
-    if (f == nullptr) {
-      PrintCouldNotOpen("SetWeightingField", prnsol);
-      return false;
-    }
+    if (f == nullptr)
+      throw Exception("Could not open file " + prnsol +
+                      " for reading.\nThe file perhaps does not exist");
 
     struct stat fileStatus;
     stat(prnsol.c_str(), &fileStatus);

@@ -45,10 +45,9 @@ bool ComponentElmer::Initialise(const std::string& header,
 
   // Open the header.
   std::ifstream fheader(header);
-  if (!fheader) {
-    PrintCouldNotOpen("Initialise", header);
-    return false;
-  }
+  if (!fheader)
+    throw Exception("Could not open file " + header +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the header to get the number of nodes and elements.
   fheader.getline(line, size, '\n');
@@ -70,10 +69,9 @@ bool ComponentElmer::Initialise(const std::string& header,
 
   // Open the nodes list.
   std::ifstream fnodes(nlist);
-  if (!fnodes) {
-    PrintCouldNotOpen("Initialise", nlist);
-    return false;
-  }
+  if (!fnodes)
+    throw Exception("Could not open file " + nlist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Check the value of the unit.
   double funit = ScalingFactor(unit);
@@ -121,10 +119,9 @@ bool ComponentElmer::Initialise(const std::string& header,
 
   // Open the materials file.
   std::ifstream fmplist(mplist);
-  if (!fmplist) {
-    PrintCouldNotOpen("Initialise", mplist);
-    return false;
-  }
+  if (!fmplist)
+    throw Exception("Could not open file " + mplist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the dielectric constants from the materials file.
   fmplist.getline(line, size, '\n');
@@ -166,10 +163,9 @@ bool ComponentElmer::Initialise(const std::string& header,
 
   // Open the elements file.
   std::ifstream felems(elist);
-  if (!felems) {
-    PrintCouldNotOpen("Initialise", elist);
-    return false;
-  }
+  if (!felems)
+    throw Exception("Could not open file " + elist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the elements and their material indices.
   for (int il = 0; il < nElements; il++) {
@@ -302,10 +298,10 @@ bool ComponentElmer::LoadPotentials(const std::string& volt,
                                     std::vector<double>& pot) {
   // Open the voltage list.
   std::ifstream fvolt(volt);
-  if (!fvolt) {
-    PrintCouldNotOpen("LoadPotentials", volt);
-    return false;
-  }
+  if (!fvolt)
+    throw Exception("Could not open file " + volt +
+                    " for reading.\nThe file perhaps does not exist");
+
   pot.assign(m_nodes.size(), 0.);
 
   // Buffer for reading.

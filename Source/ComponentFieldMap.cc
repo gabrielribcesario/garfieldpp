@@ -2955,13 +2955,6 @@ void ComponentFieldMap::PrintNotReady(const std::string& header) const {
             << "    Field map not yet initialised.\n";
 }
 
-void ComponentFieldMap::PrintCouldNotOpen(const std::string& header,
-                                          const std::string& filename) const {
-  std::cerr << m_className << "::" << header << ":\n"
-            << "    Could not open file " << filename << " for reading.\n"
-            << "    The file perhaps does not exist.\n";
-}
-
 void ComponentFieldMap::PrintElement(const std::string& header, const double x,
                                      const double y, const double z,
                                      const double t1, const double t2,

@@ -24,10 +24,9 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
 
   // Open the material list.
   std::ifstream fmplist(mplist);
-  if (!fmplist) {
-    PrintCouldNotOpen("Initialise", mplist);
-    return false;
-  }
+  if (!fmplist)
+    throw Exception("Could not open file " + mplist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the material list.
   long il = 0;
@@ -191,10 +190,9 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
 
   // Open the element list
   std::ifstream felist(elist);
-  if (!felist) {
-    PrintCouldNotOpen("Initialise", elist);
-    return false;
-  }
+  if (!felist)
+    throw Exception("Could not open file " + elist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the element list.
   int nbackground = 0;
@@ -367,10 +365,9 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
 
   // Open the node list
   std::ifstream fnlist(nlist);
-  if (!fnlist) {
-    PrintCouldNotOpen("Initialise", nlist);
-    return false;
-  }
+  if (!fnlist)
+    throw Exception("Could not open file " + nlist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the node list.
   il = 0;
@@ -458,10 +455,9 @@ bool ComponentAnsys123::LoadPotentials(const std::string prnsol,
                                        std::vector<double>& pot) {
   // Open the voltage list.
   std::ifstream fprnsol(prnsol);
-  if (!fprnsol) {
-    PrintCouldNotOpen("LoadPotentials", prnsol);
-    return false;
-  }
+  if (!fprnsol)
+    throw Exception("Could not open file " + prnsol +
+                    " for reading.\nThe file perhaps does not exist");
 
   pot.resize(m_nodes.size());
 

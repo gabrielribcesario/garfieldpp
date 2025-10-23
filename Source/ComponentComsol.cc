@@ -69,10 +69,10 @@ bool ComponentComsol::Initialise(const std::string &mesh,
   // Open the materials file.
   m_materials.clear();
   std::ifstream fmplist(mplist);
-  if (!fmplist) {
-    PrintCouldNotOpen("Initialise", mplist);
-    return false;
-  }
+  if (!fmplist)
+    throw Exception("Could not open file " + mplist +
+                    " for reading.\nThe file perhaps does not exist");
+
   std::size_t nMaterials;
   fmplist >> nMaterials;
   for (std::size_t i = 0; i < nMaterials; ++i) {
@@ -107,10 +107,9 @@ bool ComponentComsol::Initialise(const std::string &mesh,
 
   m_nodes.clear();
   std::ifstream fmesh(mesh);
-  if (!fmesh) {
-    PrintCouldNotOpen("Initialise", mesh);
-    return false;
-  }
+  if (!fmesh)
+    throw Exception("Could not open file " + mesh +
+                    " for reading.\nThe file perhaps does not exist");
 
   std::string line;
   do {
@@ -236,10 +235,10 @@ bool ComponentComsol::Initialise(const std::string &mesh,
   }
 
   std::ifstream ffield(field);
-  if (!ffield) {
-    PrintCouldNotOpen("Initialise", field);
-    return false;
-  }
+  if (!ffield)
+    throw Exception("Could not open file " + field +
+                    " for reading.\nThe file perhaps does not exist");
+
   m_pot.resize(m_nodes.size());
   const std::string hdr1 =
       "% x                       y                        z                    "
@@ -365,10 +364,10 @@ bool ComponentComsol::LoadPotentials(const std::string &field,
                                      std::vector<double> &pot) {
   // Open the file.
   std::ifstream ffield(field);
-  if (!ffield) {
-    PrintCouldNotOpen("LoadPotentials", field);
-    return false;
-  }
+  if (!ffield)
+    throw Exception("Could not open file " + field +
+                    " for reading.\nThe file perhaps does not exist");
+
   // Build a k-d tree from the node coordinates.
   std::vector<std::vector<double> > points;
   for (const auto &node : m_nodes) {
@@ -449,10 +448,9 @@ bool ComponentComsol::SetDynamicWeightingPotential(const std::string &field,
 
   // Open the voltage list.
   std::ifstream ffield(field);
-  if (!ffield) {
-    PrintCouldNotOpen("SetDynamicWeightingPotential", field);
-    return false;
-  }
+  if (!ffield)
+    throw Exception("Could not open file " + field +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Check if a weighting field with the same label already exists.
   if (m_wpot.count(label) > 0) {
@@ -566,10 +564,9 @@ bool ComponentComsol::GetTimeInterval(const std::string &field) {
                  "potential.\n";
 
   std::ifstream ffield(field);
-  if (!ffield) {
-    PrintCouldNotOpen("GetTimeInterval", field);
-    return false;
-  }
+  if (!ffield)
+    throw Exception("Could not open file " + field +
+                    " for reading.\nThe file perhaps does not exist");
 
   std::string strtime = "t=";
 
