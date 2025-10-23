@@ -25,10 +25,6 @@ void PrintError(const std::string& fcn, const std::size_t line,
             << "    Could not read " << par << ".\n";
 }
 
-void PrintNotReady(const std::string& fcn) {
-  std::cerr << fcn << ": Map not available.\n";
-}
-
 void PrintProgress(const double f) {
   if (f < 0.) return;
   constexpr std::size_t width = 70;
@@ -71,11 +67,7 @@ void ComponentGrid::ElectricField(const double x, const double y,
   status = 0;
 
   // Make sure the field map has been loaded.
-  if (m_efields.empty()) {
-    PrintNotReady(m_className + "::ElectricField");
-    status = -10;
-    return;
-  }
+  if (m_efields.empty()) throw Exception("Map not available");
 
   status = 0;
   bool active = true;
@@ -250,10 +242,7 @@ bool ComponentGrid::HasMagneticField() const {
 Medium* ComponentGrid::GetMedium(const double x, const double y,
                                  const double z) {
   // Make sure the field map has been loaded.
-  if (m_efields.empty()) {
-    PrintNotReady(m_className + "::GetMedium");
-    return nullptr;
-  }
+  if (m_efields.empty()) throw Exception("Map not available");
 
   std::array<double, 3> xx = {x, y, z};
   if (m_coordinates == Coordinates::Cylindrical) {
@@ -1820,10 +1809,7 @@ bool ComponentGrid::GetVoltageRange(double& vmin, double& vmax) {
 bool ComponentGrid::GetElectricFieldRange(double& exmin, double& exmax,
                                           double& eymin, double& eymax,
                                           double& ezmin, double& ezmax) {
-  if (m_efields.empty()) {
-    PrintNotReady(m_className + "::GetElectricFieldRange");
-    return false;
-  }
+  if (m_efields.empty()) throw Exception("Map not available");
 
   exmin = exmax = m_efields[0][0][0].fx;
   eymin = eymax = m_efields[0][0][0].fy;
@@ -1953,11 +1939,8 @@ bool ComponentGrid::GetElectricField(const std::size_t i, const std::size_t j,
                                      double& ey, double& ez) const {
   v = ex = ey = ez = 0.;
   if (m_efields.empty()) {
-    if (!m_hasMesh) {
-      std::cerr << m_className << "::GetElectricField: Mesh not set.\n";
-      return false;
-    }
-    PrintNotReady(m_className + "::GetElectricField");
+    if (!m_hasMesh) throw Exception("Mesh not set");
+    throw Exception("Map not available");
     return false;
   }
   if (i >= m_nX[0] || j >= m_nX[1] || k >= m_nX[2]) {
@@ -2216,10 +2199,7 @@ void ComponentGrid::AddHole(const double x, const double y, const double z,
 bool ComponentGrid::ElectronVelocity(const double x, const double y,
                                      const double z, double& vx, double& vy,
                                      double& vz) {
-  if (m_eVelocity.empty()) {
-    PrintNotReady(m_className + "::ElectronVelocity");
-    return false;
-  }
+  if (m_eVelocity.empty()) throw Exception("Map not available");
   double p = 0.;
   bool active = true;
   return GetField(x, y, z, m_eVelocity, vx, vy, vz, p, active);
@@ -2227,10 +2207,7 @@ bool ComponentGrid::ElectronVelocity(const double x, const double y,
 
 bool ComponentGrid::HoleVelocity(const double x, const double y, const double z,
                                  double& vx, double& vy, double& vz) {
-  if (m_hVelocity.empty()) {
-    PrintNotReady(m_className + "::HoleVelocity");
-    return false;
-  }
+  if (m_hVelocity.empty()) throw Exception("Map not available");
   double p = 0.;
   bool active = true;
   return GetField(x, y, z, m_hVelocity, vx, vy, vz, p, active);
@@ -2535,90 +2512,63 @@ bool ComponentGrid::GetData(
 bool ComponentGrid::ElectronAttachment(const double x, const double y,
                                        const double z, double& att) {
   // Make sure the map has been loaded.
-  if (m_eAttachment.empty()) {
-    PrintNotReady(m_className + "::ElectronAttachment");
-    return false;
-  }
+  if (m_eAttachment.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_eAttachment, att);
 }
 
 bool ComponentGrid::HoleAttachment(const double x, const double y,
                                    const double z, double& att) {
   // Make sure the map has been loaded.
-  if (m_hAttachment.empty()) {
-    PrintNotReady(m_className + "::HoleAttachment");
-    return false;
-  }
+  if (m_hAttachment.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_hAttachment, att);
 }
 
 bool ComponentGrid::ElectronMobility(const double x, const double y,
                                      const double z, double& mu) {
   // Make sure the map has been loaded.
-  if (m_eMobility.empty()) {
-    PrintNotReady(m_className + "::ElectronMobility");
-    return false;
-  }
+  if (m_eMobility.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_eMobility, mu);
 }
 
 bool ComponentGrid::HoleMobility(const double x, const double y, const double z,
                                  double& mu) {
   // Make sure the map has been loaded.
-  if (m_hMobility.empty()) {
-    PrintNotReady(m_className + "::HoleMobility");
-    return false;
-  }
+  if (m_hMobility.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_hMobility, mu);
 }
 
 bool ComponentGrid::IonDensity(const double x, const double y, const double z,
                                double& rho) {
   // Make sure the map has been loaded.
-  if (m_ionDensity.empty()) {
-    PrintNotReady(m_className + "::IonDensity");
-    return false;
-  }
+  if (m_ionDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_ionDensity, rho);
 }
 
 bool ComponentGrid::NegativeIonDensity(const double x, const double y,
                                        const double z, double& rho) {
   // Make sure the map has been loaded.
-  if (m_negativeIonDensity.empty()) {
-    PrintNotReady(m_className + "::NegativeIonDensity");
-    return false;
-  }
+  if (m_negativeIonDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_negativeIonDensity, rho);
 }
 
 bool ComponentGrid::ElectronDensity(const double x, const double y,
                                     const double z, double& rho) {
   // Make sure the map has been loaded.
-  if (m_electronDensity.empty()) {
-    PrintNotReady(m_className + "::ElectronDensity");
-    return false;
-  }
+  if (m_electronDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_electronDensity, rho);
 }
 
 bool ComponentGrid::HoleDensity(const double x, const double y, const double z,
                                 double& rho) {
   // Make sure the map has been loaded.
-  if (m_holeDensity.empty()) {
-    PrintNotReady(m_className + "::HoleDensity");
-    return false;
-  }
+  if (m_holeDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_holeDensity, rho);
 }
 
 bool ComponentGrid::ChargeDensity(const double x, const double y,
                                   const double z, double& q) {
   // Make sure the map has been loaded.
-  if (m_chargeDensity.empty()) {
-    PrintNotReady(m_className + "::ChargeDensity");
-    return false;
-  }
+  if (m_chargeDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_chargeDensity, q);
 }
 

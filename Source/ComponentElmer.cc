@@ -276,11 +276,8 @@ bool ComponentElmer::Initialise(const std::string& header,
 bool ComponentElmer::SetWeightingField(const std::string& wvolt,
                                        const std::string& label) {
   const std::string hdr = m_className + "::SetWeightingField:";
-  if (!m_ready) {
-    PrintNotReady("SetWeightingField");
-    std::cerr << "    Weighting field cannot be added.\n";
-    return false;
-  }
+  if (!m_ready)
+    throw Exception("Map not available.\nWeighting field cannot be added");
 
   std::cout << m_className << "::SetWeightingField:\n"
             << "    Loading field map for electrode " << label << ".\n";

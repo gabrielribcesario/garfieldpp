@@ -36,9 +36,7 @@ void ComponentFieldMap::ElectricField(const double xin, const double yin,
   int iel = -1;
   status = Field(xin, yin, zin, ex, ey, ez, iel, m_pot);
   if (status < 0 || iel < 0) {
-    if (status == -10) {
-      PrintNotReady("ElectricField");
-    }
+    if (status == -10) throw Exception("Map not available");
     return;
   }
   const auto& element = m_elements[iel];
@@ -416,10 +414,7 @@ Medium* ComponentFieldMap::GetMedium(const double xin, const double yin,
   }
 
   // Do not proceed if not properly initialised.
-  if (!m_ready) {
-    PrintNotReady("GetMedium");
-    return nullptr;
-  }
+  if (!m_ready) throw Exception("Map not available");
   if (m_warning) PrintWarning("GetMedium");
 
   // Find the element that contains this point.
@@ -459,10 +454,7 @@ Medium* ComponentFieldMap::GetMedium(const double xin, const double yin,
 bool ComponentFieldMap::Check() {
   // MAPCHK
   // Ensure there are some mesh elements.
-  if (!m_ready) {
-    PrintNotReady("Check");
-    return false;
-  }
+  if (!m_ready) throw Exception("Map not available");
   // Compute the range of volumes.
   const size_t nElements = m_elements.size();
   double vmin = 0., vmax = 0.;
@@ -583,7 +575,7 @@ bool ComponentFieldMap::Check() {
 
 void ComponentFieldMap::PrintMaterials() {
   // Do not proceed if not properly initialised.
-  if (!m_ready) PrintNotReady("PrintMaterials");
+  if (!m_ready) throw Exception("Map not available");
 
   if (m_materials.empty()) {
     std::cerr << m_className << "::PrintMaterials:\n"
@@ -613,7 +605,7 @@ void ComponentFieldMap::PrintMaterials() {
 
 void ComponentFieldMap::DriftMedium(const size_t imat) {
   // Do not proceed if not properly initialised.
-  if (!m_ready) PrintNotReady("DriftMedium");
+  if (!m_ready) throw Exception("Map not available");
 
   // Check value
   if (imat >= m_materials.size()) {
@@ -627,7 +619,7 @@ void ComponentFieldMap::DriftMedium(const size_t imat) {
 
 void ComponentFieldMap::NotDriftMedium(const size_t imat) {
   // Do not proceed if not properly initialised.
-  if (!m_ready) PrintNotReady("NotDriftMedium");
+  if (!m_ready) throw Exception("Map not available");
 
   // Check value
   if (imat >= m_materials.size()) {
@@ -2226,10 +2218,7 @@ void ComponentFieldMap::Prepare() {
 
 void ComponentFieldMap::UpdatePeriodicityCommon() {
   // Check the required data is available.
-  if (!m_ready) {
-    PrintNotReady("UpdatePeriodicityCommon");
-    return;
-  }
+  if (!m_ready) throw Exception("Map not available");
 
   for (size_t i = 0; i < 3; ++i) {
     const Symmetry sym = m_symmetries.GetSymmetries(i);
@@ -2377,10 +2366,7 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
 
 void ComponentFieldMap::UpdatePeriodicity2d() {
   // Check the required data is available.
-  if (!m_ready) {
-    PrintNotReady("UpdatePeriodicity2d");
-    return;
-  }
+  if (!m_ready) throw Exception("Map not available");
 
   // No z-periodicity in 2d
   if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
@@ -2840,10 +2826,7 @@ double ComponentFieldMap::ReadDouble(char* token, double def, bool& error) {
 
 void ComponentFieldMap::CalculateElementBoundingBoxes() {
   // Do not proceed if not properly initialised.
-  if (!m_ready) {
-    PrintNotReady("CalculateElementBoundingBoxes");
-    return;
-  }
+  if (!m_ready) throw Exception("Map not available");
 
   // Calculate the bounding boxes of all elements.
   const size_t nElements = m_elements.size();
@@ -2877,10 +2860,7 @@ void ComponentFieldMap::CalculateElementBoundingBoxes() {
 
 bool ComponentFieldMap::InitializeTetrahedralTree() {
   // Do not proceed if not properly initialised.
-  if (!m_ready) {
-    PrintNotReady("InitializeTetrahedralTree");
-    return false;
-  }
+  if (!m_ready) throw Exception("Map not available");
 
   if (m_debug) {
     std::cout << m_className << "::InitializeTetrahedralTree:\n"
@@ -2948,11 +2928,6 @@ void ComponentFieldMap::PrintWarning(const std::string& header) {
   std::cerr << m_className << "::" << header << ":\n"
             << "    Warnings have been issued for this field map.\n";
   ++m_nWarnings;
-}
-
-void ComponentFieldMap::PrintNotReady(const std::string& header) const {
-  std::cerr << m_className << "::" << header << ":\n"
-            << "    Field map not yet initialised.\n";
 }
 
 void ComponentFieldMap::PrintElement(const std::string& header, const double x,

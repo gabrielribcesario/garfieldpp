@@ -515,11 +515,8 @@ bool ComponentAnsys121::LoadPotentials(const std::string& prnsol,
 
 bool ComponentAnsys121::SetWeightingField(const std::string& prnsol,
                                           const std::string& label) {
-  if (!m_ready) {
-    PrintNotReady("SetWeightingField");
-    std::cerr << "    Weighting field cannot be added.\n";
-    return false;
-  }
+  if (!m_ready)
+    throw Exception("Map not available.\nWeighting field cannot be added");
 
   std::cout << m_className << "::SetWeightingField:\n"
             << "    Loading field map for electrode " << label << ".\n";
