@@ -510,10 +510,7 @@ bool ComponentNeBem2d::InTrapRadius(const double q, const double x,
 }
 
 void ComponentNeBem2d::SetRangeZ(const double zmin, const double zmax) {
-  if (fabs(zmax - zmin) <= 0.) {
-    std::cerr << m_className << "::SetRangeZ: Zero range is not permitted.\n";
-    return;
-  }
+  if (fabs(zmax - zmin) <= 0.) throw Exception("Zero range is not permitted");
   m_zmin = std::min(zmin, zmax);
   m_zmax = std::max(zmin, zmax);
   m_useRangeZ = true;
@@ -524,10 +521,7 @@ bool ComponentNeBem2d::AddSegment(const double x0, const double y0,
                                   const double v, const int ndiv) {
   const double dx = x1 - x0;
   const double dy = y1 - y0;
-  if (dx * dx + dy * dy < Small) {
-    std::cerr << m_className << "::AddSegment: Length must be > 0.\n";
-    return false;
-  }
+  if (dx * dx + dy * dy < Small) throw Exception("Length must be > 0");
 
   Segment segment;
   segment.x0 = {x0, y0};
@@ -550,14 +544,8 @@ bool ComponentNeBem2d::AddSegment(const double x0, const double y0,
 
 bool ComponentNeBem2d::AddWire(const double x, const double y, const double d,
                                const double v, const int ntrap) {
-  if (d < Small) {
-    std::cerr << m_className << "::AddWire: Diameter must be > 0.\n";
-    return false;
-  }
-  if (ntrap <= 0) {
-    std::cerr << m_className << "::AddWire: Nbr. of trap radii must be > 0.\n";
-    return false;
-  }
+  if (d < Small) throw Exception("Diameter must be > 0");
+  if (ntrap <= 0) throw Exception("Nbr. of trap radii must be > 0");
 
   Wire wire;
   wire.x = x;
@@ -583,19 +571,10 @@ bool ComponentNeBem2d::AddRegion(const std::vector<double>& xp,
                                  const std::vector<double>& yp, Medium* medium,
                                  const std::size_t bctype, const double v,
                                  const int ndiv) {
-  if (xp.size() != yp.size()) {
-    std::cerr << m_className << "::AddRegion:\n"
-              << "    Mismatch between number of x- and y-coordinates.\n";
-    return false;
-  }
-  if (xp.size() < 3) {
-    std::cerr << m_className << "::AddRegion: Too few points.\n";
-    return false;
-  }
-  if (bctype != 1 && bctype != 4) {
-    std::cerr << m_className << "::AddRegion: Invalid boundary condition.\n";
-    return false;
-  }
+  if (xp.size() != yp.size())
+    throw Exception("Mismatch between number of x- and y-coordinates");
+  if (xp.size() < 3) throw Exception("Too few points");
+  if (bctype != 1 && bctype != 4) throw Exception("Invalid boundary condition");
 
   // Check if this is a valid polygon (no self-crossing).
   const std::size_t np = xp.size();
@@ -625,10 +604,9 @@ bool ComponentNeBem2d::AddRegion(const std::vector<double>& xp,
   const double epsy = 1.e-6 * std::max(std::abs(ymax), std::abs(ymin));
 
   const double f = Polygon::Area(xp, yp);
-  if (std::abs(f) < std::max(1.e-10, epsx * epsy)) {
-    std::cerr << m_className << "::AddRegion: Degenerate polygon.\n";
-    return false;
-  } else if (f > 0.) {
+  if (std::abs(f) < std::max(1.e-10, epsx * epsy))
+    throw Exception("Degenerate polygon");
+  if (f > 0.) {
     // Make sure all polygons have the same "handedness".
     if (m_debug) {
       std::cout << m_className << "::AddRegion: Reversing orientation.\n";
@@ -637,11 +615,8 @@ bool ComponentNeBem2d::AddRegion(const std::vector<double>& xp,
     std::reverse(yv.begin(), yv.end());
   }
   for (const auto& region : m_regions) {
-    if (Intersecting(xv, yv, region.xv, region.yv)) {
-      std::cerr << m_className << "::AddRegion:\n"
-                << "    Polygon intersects an existing region.\n";
-      return false;
-    }
+    if (Intersecting(xv, yv, region.xv, region.yv))
+      throw Exception("Polygon intersects an existing region");
   }
   Region region;
   region.xv = xv;
@@ -661,11 +636,7 @@ bool ComponentNeBem2d::AddRegion(const std::vector<double>& xp,
 void ComponentNeBem2d::AddChargeDistribution(const double x, const double y,
                                              const double a, const double b,
                                              const double rho) {
-  if (a < Small || b < Small) {
-    std::cerr << m_className << "::AddChargeDistribution:\n"
-              << "    Lengths must be > 0.\n";
-    return;
-  }
+  if (a < Small || b < Small) throw Exception("Lengths must be > 0");
   const double a2 = a * a;
   const double b2 = b * b;
   const double v0 = -2 * (Pi * b2 + 2 * atan(b / a) * (a2 - b2));
@@ -680,33 +651,21 @@ void ComponentNeBem2d::AddChargeDistribution(const double x, const double y,
 }
 
 void ComponentNeBem2d::SetNumberOfDivisions(const std::size_t ndiv) {
-  if (ndiv == 0) {
-    std::cerr << m_className << "::SetNumberOfDivisions:\n"
-              << "    Number of divisions must be greater than zero.\n";
-    return;
-  }
-
+  if (ndiv == 0)
+    throw Exception("Number of divisions must be greater than zero");
   m_nDivisions = ndiv;
   m_ready = false;
 }
 
 void ComponentNeBem2d::SetNumberOfCollocationPoints(const std::size_t ncoll) {
-  if (ncoll == 0) {
-    std::cerr << m_className << "::SetNumberOfCollocationPoints:\n"
-              << "    Number of points must be greater than zero.\n";
-    return;
-  }
-
+  if (ncoll == 0) throw Exception("Number of points must be greater than zero");
   m_nCollocationPoints = ncoll;
   m_ready = false;
 }
 
 void ComponentNeBem2d::SetMaxNumberOfIterations(const std::size_t niter) {
-  if (niter == 0) {
-    std::cerr << m_className << "::SetMaxNumberOfIterations:\n"
-              << "    Number of iterations must be greater than zero.\n";
-    return;
-  }
+  if (niter == 0)
+    throw Exception("Number of iterations must be greater than zero");
   m_nMaxIterations = niter;
 }
 
@@ -769,16 +728,10 @@ bool ComponentNeBem2d::Initialise() {
   m_elements.clear();
 
   double vmin = 0., vmax = 0.;
-  if (!GetVoltageRange(vmin, vmax)) {
-    std::cerr << m_className << "::Initialise:\n"
-              << "    Could not determine the voltage range.\n";
-    return false;
-  }
-  if (fabs(vmin - vmax) < 1.e-6 * (vmin + vmax)) {
-    std::cerr << m_className << "::Initialise:\n"
-              << "    All potentials are the same.\n";
-    return false;
-  }
+  if (!GetVoltageRange(vmin, vmax))
+    throw Exception("Could not determine the voltage range");
+  if (fabs(vmin - vmax) < 1.e-6 * (vmin + vmax))
+    throw Exception("All potentials are the same");
 
   if (m_debug) std::cout << m_className << "::Initialise:\n";
   // Loop over the regions.
@@ -984,10 +937,8 @@ bool ComponentNeBem2d::Initialise() {
     boundaryConditions.back() = -qsum;
 
     // Solve for the charge distribution.
-    if (!Solve(inverseMatrix, boundaryConditions)) {
-      std::cerr << m_className << "::Initialise: Solution failed.\n";
-      return false;
-    }
+    if (!Solve(inverseMatrix, boundaryConditions))
+      throw Exception("Solution failed");
     if (m_debug) std::cout << "    Solution ok.\n";
     const double tol = 1.e-6 * fabs(vmax - vmin);
     std::vector<bool> ok(nElements, true);
@@ -1111,10 +1062,7 @@ void ComponentNeBem2d::EliminateOverlaps(std::vector<Segment>& segments) {
 bool ComponentNeBem2d::Discretise(const Segment& seg,
                                   std::vector<Element>& elements,
                                   const double lambda, const std::size_t ndiv) {
-  if (ndiv < 1) {
-    std::cerr << m_className << "::Discretise: Number of elements < 1.\n";
-    return false;
-  }
+  if (ndiv < 1) throw Exception("Number of elements < 1");
   const double phi = atan2(seg.x1[1] - seg.x0[1], seg.x1[0] - seg.x0[0]);
   const double cphi = cos(phi);
   const double sphi = sin(phi);
@@ -1235,10 +1183,8 @@ bool ComponentNeBem2d::InvertMatrix(
   std::vector<int> index(nEntries, 0);
 
   // Decompose the influence matrix
-  if (!LUDecomposition(influenceMatrix, index)) {
-    std::cerr << m_className << "::InvertMatrix: LU decomposition failed.\n";
-    return false;
-  }
+  if (!LUDecomposition(influenceMatrix, index))
+    throw Exception("LU decomposition failed");
 
   // Initialise the inverse influence matrix
   inverseMatrix.assign(nEntries, std::vector<double>(nEntries, 0.));

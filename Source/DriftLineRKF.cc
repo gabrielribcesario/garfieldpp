@@ -178,11 +178,8 @@ bool DriftLineRKF::AddIonTail(const std::vector<double>& te,
     std::vector<double> ti;
     std::vector<Vec> xi;
     int stat = 0;
-    if (!DriftLine(xe[i], te[i], Particle::Ion, ti, xi, stat)) {
-      std::cerr << m_className << "::AddIonTail:\n"
-                << "    Unable to obtain an ion tail; tail not added.\n";
-      return false;
-    }
+    if (!DriftLine(xe[i], te[i], Particle::Ion, ti, xi, stat))
+      throw Exception("Unable to obtain an ion tail; tail not added");
     if (m_debug) {
       std::cout << m_className << "::AddIonTail: Origin = " << PrintVec(xe[i])
                 << ", n = " << ti.size() << ", status = " << stat << "\n";
@@ -207,11 +204,8 @@ bool DriftLineRKF::AddNegativeIonTail(const std::vector<double>& te,
     std::vector<double> tn;
     std::vector<Vec> xn;
     int stat = 0;
-    if (!DriftLine(xe[i], te[i], Particle::NegativeIon, tn, xn, stat)) {
-      std::cerr << m_className << "::AddNegativeIonTail:\n"
-                << "    Unable to obtain a negative ion tail.\n";
-      return false;
-    }
+    if (!DriftLine(xe[i], te[i], Particle::NegativeIon, tn, xn, stat))
+      throw Exception("Unable to obtain a negative ion tail");
     // Compute the contribution of the drift line to the signal.
     ComputeSignal(Particle::NegativeIon, scale * m_scaleI * nn[i], tn, xn, {});
   }

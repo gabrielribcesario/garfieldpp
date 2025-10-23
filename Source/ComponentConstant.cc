@@ -82,11 +82,8 @@ bool ComponentConstant::GetVoltageRange(double& vmin, double& vmax) {
 
   double xmin, ymin, zmin;
   double xmax, ymax, zmax;
-  if (!GetBoundingBox(xmin, ymin, zmin, xmax, ymax, zmax)) {
-    std::cerr << m_className << "::GetVoltageRange:\n"
-              << "    Could not determine the bounding box.\n";
-    return false;
-  }
+  if (!GetBoundingBox(xmin, ymin, zmin, xmax, ymax, zmax))
+    throw Exception("Could not determine the bounding box");
   // Calculate potentials at each corner
   const double pxmin = m_v0 - (xmin - m_x0) * m_efield[0];
   const double pxmax = m_v0 - (xmax - m_x0) * m_efield[0];
@@ -185,11 +182,7 @@ void ComponentConstant::SetWeightingField(const double wx, const double wy,
 
 void ComponentConstant::SetWeightingPotential(const double x, const double y,
                                               const double z, const double v) {
-  if (!m_hasWeightingField) {
-    std::cerr << m_className << "::SetWeightingPotential:\n"
-              << "    Set the weighting field first!\n";
-    return;
-  }
+  if (!m_hasWeightingField) throw Exception("Set the weighting field first");
   m_wx0 = x;
   m_wy0 = y;
   m_wz0 = z;

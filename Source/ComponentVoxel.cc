@@ -334,11 +334,7 @@ bool ComponentVoxel::LoadMagneticField(const std::string& fname,
                                        const double scaleX,
                                        const double scaleB) {
   m_hasBfield = false;
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::LoadMagneticField:\n"
-              << "    Mesh is not set. Call SetMesh first.\n";
-    return false;
-  }
+  if (!m_hasMesh) throw Exception("Mesh is not set. Call SetMesh first");
 
   // Set up the grid.
   Initialise(m_bfields);
@@ -357,10 +353,7 @@ bool ComponentVoxel::LoadData(
     const bool withRegion, const double scaleX, const double scaleF,
     const double scaleP,
     std::vector<std::vector<std::vector<Element> > >& fields) {
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::LoadData: Mesh has not been set.\n";
-    return false;
-  }
+  if (!m_hasMesh) throw Exception("Mesh has not been set");
 
   std::size_t nValues = 0;
   // Keep track of which elements have been read.
@@ -369,11 +362,7 @@ bool ComponentVoxel::LoadData(
       std::vector<std::vector<bool> >(m_nY, std::vector<bool>(m_nZ, false)));
 
   std::ifstream infile(filename);
-  if (!infile) {
-    std::cerr << m_className << "::LoadData:\n"
-              << "    Could not open file " << filename << ".\n";
-    return false;
-  }
+  if (!infile) throw Exception("Could not open file " + filename);
 
   std::transform(format.begin(), format.end(), format.begin(), toupper);
   std::size_t fmt = 0;
@@ -387,11 +376,8 @@ bool ComponentVoxel::LoadData(
     fmt = 4;
   } else if (format == "YXZ") {
     fmt = 5;
-  } else {
-    std::cerr << m_className << "::LoadData:\n"
-              << "    Unknown format (" << format << ").\n";
-    return false;
-  }
+  } else
+    throw Exception("Unknown format (" + format + ")");
   std::string line;
   std::size_t nLines = 0;
   bool bad = false;
@@ -656,11 +642,7 @@ bool ComponentVoxel::GetVoltageRange(double& vmin, double& vmax) {
 bool ComponentVoxel::GetElectricFieldRange(double& exmin, double& exmax,
                                            double& eymin, double& eymax,
                                            double& ezmin, double& ezmax) {
-  if (!m_ready) {
-    std::cerr << m_className << "::GetElectricFieldRange:\n"
-              << "    Field map is not ready for interpolation.\n";
-    return false;
-  }
+  if (!m_ready) throw Exception("Field map is not ready for interpolation");
 
   exmin = exmax = m_efields[0][0][0].fx;
   eymin = eymax = m_efields[0][0][0].fy;
@@ -683,16 +665,8 @@ bool ComponentVoxel::GetElectricFieldRange(double& exmin, double& exmax,
 
 void ComponentVoxel::PrintRegions() const {
   // Do not proceed if not properly initialised.
-  if (!m_ready) {
-    std::cerr << m_className << "::PrintRegions:\n"
-              << "    Field map not yet initialised.\n";
-    return;
-  }
-
-  if (m_media.empty()) {
-    std::cerr << m_className << "::PrintRegions: No regions defined.\n";
-    return;
-  }
+  if (!m_ready) throw Exception("Field map not yet initialised");
+  if (m_media.empty()) throw Exception("No regions defined");
 
   std::cout << m_className << "::PrintRegions:\n";
   std::cout << "      Index     Medium\n";
@@ -704,10 +678,7 @@ void ComponentVoxel::PrintRegions() const {
 }
 
 Medium* ComponentVoxel::GetMedium(const std::size_t i) const {
-  if (i >= m_media.size()) {
-    std::cerr << m_className << "::GetMedium: Index out of range.\n";
-    return nullptr;
-  }
+  if (i >= m_media.size()) throw Exception("Index out of range");
   return m_media[i];
 }
 
@@ -715,10 +686,7 @@ bool ComponentVoxel::GetField(
     const double xi, const double yi, const double zi,
     const std::vector<std::vector<std::vector<Element> > >& field, double& fx,
     double& fy, double& fz, double& p, int& region) {
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::GetField: Mesh is not set.\n";
-    return false;
-  }
+  if (!m_hasMesh) throw Exception("Mesh is not set");
 
   // Reduce the point to the basic cell (in case of periodicity) and
   // check if it is inside the mesh.
@@ -850,10 +818,7 @@ bool ComponentVoxel::GetElement(const double xi, const double yi,
                                 const double zi, std::size_t& i, std::size_t& j,
                                 std::size_t& k, bool& xMirrored,
                                 bool& yMirrored, bool& zMirrored) const {
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::GetElement: Mesh is not set.\n";
-    return false;
-  }
+  if (!m_hasMesh) throw Exception("Mesh is not set");
 
   // Reduce the point to the basic cell (in case of periodicity) and
   // check if it is inside the mesh.
@@ -880,19 +845,10 @@ bool ComponentVoxel::GetElement(const double xi, const double yi,
 bool ComponentVoxel::GetElement(const std::size_t i, const std::size_t j,
                                 const std::size_t k, double& v, double& ex,
                                 double& ey, double& ez) const {
-  v = ex = ey = ez = 0.;
-  if (!m_ready) {
-    if (!m_hasMesh) {
-      std::cerr << m_className << "::GetElement: Mesh not set.\n";
-      return false;
-    }
-    std::cerr << m_className << "::GetElement: Field map not set.\n";
-    return false;
-  }
-  if (i >= m_nX || j >= m_nY || k >= m_nZ) {
-    std::cerr << m_className << "::GetElement: Index out of range.\n";
-    return false;
-  }
+  if (!m_ready) throw Exception("Field map not set");
+  if (!m_hasMesh) throw Exception("Mesh not set");
+  if (i >= m_nX || j >= m_nY || k >= m_nZ)
+    throw Exception("Index out of range");
   const Element& element = m_efields[i][j][k];
   v = element.v;
   ex = element.fx;
@@ -929,11 +885,7 @@ void ComponentVoxel::Reset() {
 }
 
 void ComponentVoxel::UpdatePeriodicity() {
-  if (!m_ready) {
-    std::cerr << m_className << "::UpdatePeriodicity:\n"
-              << "    Field map not available.\n";
-    return;
-  }
+  if (!m_ready) throw Exception("Field map not available");
 
   // Check for conflicts.
   for (std::size_t i = 0; i < 3; ++i) {

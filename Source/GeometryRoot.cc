@@ -25,11 +25,9 @@ void GeometryRoot::SetMedium(const std::size_t imat, Medium* medium) {
             .c_str());
   if (!medium) throw Exception("medium can't be nullptr");
   TGeoMaterial* mat = m_geoManager->GetMaterial(imat);
-  if (!mat) {
-    std::cerr << m_className << "::SetMedium:\n"
-              << "    ROOT material " << imat << " does not exist.\n";
-    return;
-  }
+  if (!mat)
+    throw Exception("ROOT material " + std::to_string(imat) +
+                    " does not exist");
 
   std::string name(mat->GetName());
 
@@ -63,12 +61,7 @@ void GeometryRoot::SetMedium(const std::string& name, Medium* medium) {
   if (!medium) throw Exception("medium can't be nullptr");
 
   const int imat = m_geoManager->GetMaterialIndex(name.c_str());
-  if (imat < 0) {
-    std::cerr << m_className << "::SetMedium:\n"
-              << "    ROOT material " << name << " does not exist.\n";
-    return;
-  }
-
+  if (imat < 0) throw Exception("ROOT material " + name + " does not exist");
   SetMedium(imat, medium);
 }
 
