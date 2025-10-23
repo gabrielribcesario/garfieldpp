@@ -604,7 +604,8 @@ bool ComponentVoxel::LoadData(
 bool ComponentVoxel::GetBoundingBox(double& xmin, double& ymin, double& zmin,
                                     double& xmax, double& ymax, double& zmax) {
   if (!m_ready) return false;
-  if (m_periodic[0] || m_mirrorPeriodic[0]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicX) ||
+      m_symmetries.Has(Symmetry::Type::MirrorX)) {
     xmin = -INFINITY;
     xmax = +INFINITY;
   } else {
@@ -612,7 +613,8 @@ bool ComponentVoxel::GetBoundingBox(double& xmin, double& ymin, double& zmin,
     xmax = m_xMax;
   }
 
-  if (m_periodic[1] || m_mirrorPeriodic[1]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY) ||
+      m_symmetries.Has(Symmetry::Type::MirrorY)) {
     ymin = -INFINITY;
     ymax = +INFINITY;
   } else {
@@ -620,7 +622,8 @@ bool ComponentVoxel::GetBoundingBox(double& xmin, double& ymin, double& zmin,
     ymax = m_yMax;
   }
 
-  if (m_periodic[2] || m_mirrorPeriodic[2]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
+      m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     zmin = -INFINITY;
     zmax = +INFINITY;
   } else {
@@ -719,23 +722,17 @@ bool ComponentVoxel::GetField(
 
   // Reduce the point to the basic cell (in case of periodicity) and
   // check if it is inside the mesh.
-  bool xMirrored = false;
-  const double x =
-      Reduce(xi, m_xMin, m_xMax, m_periodic[0], m_mirrorPeriodic[0], xMirrored);
-  if (x < m_xMin || x > m_xMax) return false;
-  bool yMirrored = false;
-  const double y =
-      Reduce(yi, m_yMin, m_yMax, m_periodic[1], m_mirrorPeriodic[1], yMirrored);
-  if (y < m_yMin || y > m_yMax) return false;
-  bool zMirrored = false;
-  const double z =
-      Reduce(zi, m_zMin, m_zMax, m_periodic[2], m_mirrorPeriodic[2], zMirrored);
-  if (z < m_zMin || z > m_zMax) return false;
-
+  std::array<double, 3> Xs;
+  std::array<bool, 3> Mirrored;
+  for (std::size_t i = 0; i != Xs.size(); ++i) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    Xs[i] = Reduce(xi, m_xMin, m_xMax, sym, Mirrored[i]);
+    if (Xs[i] < m_xMin || Xs[i] > m_xMax) return false;
+  }
   // Get the indices.
-  const double sx = (x - m_xMin) / m_dx;
-  const double sy = (y - m_yMin) / m_dy;
-  const double sz = (z - m_zMin) / m_dz;
+  const double sx = (Xs[0] - m_xMin) / m_dx;
+  const double sy = (Xs[1] - m_yMin) / m_dy;
+  const double sz = (Xs[2] - m_zMin) / m_dz;
   std::size_t i = static_cast<std::size_t>(sx);
   std::size_t j = static_cast<std::size_t>(sy);
   std::size_t k = static_cast<std::size_t>(sz);
@@ -759,9 +756,12 @@ bool ComponentVoxel::GetField(
     std::size_t i1 = i0 + 1;
     std::size_t j1 = j0 + 1;
     std::size_t k1 = k0 + 1;
-    const bool perx = m_periodic[0] || m_mirrorPeriodic[0];
-    const bool pery = m_periodic[1] || m_mirrorPeriodic[1];
-    const bool perz = m_periodic[2] || m_mirrorPeriodic[2];
+    const bool perx = m_symmetries.Has(Symmetry::Type::PeriodicX) ||
+                      m_symmetries.Has(Symmetry::Type::MirrorX);
+    const bool pery = m_symmetries.Has(Symmetry::Type::PeriodicY) ||
+                      m_symmetries.Has(Symmetry::Type::MirrorY);
+    const bool perz = m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
+                      m_symmetries.Has(Symmetry::Type::MirrorZ);
     if (i0 < 0) {
       if (perx) {
         i0 = m_nX - 1;
@@ -840,9 +840,9 @@ bool ComponentVoxel::GetField(
     fz = element.fz;
     p = element.v;
   }
-  if (xMirrored) fx = -fx;
-  if (yMirrored) fy = -fy;
-  if (zMirrored) fz = -fz;
+  if (Mirrored[0]) fx = -fx;
+  if (Mirrored[1]) fy = -fy;
+  if (Mirrored[2]) fz = -fz;
   return true;
 }
 
@@ -858,13 +858,13 @@ bool ComponentVoxel::GetElement(const double xi, const double yi,
   // Reduce the point to the basic cell (in case of periodicity) and
   // check if it is inside the mesh.
   const double x =
-      Reduce(xi, m_xMin, m_xMax, m_periodic[0], m_mirrorPeriodic[0], xMirrored);
+      Reduce(xi, m_xMin, m_xMax, m_symmetries.GetSymmetriesX(), xMirrored);
   if (x < m_xMin || x > m_xMax) return false;
   const double y =
-      Reduce(yi, m_yMin, m_yMax, m_periodic[1], m_mirrorPeriodic[1], yMirrored);
+      Reduce(yi, m_yMin, m_yMax, m_symmetries.GetSymmetriesY(), yMirrored);
   if (y < m_yMin || y > m_yMax) return false;
   const double z =
-      Reduce(zi, m_zMin, m_zMax, m_periodic[2], m_mirrorPeriodic[2], zMirrored);
+      Reduce(zi, m_zMin, m_zMax, m_symmetries.GetSymmetriesZ(), zMirrored);
   if (z < m_zMin || z > m_zMax) return false;
 
   // Get the indices.
@@ -937,37 +937,38 @@ void ComponentVoxel::UpdatePeriodicity() {
 
   // Check for conflicts.
   for (std::size_t i = 0; i < 3; ++i) {
-    if (m_periodic[i] && m_mirrorPeriodic[i]) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (sym.Has(Symmetry::Type::Periodic) && sym.Has(Symmetry::Type::Mirror)) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
-      m_periodic[i] = m_mirrorPeriodic[i] = false;
+      m_symmetries.Deactivate(Symmetry::Type::Periodic);
+      m_symmetries.Deactivate(Symmetry::Type::Mirror);
     }
   }
 
-  if (m_axiallyPeriodic[0] || m_axiallyPeriodic[1] || m_axiallyPeriodic[2]) {
+  if (m_symmetries.Has(Symmetry::Type::Axial)) {
     std::cerr << m_className << "::UpdatePeriodicity:\n"
               << "    Axial symmetry is not supported. Reset.\n";
-    m_axiallyPeriodic.fill(false);
+    m_symmetries.Deactivate(Symmetry::Type::Axial);
   }
 
-  if (m_rotationSymmetric[0] || m_rotationSymmetric[1] ||
-      m_rotationSymmetric[2]) {
+  if (m_symmetries.Has(Symmetry::Type::Rotation)) {
     std::cerr << m_className << "::UpdatePeriodicity:\n"
               << "    Rotation symmetry is not supported. Reset.\n";
-    m_rotationSymmetric.fill(false);
+    m_symmetries.Deactivate(Symmetry::Type::Rotation);
   }
 }
 
 double ComponentVoxel::Reduce(const double xin, const double xmin,
-                              const double xmax, const bool simplePeriodic,
-                              const bool mirrorPeriodic, bool& mirrored) const {
+                              const double xmax, const Symmetry sym,
+                              bool& mirrored) const {
   // In case of periodicity, reduce the coordinate to the basic cell.
   double x = xin;
   const double lx = xmax - xmin;
-  if (simplePeriodic) {
+  if (sym.Has(Symmetry::Type::Periodic)) {
     x = xmin + fmod(x - xmin, lx);
     if (x < xmin) x += lx;
-  } else if (mirrorPeriodic) {
+  } else if (sym.Has(Symmetry::Type::Mirror)) {
     double xNew = xmin + fmod(x - xmin, lx);
     if (xNew < xmin) xNew += lx;
     const int nx = int(floor(0.5 + (xNew - x) / lx));

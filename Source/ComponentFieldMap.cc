@@ -2232,17 +2232,20 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
   }
 
   for (size_t i = 0; i < 3; ++i) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
     // No regular and mirror periodicity at the same time.
-    if (m_periodic[i] && m_mirrorPeriodic[i]) {
+    if (sym.Has(Symmetry::Type::Periodic) && sym.Has(Symmetry::Type::Mirror)) {
       std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
-      m_periodic[i] = false;
-      m_mirrorPeriodic[i] = false;
+      m_symmetries.Deactivate(static_cast<Symmetry::Type>(
+          static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i));
+      m_symmetries.Deactivate(static_cast<Symmetry::Type>(
+          static_cast<std::size_t>(Symmetry::Type::MirrorX) << i));
       m_warning = true;
     }
     // In case of axial periodicity,
     // the range must be an integral part of two pi.
-    if (m_axiallyPeriodic[i]) {
+    if (m_symmetries.Has(Symmetry::Type::Axial)) {
       if (m_mapamin[i] >= m_mapamax[i]) {
         m_mapna[i] = 0;
       } else {
@@ -2253,57 +2256,54 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
         std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
                   << "    Axial symmetry has been requested but map does not\n"
                   << "    cover an integral fraction of 2 pi. Reset.\n";
-        m_axiallyPeriodic[i] = false;
+        m_symmetries.Deactivate(static_cast<Symmetry::Type>(
+            static_cast<std::size_t>(Symmetry::Type::AxialX) << i));
         m_warning = true;
       }
     }
   }
 
   // Not more than 1 rotational symmetry
-  if ((m_rotationSymmetric[0] && m_rotationSymmetric[1]) ||
-      (m_rotationSymmetric[0] && m_rotationSymmetric[2]) ||
-      (m_rotationSymmetric[1] && m_rotationSymmetric[2])) {
+  if (m_symmetries.NumberOf(Symmetry::Type::Mirror) > 1) {
     std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
               << "    Only one rotational symmetry allowed; reset.\n";
-    m_rotationSymmetric.fill(false);
+
+    m_symmetries.Deactivate(Symmetry::Type::Rotation);
     m_warning = true;
   }
 
   // No rotational symmetry as well as axial periodicity
-  if ((m_rotationSymmetric[0] || m_rotationSymmetric[1] ||
-       m_rotationSymmetric[2]) &&
-      (m_axiallyPeriodic[0] || m_axiallyPeriodic[1] || m_axiallyPeriodic[2])) {
+  if (m_symmetries.Has(Symmetry::Type::Rotation) &&
+      m_symmetries.Has(Symmetry::Type::Axial)) {
     std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
               << "    Not allowed to combine rotational symmetry\n"
               << "    and axial periodicity; reset.\n";
-    m_axiallyPeriodic.fill(false);
-    m_rotationSymmetric.fill(false);
+    m_symmetries.Deactivate(Symmetry::Type::Rotation);
+    m_symmetries.Deactivate(Symmetry::Type::Axial);
     m_warning = true;
   }
 
   // In case of rotational symmetry, the x-range should not straddle 0.
-  if (m_rotationSymmetric[0] || m_rotationSymmetric[1] ||
-      m_rotationSymmetric[2]) {
+  if (m_symmetries.Has(Symmetry::Type::Rotation)) {
     if (m_mapmin[0] * m_mapmax[0] < 0) {
       std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
                 << "    Rotational symmetry requested, \n"
                 << "    but x-range straddles 0; reset.\n";
-      m_rotationSymmetric.fill(false);
+      m_symmetries.Deactivate(Symmetry::Type::Rotation);
       m_warning = true;
     }
   }
 
   // Triangle symmetry
-  const int triSymmN =
-      std::count(m_triangleSymmetric.begin(), m_triangleSymmetric.end(), true);
+  const std::size_t triSymmN = m_symmetries.NumberOf(Symmetry::Type::Triangle);
   // Check octant setting
   if (triSymmN == 1) {
     if (m_triangleSymmetricOct < 1 || m_triangleSymmetricOct > 8) {
       std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
                 << "    For triangle symmetry octant needs to be in "
                 << "the range 1 - 8; reset.\n";
-      m_mirrorPeriodic.fill(false);
-      m_triangleSymmetric.fill(false);
+      m_symmetries.Deactivate(Symmetry::Type::Rotation);
+      m_symmetries.Deactivate(Symmetry::Type::Triangle);
       m_triangleSymmetricOct = 0;
       m_warning = true;
     } else {
@@ -2317,8 +2317,8 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
   if (triSymmN > 1) {
     std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
               << "    Only one triangle symmetry allowed; reset.\n";
-    m_mirrorPeriodic.fill(false);
-    m_triangleSymmetric.fill(false);
+    m_symmetries.Deactivate(Symmetry::Type::Periodic);
+    m_symmetries.Deactivate(Symmetry::Type::Triangle);
     m_triangleSymmetricOct = 0;
     m_warning = true;
   }
@@ -2330,7 +2330,8 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
     m_cells[i] = fabs(m_mapmax[i] - m_mapmin[i]);
   }
   for (size_t i = 0; i < 3; ++i) {
-    if (!m_rotationSymmetric[i]) continue;
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (!sym.Has(Symmetry::Type::Rotation)) continue;
     const double r = std::max(fabs(m_mapmin[0]), fabs(m_mapmax[0]));
     m_minBoundingBox.fill(-r);
     m_maxBoundingBox.fill(+r);
@@ -2339,21 +2340,21 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
     break;
   }
 
-  if (m_axiallyPeriodic[0]) {
+  if (m_symmetries.Has(Symmetry::Type::AxialX)) {
     const double yzmax = std::max({fabs(m_mapmin[1]), fabs(m_mapmax[1]),
                                    fabs(m_mapmin[2]), fabs(m_mapmax[2])});
     m_minBoundingBox[1] = -yzmax;
     m_maxBoundingBox[1] = +yzmax;
     m_minBoundingBox[2] = -yzmax;
     m_maxBoundingBox[2] = +yzmax;
-  } else if (m_axiallyPeriodic[1]) {
+  } else if (m_symmetries.Has(Symmetry::Type::AxialY)) {
     const double xzmax = std::max({fabs(m_mapmin[0]), fabs(m_mapmax[0]),
                                    fabs(m_mapmin[2]), fabs(m_mapmax[2])});
     m_minBoundingBox[0] = -xzmax;
     m_maxBoundingBox[0] = +xzmax;
     m_minBoundingBox[2] = -xzmax;
     m_maxBoundingBox[2] = +xzmax;
-  } else if (m_axiallyPeriodic[2]) {
+  } else if (m_symmetries.Has(Symmetry::Type::AxialZ)) {
     const double xymax = std::max({fabs(m_mapmin[0]), fabs(m_mapmax[0]),
                                    fabs(m_mapmin[1]), fabs(m_mapmax[1])});
     m_minBoundingBox[0] = -xymax;
@@ -2363,7 +2364,8 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
   }
 
   for (size_t i = 0; i < 3; ++i) {
-    if (m_periodic[i] || m_mirrorPeriodic[i]) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (sym.Has(Symmetry::Type::Periodic) || sym.Has(Symmetry::Type::Mirror)) {
       m_minBoundingBox[i] = -INFINITY;
       m_maxBoundingBox[i] = +INFINITY;
     }
@@ -2381,32 +2383,35 @@ void ComponentFieldMap::UpdatePeriodicity2d() {
   }
 
   // No z-periodicity in 2d
-  if (m_periodic[2] || m_mirrorPeriodic[2]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
+      m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     std::cerr << m_className << "::UpdatePeriodicity2d:\n"
               << "    Simple or mirror periodicity along z\n"
               << "    requested for a 2d map; reset.\n";
-    m_periodic[2] = false;
-    m_mirrorPeriodic[2] = false;
+    m_symmetries.Deactivate(Symmetry::Type::PeriodicZ);
+    m_symmetries.Deactivate(Symmetry::Type::MirrorZ);
     m_warning = true;
   }
 
   // Only z-axial periodicity in 2d maps
-  if (m_axiallyPeriodic[0] || m_axiallyPeriodic[1]) {
+  if (m_symmetries.Has(Symmetry::Type::AxialX) ||
+      m_symmetries.Has(Symmetry::Type::AxialY)) {
     std::cerr << m_className << "::UpdatePeriodicity2d:\n"
               << "    Axial symmetry has been requested \n"
               << "    around x or y for a 2d map; reset.\n";
-    m_axiallyPeriodic[0] = false;
-    m_axiallyPeriodic[1] = false;
+    m_symmetries.Deactivate(Symmetry::Type::AxialX);
+    m_symmetries.Deactivate(Symmetry::Type::AxialY);
     m_warning = true;
   }
 
   // No xz or yz-planes in 2d
-  if (m_triangleSymmetric[1] || m_triangleSymmetric[2]) {
+  if (m_symmetries.Has(Symmetry::Type::TriangleXZ) ||
+      m_symmetries.Has(Symmetry::Type::TriangleYZ)) {
     std::cerr << m_className << "::UpdatePeriodicity2d:\n"
               << "    triangle periodicity does not allow\n"
               << "    for xz or yz planes; reset.\n";
-    m_triangleSymmetric.fill(false);
-    m_mirrorPeriodic.fill(false);
+    m_symmetries.Deactivate(Symmetry::Type::Triangle);
+    m_symmetries.Deactivate(Symmetry::Type::Periodic);
     m_triangleSymmetricOct = 0;
     m_warning = true;
   }
@@ -2515,30 +2520,39 @@ void ComponentFieldMap::PrintRange() {
   const std::array<std::string, 3> axes = {{"x", "y", "z"}};
   for (std::size_t i = 0; i < 3; ++i) {
     std::cout << "            " << axes[i] << ":";
-    if (m_periodic[i]) {
+    if (m_symmetries.Has(static_cast<Symmetry::Type>(
+            static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i))) {
       std::cout << " simple with length " << m_cells[i] << " cm";
     }
-    if (m_mirrorPeriodic[i]) {
+    if (m_symmetries.Has(static_cast<Symmetry::Type>(
+            static_cast<std::size_t>(Symmetry::Type::MirrorX) << i))) {
       std::cout << " mirror with length " << m_cells[i] << " cm";
     }
-    if (m_axiallyPeriodic[i]) {
+    if (m_symmetries.Has(static_cast<Symmetry::Type>(
+            static_cast<std::size_t>(Symmetry::Type::AxialX) << i))) {
       std::cout << " axial " << int(0.5 + m_mapna[i]) << "-fold repetition";
     }
-    if (m_rotationSymmetric[i]) std::cout << " rotational symmetry";
-    if (!(m_periodic[i] || m_mirrorPeriodic[i] || m_axiallyPeriodic[i] ||
-          m_rotationSymmetric[i]))
+    if (m_symmetries.Has(static_cast<Symmetry::Type>(
+            static_cast<std::size_t>(Symmetry::Type::RotationX) << i)))
+      std::cout << " rotational symmetry";
+    if (!(m_symmetries.Has(static_cast<Symmetry::Type>(
+              static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) ||
+          m_symmetries.Has(static_cast<Symmetry::Type>(
+              static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)) ||
+          m_symmetries.Has(static_cast<Symmetry::Type>(
+              static_cast<std::size_t>(Symmetry::Type::AxialX) << i)) ||
+          m_symmetries.Has(static_cast<Symmetry::Type>(
+              static_cast<std::size_t>(Symmetry::Type::RotationX) << i))))
       std::cout << " none";
     std::cout << "\n";
   }
 
   // triangle symmetry check
-  const bool triangleSymm =
-      std::any_of(m_triangleSymmetric.begin(), m_triangleSymmetric.end(),
-                  [](bool val) { return val; });
-  if (triangleSymm) {
+  if (m_symmetries.Has(Symmetry::Type::Triangle)) {
     const std::array<std::string, 3> planes = {{"xy", "xz", "yz"}};
     for (std::size_t i = 0; i < 3; ++i) {
-      if (m_triangleSymmetric[i]) {
+      if (m_symmetries.Has(static_cast<Symmetry::Type>(
+              static_cast<std::size_t>(Symmetry::Type::TriangleXY) << i))) {
         std::cout << "            " << planes[i] << "-plane:";
         std::cout << " triangle with right sides of " << m_cells[i] << " cm";
       }
@@ -2583,11 +2597,11 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
 
   // If chamber is periodic, reduce to the cell volume.
   xmirrored = false;
-  if (m_periodic[0]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicX)) {
     const double xrange = m_mapmax[0] - m_mapmin[0];
     xpos = m_mapmin[0] + fmod(xpos - m_mapmin[0], xrange);
     if (xpos < m_mapmin[0]) xpos += xrange;
-  } else if (m_mirrorPeriodic[0]) {
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorX)) {
     const double xrange = m_mapmax[0] - m_mapmin[0];
     double xnew = m_mapmin[0] + fmod(xpos - m_mapmin[0], xrange);
     if (xnew < m_mapmin[0]) xnew += xrange;
@@ -2598,7 +2612,7 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
     }
     xpos = xnew;
   }
-  if (m_axiallyPeriodic[0] && (zpos != 0 || ypos != 0)) {
+  if (m_symmetries.Has(Symmetry::Type::AxialX) && (zpos != 0 || ypos != 0)) {
     const double auxr = sqrt(zpos * zpos + ypos * ypos);
     double auxphi = atan2(zpos, ypos);
     const double phirange = m_mapamax[0] - m_mapamin[0];
@@ -2612,11 +2626,11 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
   }
 
   ymirrored = false;
-  if (m_periodic[1]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY)) {
     const double yrange = m_mapmax[1] - m_mapmin[1];
     ypos = m_mapmin[1] + fmod(ypos - m_mapmin[1], yrange);
     if (ypos < m_mapmin[1]) ypos += yrange;
-  } else if (m_mirrorPeriodic[1]) {
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorY)) {
     const double yrange = m_mapmax[1] - m_mapmin[1];
     double ynew = m_mapmin[1] + fmod(ypos - m_mapmin[1], yrange);
     if (ynew < m_mapmin[1]) ynew += yrange;
@@ -2627,7 +2641,7 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
     }
     ypos = ynew;
   }
-  if (m_axiallyPeriodic[1] && (xpos != 0 || zpos != 0)) {
+  if (m_symmetries.Has(Symmetry::Type::AxialY) && (xpos != 0 || zpos != 0)) {
     const double auxr = sqrt(xpos * xpos + zpos * zpos);
     double auxphi = atan2(xpos, zpos);
     const double phirange = (m_mapamax[1] - m_mapamin[1]);
@@ -2641,11 +2655,11 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
   }
 
   zmirrored = false;
-  if (m_periodic[2]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ)) {
     const double zrange = m_mapmax[2] - m_mapmin[2];
     zpos = m_mapmin[2] + fmod(zpos - m_mapmin[2], zrange);
     if (zpos < m_mapmin[2]) zpos += zrange;
-  } else if (m_mirrorPeriodic[2]) {
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     const double zrange = m_mapmax[2] - m_mapmin[2];
     double znew = m_mapmin[2] + fmod(zpos - m_mapmin[2], zrange);
     if (znew < m_mapmin[2]) znew += zrange;
@@ -2656,7 +2670,7 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
     }
     zpos = znew;
   }
-  if (m_axiallyPeriodic[2] && (ypos != 0 || xpos != 0)) {
+  if (m_symmetries.Has(Symmetry::Type::AxialZ) && (ypos != 0 || xpos != 0)) {
     const double auxr = sqrt(ypos * ypos + xpos * xpos);
     double auxphi = atan2(ypos, xpos);
     const double phirange = m_mapamax[2] - m_mapamin[2];
@@ -2672,27 +2686,24 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
   // If we have a rotationally symmetric field map, store coordinates.
   rcoordinate = 0;
   double zcoordinate = 0;
-  if (m_rotationSymmetric[0]) {
+  if (m_symmetries.Has(Symmetry::Type::RotationX)) {
     rcoordinate = sqrt(ypos * ypos + zpos * zpos);
     zcoordinate = xpos;
-  } else if (m_rotationSymmetric[1]) {
+  } else if (m_symmetries.Has(Symmetry::Type::RotationY)) {
     rcoordinate = sqrt(xpos * xpos + zpos * zpos);
     zcoordinate = ypos;
-  } else if (m_rotationSymmetric[2]) {
+  } else if (m_symmetries.Has(Symmetry::Type::RotationZ)) {
     rcoordinate = sqrt(xpos * xpos + ypos * ypos);
     zcoordinate = zpos;
   }
 
-  if (m_rotationSymmetric[0] || m_rotationSymmetric[1] ||
-      m_rotationSymmetric[2]) {
+  if (m_symmetries.Has(Symmetry::Type::Rotation)) {
     xpos = rcoordinate;
     ypos = zcoordinate;
     zpos = 0;
   }
 
-  if (m_triangleSymmetric[0] || m_triangleSymmetric[1] ||
-      m_triangleSymmetric[2]) {
-    
+  if (m_symmetries.Has(Symmetry::Type::Triangle)) {
     const double pH[2] = {xpos, ypos};
     bool triSwap = false;
     double prefixH = 1.;
@@ -2706,10 +2717,10 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
     }
 
     if (triSwap) {
-      if (m_triangleSymmetric[0]) {
+      if (m_symmetries.Has(Symmetry::Type::TriangleXY)) {
         xpos = prefixH * ypos;
         ypos = prefixH * pH[0];
-      } else if (m_triangleSymmetric[1]) {
+      } else if (m_symmetries.Has(Symmetry::Type::TriangleXZ)) {
         xpos = prefixH * zpos;
         zpos = prefixH * pH[0];
       } else {
@@ -2733,21 +2744,21 @@ void ComponentFieldMap::UnmapFields(double& ex, double& ey, double& ez,
 
   // Rotate the field.
   double er, theta;
-  if (m_axiallyPeriodic[0]) {
+  if (m_symmetries.Has(Symmetry::Type::AxialX)) {
     er = sqrt(ey * ey + ez * ez);
     theta = atan2(ez, ey);
     theta += rotation;
     ey = er * cos(theta);
     ez = er * sin(theta);
   }
-  if (m_axiallyPeriodic[1]) {
+  if (m_symmetries.Has(Symmetry::Type::AxialY)) {
     er = sqrt(ez * ez + ex * ex);
     theta = atan2(ex, ez);
     theta += rotation;
     ez = er * cos(theta);
     ex = er * sin(theta);
   }
-  if (m_axiallyPeriodic[2]) {
+  if (m_symmetries.Has(Symmetry::Type::AxialZ)) {
     er = sqrt(ex * ex + ey * ey);
     theta = atan2(ey, ex);
     theta += rotation;
@@ -2761,7 +2772,7 @@ void ComponentFieldMap::UnmapFields(double& ex, double& ey, double& ez,
   eaxis = ey;
 
   // Rotational symmetry
-  if (m_rotationSymmetric[0]) {
+  if (m_symmetries.Has(Symmetry::Type::RotationX)) {
     if (rcoordinate <= 0) {
       ex = eaxis;
       ey = 0;
@@ -2772,7 +2783,7 @@ void ComponentFieldMap::UnmapFields(double& ex, double& ey, double& ez,
       ez = er * zpos / rcoordinate;
     }
   }
-  if (m_rotationSymmetric[1]) {
+  if (m_symmetries.Has(Symmetry::Type::RotationY)) {
     if (rcoordinate <= 0) {
       ex = 0;
       ey = eaxis;
@@ -2783,7 +2794,7 @@ void ComponentFieldMap::UnmapFields(double& ex, double& ey, double& ez,
       ez = er * zpos / rcoordinate;
     }
   }
-  if (m_rotationSymmetric[2]) {
+  if (m_symmetries.Has(Symmetry::Type::RotationZ)) {
     if (rcoordinate <= 0) {
       ex = 0;
       ey = 0;

@@ -35,11 +35,7 @@ void Component::Clear() {
   m_geometry = nullptr;
   m_ready = false;
   // Reset periodicities.
-  m_periodic.fill(false);
-  m_mirrorPeriodic.fill(false);
-  m_axiallyPeriodic.fill(false);
-  m_rotationSymmetric.fill(false);
-  m_triangleSymmetric.fill(false);
+  m_symmetries.Reset();
   m_triangleSymmetricOct = 0;
   // Reset the magnetic field.
   m_b0.fill(0.);

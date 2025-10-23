@@ -1944,68 +1944,69 @@ template <size_t N>
 void ComponentTcadBase<N>::UpdatePeriodicity() {
   if (!m_ready) {
     std::cerr << m_className << "::UpdatePeriodicity:\n"
-    << "    Field map not available.\n";
+              << "    Field map not available.\n";
     return;
   }
 
   // Check for conflicts.
   for (size_t i = 0; i < 3; ++i) {
-    if (m_periodic[i] && m_mirrorPeriodic[i]) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (sym.Has(Symmetry::Type::Periodic) && sym.Has(Symmetry::Type::Mirror)) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
-      << "    Both simple and mirror periodicity requested. Reset.\n";
-      m_periodic[i] = m_mirrorPeriodic[i] = false;
-    }
-    if (m_axiallyPeriodic[i]) {
-      std::cerr << m_className << "::UpdatePeriodicity:\n"
-      << "    Axial symmetry is not supported. Reset.\n";
-      m_axiallyPeriodic.fill(false);
-    }
-    if (m_rotationSymmetric[i]) {
-      std::cerr << m_className << "::UpdatePeriodicity:\n"
-      << "    Rotation symmetry is not supported. Reset.\n";
-      m_rotationSymmetric.fill(false);
+                << "    Both simple and mirror periodicity requested. Reset.\n";
+      m_symmetries.Deactivate(Symmetry::Type::Periodic);
+      m_symmetries.Deactivate(Symmetry::Type::Mirror);
     }
   }
-  
+  if (m_symmetries.Has(Symmetry::Type::Axial)) {
+    std::cerr << m_className << "::UpdatePeriodicity:\n"
+              << "    Axial symmetry is not supported. Reset.\n";
+    m_symmetries.Deactivate(Symmetry::Type::Axial);
+  }
+  if (m_symmetries.Has(Symmetry::Type::Rotation)) {
+    std::cerr << m_className << "::UpdatePeriodicity:\n"
+              << "    Rotation symmetry is not supported. Reset.\n";
+    m_symmetries.Deactivate(Symmetry::Type::TriangleXZ);
+  }
+
   // Triangle symmetry
   if constexpr (N == 2) {
     // No xz or yz planes in 2D.
-    if (m_triangleSymmetric[1] || m_triangleSymmetric[2]) {
+    if (m_symmetries.Has(Symmetry::Type::TriangleXZ) ||
+        m_symmetries.Has(Symmetry::Type::TriangleYZ)) {
       std::cerr << m_className << "::UpdatePeriodicity2d:\n"
-      << "    Triangle periodicity does not allow\n"
-      << "    for xz or yz planes; reset.\n";
-      m_triangleSymmetric.fill(false);
-      m_mirrorPeriodic.fill(false);
+                << "    Triangle periodicity does not allow\n"
+                << "    for xz or yz planes; reset.\n";
+      m_symmetries.Deactivate(Symmetry::Type::Triangle);
+      m_symmetries.Deactivate(Symmetry::Type::Mirror);
       m_triangleSymmetricOct = 0;
     }
   }
 
   if constexpr (N == 3) {
     std::cout << "Check N = 3" << std::endl;
-    const int triSymmN = static_cast<int>(
-                                          std::count(m_triangleSymmetric.begin(), m_triangleSymmetric.end(), true));
-    
+    const int triSymmN = m_symmetries.NumberOf(Symmetry::Type::Triangle);
     if (triSymmN == 1) {
       if (m_triangleSymmetricOct < 1 || m_triangleSymmetricOct > 8) {
         std::cerr << m_className << "::UpdatePeriodicity:\n"
-        << "    For triangle symmetry, octant must be in the range 1–8; reset.\n";
-        m_mirrorPeriodic.fill(false);
-        m_triangleSymmetric.fill(false);
+                  << "    For triangle symmetry, octant must be in the range "
+                     "1–8; reset.\n";
+        m_symmetries.Deactivate(Symmetry::Type::Triangle);
+        m_symmetries.Deactivate(Symmetry::Type::Mirror);
         m_triangleSymmetricOct = 0;
       } else {
-        m_outsideCone =
-        (m_triangleOctRules[0] == m_triangleSymmetricOct) ||
-        (m_triangleOctRules[1] == m_triangleSymmetricOct) ||
-        (m_triangleOctRules[2] == m_triangleSymmetricOct) ||
-        (m_triangleOctRules[3] == m_triangleSymmetricOct);
+        m_outsideCone = (m_triangleOctRules[0] == m_triangleSymmetricOct) ||
+                        (m_triangleOctRules[1] == m_triangleSymmetricOct) ||
+                        (m_triangleOctRules[2] == m_triangleSymmetricOct) ||
+                        (m_triangleOctRules[3] == m_triangleSymmetricOct);
       }
     }
-    
+
     if (triSymmN > 1) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
-      << "    Only one triangle symmetry allowed; reset.\n";
-      m_mirrorPeriodic.fill(false);
-      m_triangleSymmetric.fill(false);
+                << "    Only one triangle symmetry allowed; reset.\n";
+      m_symmetries.Deactivate(Symmetry::Type::Triangle);
+      m_symmetries.Deactivate(Symmetry::Type::Mirror);
       m_triangleSymmetricOct = 0;
     }
   }
@@ -2053,12 +2054,13 @@ void ComponentTcadBase<N>::MapCoordinates(std::array<double, N>& x,
                                           std::array<bool, N>& mirr) const {
   mirr.fill(false);
   for (size_t i = 0; i < N; ++i) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
     // In case of periodicity, reduce to the cell volume.
     const double cellsx = m_bbMax[i] - m_bbMin[i];
-    if (m_periodic[i]) {
+    if (sym.Has(Symmetry::Type::Periodic)) {
       x[i] = m_bbMin[i] + fmod(x[i] - m_bbMin[i], cellsx);
       if (x[i] < m_bbMin[i]) x[i] += cellsx;
-    } else if (m_mirrorPeriodic[i]) {
+    } else if (sym.Has(Symmetry::Type::Mirror)) {
       double xNew = m_bbMin[i] + fmod(x[i] - m_bbMin[i], cellsx);
       if (xNew < m_bbMin[i]) xNew += cellsx;
       const int nx = int(floor(0.5 + (xNew - x[i]) / cellsx));
@@ -2069,44 +2071,49 @@ void ComponentTcadBase<N>::MapCoordinates(std::array<double, N>& x,
       x[i] = xNew;
     }
   }
-  
+
   // Triangle symmetry
-    if ((N >= 2) && (m_triangleSymmetric[0] ||
-         m_triangleSymmetric[1] || m_triangleSymmetric[2])) {
-      // Decide which pair of coordinates participates in the swap.
-      size_t a = 0, b = 1;  // defaults (x,y)
-      if (m_triangleSymmetric[0]) {        // symmetry around X: swap X <-> Y
-        a = 0; b = 1;
-      } else if (m_triangleSymmetric[1]) { // symmetry around Y: swap X <-> Z
-        if (N < 3) return;
-        a = 0; b = 2;
-      } else {                             // symmetry around Z: swap Y <-> Z
-        if (N < 3) return;
-        a = 1; b = 2;
-      }
-      
-      double prefixH = (m_triangleSymmetricOct % 2 == 0) ? -1.0 : 1.0;
-      
-      const double shiftFromDiagonal  = 0.25e-4;
-      if(std::abs(x[a] - x[b]) < Small) x[a] += prefixH*shiftFromDiagonal;
-      
-      const double pa = x[a];
-      const double pb = x[b];
-
-      bool triSwap = false;
-      
-      if (m_outsideCone) {
-        triSwap = std::abs(x[a]) < std::abs(x[b]);
-      } else {
-        prefixH *= -1;
-        triSwap = std::abs(x[a]) > std::abs(x[b]);
-      }
-
-      if (triSwap) {
-        x[a] = prefixH * pb;
-        x[b] = prefixH * pa;
-      }
+  if ((N >= 2) && m_symmetries.Has(Symmetry::Type::Triangle)) {
+    // Decide which pair of coordinates participates in the swap.
+    size_t a = 0, b = 1;  // defaults (x,y)
+    if (m_symmetries.Has(
+            Symmetry::Type::TriangleXY)) {  // symmetry around X: swap X <-> Y
+      a = 0;
+      b = 1;
+    } else if (m_symmetries.Has(
+                   Symmetry::Type::TriangleXZ)) {  // symmetry around Y: swap X
+                                                   // <-> Z
+      if (N < 3) return;
+      a = 0;
+      b = 2;
+    } else {  // symmetry around Z: swap Y <-> Z
+      if (N < 3) return;
+      a = 1;
+      b = 2;
     }
+
+    double prefixH = (m_triangleSymmetricOct % 2 == 0) ? -1.0 : 1.0;
+
+    const double shiftFromDiagonal = 0.25e-4;
+    if (std::abs(x[a] - x[b]) < Small) x[a] += prefixH * shiftFromDiagonal;
+
+    const double pa = x[a];
+    const double pb = x[b];
+
+    bool triSwap = false;
+
+    if (m_outsideCone) {
+      triSwap = std::abs(x[a]) < std::abs(x[b]);
+    } else {
+      prefixH *= -1;
+      triSwap = std::abs(x[a]) > std::abs(x[b]);
+    }
+
+    if (triSwap) {
+      x[a] = prefixH * pb;
+      x[b] = prefixH * pa;
+    }
+  }
 }
 
 template <size_t N>

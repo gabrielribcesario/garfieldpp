@@ -152,8 +152,7 @@ class ComponentNeBem3dMap : public Component {
 
   /// Reduce a coordinate to the basic cell (in case of periodicity).
   double Reduce(const double xin, const double xmin, const double xmax,
-                const bool simplePeriodic, const bool mirrorPeriodic,
-                bool& isMirrored) const;
+                const Symmetry, bool& isMirrored) const;
 
   /// Interpolate tri-linear
   double TriLinInt(const double xd, const double yd, const double zd,

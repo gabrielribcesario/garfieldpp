@@ -1,6 +1,9 @@
 #ifndef G_COMPONENT_GPU_H
 #define G_COMPONENT_GPU_H
 
+#include <cstdint>
+
+#include "Garfield/Symmetry.hh"
 #include "MediumGPU.h"
 #include "TetrahedralTreeGPU.h"
 
@@ -12,16 +15,8 @@ class ComponentGPU {
                                 const cuda_t zin, cuda_t& ex, cuda_t& ey,
                                 cuda_t& ez, MediumGPU*& m, int& status);
 
-  /// Simple periodicity in x, y, z.
-  bool m_periodic[3] = {false, false, false};
-  /// Mirror periodicity in x, y, z.
-  bool m_mirrorPeriodic[3] = {false, false, false};
-  /// Axial periodicity in x, y, z.
-  bool m_axiallyPeriodic[3] = {false, false, false};
-  /// Rotation symmetry around x-axis, y-axis, z-axis.
-  bool m_rotationSymmetric[3] = {false, false, false};
-  /// Triangle symmetric in the xy, xz, and yz plane.
-  bool m_triangleSymmetric[3] = {false, false, false};
+  /// std::uint64_t has all the symmetries;
+  Garfield::Symmetry m_symmetries;
   /// Triangle symmetric octant of imported map (0 < phi < Pi/4 --> octant 1).
   int m_triangleSymmetricOct = 0;
   /// Octants where |x| >= |y|

@@ -1053,7 +1053,8 @@ bool ComponentNeBem3dMap::GetBoundingBox(double& xmin, double& ymin,
                                          double& zmin, double& xmax,
                                          double& ymax, double& zmax) {
   if (!m_ready) return false;
-  if (m_periodic[0] || m_mirrorPeriodic[0]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicX) ||
+      m_symmetries.Has(Symmetry::Type::MirrorX)) {
     xmin = -INFINITY;
     xmax = +INFINITY;
   } else {
@@ -1061,7 +1062,8 @@ bool ComponentNeBem3dMap::GetBoundingBox(double& xmin, double& ymin,
     xmax = m_xMax;
   }
 
-  if (m_periodic[1] || m_mirrorPeriodic[1]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicY) ||
+      m_symmetries.Has(Symmetry::Type::MirrorY)) {
     ymin = -INFINITY;
     ymax = +INFINITY;
   } else {
@@ -1069,7 +1071,8 @@ bool ComponentNeBem3dMap::GetBoundingBox(double& xmin, double& ymin,
     ymax = m_yMax;
   }
 
-  if (m_periodic[2] || m_mirrorPeriodic[2]) {
+  if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
+      m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     zmin = -INFINITY;
     zmax = +INFINITY;
   } else {
@@ -1157,13 +1160,13 @@ bool ComponentNeBem3dMap::GetElement(const double xi, const double yi,
   // Reduce the point to the basic cell (in case of periodicity) and
   // check if it is inside the mesh.
   const double x =
-      Reduce(xi, m_xMin, m_xMax, m_periodic[0], m_mirrorPeriodic[0], xMirrored);
+      Reduce(xi, m_xMin, m_xMax, m_symmetries.GetSymmetriesX(), xMirrored);
   if (x < m_xMin || x > m_xMax) return false;
   const double y =
-      Reduce(yi, m_yMin, m_yMax, m_periodic[1], m_mirrorPeriodic[1], yMirrored);
+      Reduce(yi, m_yMin, m_yMax, m_symmetries.GetSymmetriesY(), yMirrored);
   if (y < m_yMin || y > m_yMax) return false;
   const double z =
-      Reduce(zi, m_zMin, m_zMax, m_periodic[2], m_mirrorPeriodic[2], zMirrored);
+      Reduce(zi, m_zMin, m_zMax, m_symmetries.GetSymmetriesZ(), zMirrored);
   if (z < m_zMin || z > m_zMax) return false;
 
   // Get the indices.
@@ -1246,38 +1249,41 @@ void ComponentNeBem3dMap::UpdatePeriodicity() {
 
   // Check for conflicts.
   for (std::size_t i = 0; i < 3; ++i) {
-    if (m_periodic[i] && m_mirrorPeriodic[i]) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (sym.Has(Symmetry::Type::Periodic) && sym.Has(Symmetry::Type::Mirror)) {
       std::cerr << m_className << "::UpdatePeriodicity:\n"
                 << "    Both simple and mirror periodicity requested. Reset.\n";
-      m_periodic[i] = m_mirrorPeriodic[i] = false;
+      m_symmetries.Deactivate(static_cast<Symmetry::Type>(
+          static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i));
+      m_symmetries.Deactivate(static_cast<Symmetry::Type>(
+          static_cast<std::size_t>(Symmetry::Type::MirrorX) << i));
+      continue;
     }
   }
 
-  if (m_axiallyPeriodic[0] || m_axiallyPeriodic[1] || m_axiallyPeriodic[2]) {
+  if (m_symmetries.Has(Symmetry::Type::Axial)) {
     std::cerr << m_className << "::UpdatePeriodicity:\n"
               << "    Axial symmetry is not supported. Reset.\n";
-    m_axiallyPeriodic.fill(false);
+    m_symmetries.Deactivate(Symmetry::Type::Axial);
   }
 
-  if (m_rotationSymmetric[0] || m_rotationSymmetric[1] ||
-      m_rotationSymmetric[2]) {
+  if (m_symmetries.Has(Symmetry::Type::Rotation)) {
     std::cerr << m_className << "::UpdatePeriodicity:\n"
               << "    Rotation symmetry is not supported. Reset.\n";
-    m_rotationSymmetric.fill(false);
+    m_symmetries.Deactivate(Symmetry::Type::Rotation);
   }
 }
 
 double ComponentNeBem3dMap::Reduce(const double xin, const double xmin,
-                                   const double xmax, const bool simplePeriodic,
-                                   const bool mirrorPeriodic,
+                                   const double xmax, const Symmetry sym,
                                    bool& mirrored) const {
   // In case of periodicity, reduce the coordinate to the basic cell.
   double x = xin;
   const double lx = xmax - xmin;
-  if (simplePeriodic) {
+  if (sym.Has(Symmetry::Type::Periodic)) {
     x = xmin + fmod(x - xmin, lx);
     if (x < xmin) x += lx;
-  } else if (mirrorPeriodic) {
+  } else if (sym.Has(Symmetry::Type::Mirror)) {
     double xNew = xmin + fmod(x - xmin, lx);
     if (xNew < xmin) xNew += lx;
     const int nx = int(floor(0.5 + (xNew - x) / lx));
