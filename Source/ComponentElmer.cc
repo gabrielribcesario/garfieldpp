@@ -4,16 +4,6 @@
 #include <iostream>
 #include <string>
 
-namespace {
-
-void PrintErrorReadingFile(const std::string& hdr, const std::string& file,
-                           const int line) {
-  std::cerr << hdr << "\n    Error reading file " << file << " (line " << line
-            << ").\n";
-}
-
-}  // namespace
-
 namespace Garfield {
 
 ComponentElmer::ComponentElmer() : ComponentFieldMap("Elmer") {}
@@ -59,9 +49,8 @@ bool ComponentElmer::Initialise(const std::string& header,
   std::cout << hdr << "\n    Read " << nNodes << " nodes and " << nElements
             << " elements from file " << header << ".\n";
   if (readerror) {
-    PrintErrorReadingFile(hdr, header, 0);
     fheader.close();
-    return false;
+    throw Exception("Error reading file " + header);
   }
 
   // Close the header file.
@@ -98,9 +87,9 @@ bool ComponentElmer::Initialise(const std::string& header,
     token = strtok(nullptr, " ");
     double znode = ReadDouble(token, -1, readerror);
     if (readerror) {
-      PrintErrorReadingFile(hdr, nlist, il);
       fnodes.close();
-      return false;
+      throw Exception("Error reading file " + nlist + " (line " +
+                      std::to_string(il) + ")");
     }
 
     // Set up and create a new node.
@@ -146,9 +135,9 @@ bool ComponentElmer::Initialise(const std::string& header,
     token = strtok(nullptr, " ");
     double dc = ReadDouble(token, -1.0, readerror);
     if (readerror) {
-      PrintErrorReadingFile(hdr, mplist, il);
       fmplist.close();
-      return false;
+      throw Exception("Error reading file " + mplist + " (line " +
+                      std::to_string(il) + ")");
     }
     m_materials[il - 2].eps = dc;
     std::cout << "    Set material " << il - 2 << " of " << nMaterials
@@ -192,11 +181,11 @@ bool ComponentElmer::Initialise(const std::string& header,
     }
 
     if (inode.size() != 10) {
-      PrintErrorReadingFile(hdr, elist, il);
-      std::cerr << "    Read " << inode.size() << " node indices for element"
-                << il << " (expected 10).\n";
       felems.close();
-      return false;
+      throw Exception("Error reading file " + elist + " (line " +
+                      std::to_string(il) + ").\n Read " +
+                      std::to_string(inode.size()) +
+                      " node indices for element  (expected 10)");
     }
 
     if (m_debug && il < 10) {
@@ -316,11 +305,8 @@ bool ComponentElmer::LoadPotentials(const std::string& volt,
 
   // Should have stopped: if not, print error message.
   if (!readstop) {
-    std::cerr << m_className << "::LoadPotentials:\n"
-              << "    Error reading past header of potentials file " << volt
-              << ".\n";
     fvolt.close();
-    return false;
+    throw Exception("Error reading past header of potentials file " + volt);
   }
 
   // Read past the permutation map (number of lines = nNodes).
@@ -337,9 +323,9 @@ bool ComponentElmer::LoadPotentials(const std::string& volt,
     bool readerror = false;
     double v = ReadDouble(token, -1, readerror);
     if (readerror) {
-      PrintErrorReadingFile(m_className + "::LoadPotentials", volt, il);
       fvolt.close();
-      return false;
+      throw Exception("Error reading file " + volt + " (line " +
+                      std::to_string(il) + ")");
     }
     // Place the potential at its appropriate index.
     pot[j] = v;

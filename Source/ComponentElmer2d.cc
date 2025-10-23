@@ -4,16 +4,6 @@
 #include <iostream>
 #include <string>
 
-namespace {
-
-void PrintErrorReadingFile(const std::string& hdr, const std::string& file,
-                           const int line) {
-  std::cerr << hdr << "\n    Error reading file " << file << " (line " << line
-            << ").\n";
-}
-
-}  // namespace
-
 namespace Garfield {
 
 ComponentElmer2d::ComponentElmer2d() : ComponentFieldMap("Elmer2d") {
@@ -67,9 +57,8 @@ bool ComponentElmer2d::Initialise(const std::string& header,
   std::cout << hdr << "\n    Read " << nNodes << " nodes and " << nElements
             << " elements from file " << header << ".\n";
   if (readerror) {
-    PrintErrorReadingFile(hdr, header, 0);
     fheader.close();
-    return false;
+    throw Exception("Error reading file " + header);
   }
 
   // Close the header file.
@@ -106,9 +95,9 @@ bool ComponentElmer2d::Initialise(const std::string& header,
     token = strtok(nullptr, " ");
     double znode = ReadDouble(token, -1, readerror);
     if (readerror) {
-      PrintErrorReadingFile(hdr, nlist, il);
       fnodes.close();
-      return false;
+      throw Exception("Error reading file " + nlist + " (line " +
+                      std::to_string(il) + ")");
     }
 
     // Set up and create a new node.
@@ -154,9 +143,9 @@ bool ComponentElmer2d::Initialise(const std::string& header,
     token = strtok(nullptr, " ");
     double dc = ReadDouble(token, -1.0, readerror);
     if (readerror) {
-      PrintErrorReadingFile(hdr, mplist, il);
       fmplist.close();
-      return false;
+      throw Exception("Error reading file " + mplist + " (line " +
+                      std::to_string(il) + ")");
     }
     m_materials[il - 2].eps = dc;
     std::cout << "    Set material " << il - 2 << " of " << nMaterials
@@ -194,11 +183,11 @@ bool ComponentElmer2d::Initialise(const std::string& header,
     }
     token = strtok(nullptr, " ");
     if (inode.size() != 8) {
-      PrintErrorReadingFile(hdr, elist, il);
-      std::cerr << "    Read " << inode.size() << " node indices for element"
-                << il << " (expected 8).\n";
       felems.close();
-      return false;
+      throw Exception("Error reading file " + elist + " (line " +
+                      std::to_string(il) + ").\nRead " +
+                      std::to_string(inode.size()) +
+                      " node indices for element (expected 8)");
     }
 
     if (m_debug && il < 10) {
@@ -369,9 +358,9 @@ bool ComponentElmer2d::LoadPotentials(const std::string& volt,
     bool readerror = false;
     double v = ReadDouble(token, -1, readerror);
     if (readerror) {
-      PrintErrorReadingFile(m_className + "::LoadPotentials", volt, il);
       fvolt.close();
-      return false;
+      throw Exception("Error reading " + volt + " (line " + std::to_string(il) +
+                      ")");
     }
     // Place the potential at its appropriate index.
     pot[j] = v;
@@ -384,10 +373,7 @@ bool ComponentElmer2d::LoadPotentials(const std::string& volt,
 }
 
 void ComponentElmer2d::SetRangeZ(const double zmin, const double zmax) {
-  if (fabs(zmax - zmin) <= 0.) {
-    std::cerr << m_className << "::SetRangeZ: Zero range is not permitted.\n";
-    return;
-  }
+  if (fabs(zmax - zmin) <= 0.) throw Exception("Zero range is not permitted");
   m_minBoundingBox[2] = m_mapmin[2] = std::min(zmin, zmax);
   m_maxBoundingBox[2] = m_mapmax[2] = std::max(zmin, zmax);
 }

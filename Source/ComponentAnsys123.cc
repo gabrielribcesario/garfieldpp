@@ -339,11 +339,8 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
   felist.close();
   if (!ok) return false;
 
-  if (m_elements.empty()) {
-    std::cerr << m_className << "::Initialise:\n"
-              << "    Found no valid elements in file " << elist << ".\n";
-    return false;
-  }
+  if (m_elements.empty())
+    throw Exception("Found no valid elements in file " + elist);
   m_degenerate.assign(m_elements.size(), false);
 
   // Tell how many lines read.
@@ -404,11 +401,9 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
     double znode = ReadDouble(token, -1, readerror);
     // Check syntax.
     if (readerror) {
-      std::cerr << m_className << "::Initialise:\n"
-                << "    Error reading file " << nlist << " (line " << il
-                << ").\n";
       fnlist.close();
-      return false;
+      throw Exception("Error reading file " + nlist + " (line " +
+                      std::to_string(il) + ")");
     }
     // Check synchronisation.
     if (inode - 1 != (int)m_nodes.size()) {
@@ -436,13 +431,10 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
   std::cout << "    Read " << m_nodes.size() << " nodes from file " << nlist
             << ".\n";
   // Check number of nodes
-  if ((int)m_nodes.size() != highestnode) {
-    std::cerr << m_className << "::Initialise:\n"
-              << "    Number of nodes read (" << m_nodes.size() << ") on "
-              << nlist << "\n"
-              << "    does not match element list (" << highestnode << ").\n";
-    return false;
-  }
+  if ((int)m_nodes.size() != highestnode)
+    throw Exception("Number of nodes read (" + std::to_string(m_nodes.size()) +
+                    ") on " + nlist + " does not match element list (" +
+                    std::to_string(highestnode) + ")");
 
   if (!LoadPotentials(prnsol, m_pot)) return false;
 
@@ -501,11 +493,9 @@ bool ComponentAnsys123::LoadPotentials(const std::string prnsol,
     double volt = ReadDouble(token, -1, readerror);
     // Check syntax
     if (readerror) {
-      std::cerr << m_className << "::LoadPotentials:\n"
-                << "    Error reading file " << prnsol << " (line << " << il
-                << ").\n";
       fprnsol.close();
-      return false;
+      throw Exception("Error reading file " + prnsol + " (line " +
+                      std::to_string(il) + ")");
     }
     // Check node number and store if OK.
     if (inode < 1 || inode > m_nodes.size()) {
@@ -528,14 +518,11 @@ bool ComponentAnsys123::LoadPotentials(const std::string prnsol,
   std::cout << "    Read " << nread << " potentials from file " << prnsol
             << ".\n";
   // Check number of nodes
-  if (nread != m_nodes.size()) {
-    std::cerr << m_className << "::LoadPotentials:\n"
-              << "    Number of nodes read (" << nread << ") on potential file "
-              << prnsol << "\n"
-              << "    does not match the node list (" << m_nodes.size()
-              << ").\n";
-    return false;
-  }
+  if (nread != m_nodes.size())
+    throw Exception("Number of nodes read (" + std::to_string(nread) +
+                    ") on potential file " + prnsol +
+                    " does not match the node list (" +
+                    std::to_string(m_nodes.size()) + ")");
   return true;
 }
 

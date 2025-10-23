@@ -207,7 +207,7 @@ bool ComponentAnsys121::Initialise(const std::string& elist,
   int ndegenerate = 0;
   int nbackground = 0;
   il = 0;
-  int highestnode = 0;
+  std::size_t highestnode{0};
   while (felist.getline(line, size, '\n')) {
     il++;
     // Skip page feed in batch page title.
@@ -234,7 +234,7 @@ bool ComponentAnsys121::Initialise(const std::string& elist,
     token = strtok(nullptr, " ");
     token = strtok(nullptr, " ");
     token = strtok(nullptr, " ");
-    std::vector<int> inode;
+    std::vector<std::size_t> inode;
     for (size_t k = 0; k < 8; ++k) {
       token = strtok(nullptr, " ");
       const int in = ReadInteger(token, -1, readerror);
@@ -242,13 +242,12 @@ bool ComponentAnsys121::Initialise(const std::string& elist,
     }
 
     if (inode.size() != 8) {
-      std::cerr << m_className << "::Initialise:\n"
-                << "    Error reading file " << elist << " (line " << il
-                << ").\n"
-                << "    Read " << inode.size() << " node indices for element"
-                << ielem << " (expected 8).\n";
       felist.close();
-      return false;
+      throw Exception("Error reading file " + elist + " (line " +
+                      std::to_string(il) + ").\n Read " +
+                      std::to_string(inode.size()) +
+                      " node indices for element " + std::to_string(ielem) +
+                      " (expected 8)");
     }
     // Check synchronisation.
     if (ielem - 1 != (int)m_elements.size() + nbackground) {
@@ -323,11 +322,8 @@ bool ComponentAnsys121::Initialise(const std::string& elist,
   felist.close();
   if (!ok) return false;
 
-  if (m_elements.empty()) {
-    std::cerr << m_className << "::Initialise:\n"
-              << "    Found no valid elements in file " << elist << ".\n";
-    return false;
-  }
+  if (m_elements.empty())
+    throw Exception("Found no valid elements in file " + elist);
 
   // Tell how many lines read
   std::cout << "    Read " << m_elements.size() << " elements from file "
@@ -384,11 +380,9 @@ bool ComponentAnsys121::Initialise(const std::string& elist,
     double znode = ReadDouble(token, -1, readerror);
     // Check syntax.
     if (readerror) {
-      std::cerr << m_className << "::Initialise:\n"
-                << "    Error reading file " << nlist << " (line " << il
-                << ").\n";
       fnlist.close();
-      return false;
+      throw Exception("Error reading file " + nlist + " (line " +
+                      std::to_string(il) + ")");
     }
     // Check synchronisation.
     if (inode - 1 != (int)m_nodes.size()) {
@@ -416,7 +410,7 @@ bool ComponentAnsys121::Initialise(const std::string& elist,
   std::cout << "    Read " << m_nodes.size() << " nodes from file " << nlist
             << ".\n";
   // Check number of nodes
-  if ((int)m_nodes.size() != highestnode) {
+  if (m_nodes.size() != highestnode) {
     std::cerr << m_className << "::Initialise:\n"
               << "    Number of nodes read (" << m_nodes.size() << ") on "
               << nlist << "\n"
@@ -476,11 +470,9 @@ bool ComponentAnsys121::LoadPotentials(const std::string& prnsol,
     double volt = ReadDouble(token, -1, readerror);
     // Check syntax.
     if (readerror) {
-      std::cerr << m_className << "::LoadPotentials:\n"
-                << "    Error reading file " << prnsol << " (line " << il
-                << ").\n";
       fprnsol.close();
-      return false;
+      throw Exception("Error reading file " + prnsol + " (line " +
+                      std::to_string(il) + ")");
     }
     // Check node number and store if OK.
     if (inode < 1 || inode > m_nodes.size()) {
@@ -503,13 +495,11 @@ bool ComponentAnsys121::LoadPotentials(const std::string& prnsol,
   std::cout << "    Read " << nread << " potentials from file " << prnsol
             << ".\n";
   // Check number of nodes.
-  if (nread != m_nodes.size()) {
-    std::cerr << m_className << "::LoadPotentials:\n"
-              << "    Number of nodes read (" << nread << ") on potential file "
-              << prnsol << " does not\n"
-              << "    match the node list (" << m_nodes.size() << ").\n";
-    return false;
-  }
+  if (nread != m_nodes.size())
+    throw Exception("Number of nodes read (" + std::to_string(nread) +
+                    ") on potential file " + prnsol +
+                    " does not match the node list (" +
+                    std::to_string(m_nodes.size()) + ")");
   return true;
 }
 
@@ -533,10 +523,7 @@ bool ComponentAnsys121::SetWeightingField(const std::string& prnsol,
 }
 
 void ComponentAnsys121::SetRangeZ(const double zmin, const double zmax) {
-  if (fabs(zmax - zmin) <= 0.) {
-    std::cerr << m_className << "::SetRangeZ: Zero range is not permitted.\n";
-    return;
-  }
+  if (fabs(zmax - zmin) <= 0.) throw Exception("Zero range is not permitted");
   m_minBoundingBox[2] = m_mapmin[2] = std::min(zmin, zmax);
   m_maxBoundingBox[2] = m_mapmax[2] = std::max(zmin, zmax);
 }
