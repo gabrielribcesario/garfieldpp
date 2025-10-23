@@ -1,11 +1,14 @@
 #ifndef G_COMPONENT_CHARGED_RING_H
 #define G_COMPONENT_CHARGED_RING_H
 
+#include <TF1.h>
+
 #include <array>
 #include <cstddef>
 #include <vector>
 
-#include "Garfield/Component.hh"
+#include "Component.hh"
+#include "FundamentalConstants.hh"
 
 namespace Garfield {
 
@@ -60,12 +63,14 @@ class ComponentChargedRing : public Component {
     double z{0.};
     double r{0.};
     double charge{0.};
-    Ring(double z_, double r_, double charge_) {
+    bool mirror{false};
+    Ring(double z_, double r_, double charge_, bool mirror_) {
       z = z_;
       r = r_;
       // This is charge / (2Pi * 4PiEpsilon0) which allows for more
       // efficient field calculation
       charge = charge_;
+      mirror = mirror_;
     }
   };
 
@@ -83,6 +88,17 @@ class ComponentChargedRing : public Component {
 
   const std::vector<Ring>& GetRings() const { return m_vRings; }
 
+  /**  Set parallel plate boundary conditions
+   * \param ymin Set bottom plane at height ymin
+   * \param ymax Set top plane at height ymax
+   * \param nMirror Use n-order correction to free space solution. Number of
+   * mirror charges is 4*n+1.
+   * \param corrFactor Evaluate correction factor in the evaluation of the
+   * electric field
+   */
+  void EnableParallelPlate(const double d, unsigned const int nMirror,
+                           const bool corrFactor = false);
+
  private:
   /// Active area.
   std::array<double, 3> m_xmin = {{0., 0., 0.}};
@@ -91,6 +107,24 @@ class ComponentChargedRing : public Component {
   bool m_hasArea{false};
   /// Medium in the active area.
   Medium* m_medium{nullptr};
+
+  /// In case of mirror rings for parallel plate
+  bool m_mirrRings{false};
+  double m_d{0.};
+  unsigned int m_nMirror{0};
+  bool m_corrFactor{false};
+
+  /// Error of integration bound for correction factors
+  double m_kmax{50.};
+  double m_error{1.e-2};
+  double m_precision{1.e-12};
+
+  /// integrands of correction factors
+  TF1* m_integrandY;
+  TF1* m_integrandR;
+
+  /// Normalaized elementary charge
+  double m_q0 = ElementaryCharge / (TwoPi * FourPiEpsilon0);
 
   void Reset() override;
   void UpdatePeriodicity() override;
@@ -128,6 +162,18 @@ class ComponentChargedRing : public Component {
                                   double& eFieldR);
   void GetChargedRingField(const Ring& ring, double r, double z,
                            double& eFieldZ, double& eFieldR) const;
+  // Merges, inserts and deletes rings
+  void CheckNearbyRings(const Ring& ring);
+
+  void EvaluateCorrFactor(const ComponentChargedRing::Ring& ring, double r,
+                          double z, double& eFieldZ, double& eFieldR) const;
+  // Get integration bounds
+  void GetkBound(const ComponentChargedRing::Ring& ring, double r, double z,
+                 double& kYMax, double& kRMax) const;
+
+  void SetRIntegrand(const double kMax = 50.);
+  void SetYIntegrand(const double kMax = 50.);
+  void RenormalizeCharge(const double epsr) { m_q0 /= epsr; };
 };
 }  // namespace Garfield
 #endif
