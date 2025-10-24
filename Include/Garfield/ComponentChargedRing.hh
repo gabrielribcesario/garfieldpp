@@ -98,6 +98,8 @@ class ComponentChargedRing : public Component {
    */
   void EnableParallelPlate(const double d, unsigned const int nMirror,
                            const bool corrFactor = false);
+  
+  void SetSpacingToleranceFunction(double (*f)(double y));
 
  private:
   /// Active area.
@@ -154,6 +156,8 @@ class ComponentChargedRing : public Component {
   double m_dSelfFieldTolerance{0.00001};  // this is a decent value with
                                           // minimal 'strangeness' in the field
   double m_dSpacingTolerance{2.1 * m_dSelfFieldTolerance};
+  /// User function returning spacing tolarance
+  double (*m_fdSpacingTolerance)(double y) = nullptr;
 
   bool m_bCentreSet{false};
 
