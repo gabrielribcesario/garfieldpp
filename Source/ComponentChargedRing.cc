@@ -213,9 +213,12 @@ bool ComponentChargedRing::AddChargedRing(const double x, const double y,
 
 void ComponentChargedRing::CheckNearbyRings(const Ring& ring) {
   int idx = 0;
+  double tolerance = !m_fdSpacingTolerance ?
+  m_dSpacingTolerance : m_fdSpacingTolerance(ring.z);
+  
   for (auto& existing : m_vRings) {
-    if (std::abs(existing.z - ring.z) < m_dSpacingTolerance &&
-        std::abs(existing.r - ring.r) < m_dSpacingTolerance) {
+    if (std::abs(existing.z - ring.z) < tolerance &&
+        std::abs(existing.r - ring.r) < tolerance) {
       existing.charge += ring.charge;
 
       // factor of 0.1 allows for the smearing of charge
@@ -257,7 +260,9 @@ void ComponentChargedRing::GetChargedRingField(
     return;
   }
 
-  if (ring_r > m_dSpacingTolerance) {
+  double tolerance = !m_fdSpacingTolerance ?
+  m_dSpacingTolerance : m_fdSpacingTolerance(ring_z);
+  if (ring_r > tolerance) {
     // charged ring
     if (std::abs(r - ring_r) < m_dSelfFieldTolerance &&
         std::abs(z - ring_z) < m_dSelfFieldTolerance) {
@@ -281,7 +286,7 @@ void ComponentChargedRing::GetChargedRingField(
 
     // parameter for elliptic integrals
     //< x < 0, i.e. never near x = 1 (singularity)
-    const double x = 2. * two_rrr / b2;
+    const double x = r > Small ? 2. * two_rrr / b2 : 0.;
 
     // calculation of elliptic integrals and fields (up to prefactor)
     double EllE, EllK;
@@ -427,10 +432,6 @@ void ComponentChargedRing::GetkBound(const ComponentChargedRing::Ring& ring,
 }
 
 void ComponentChargedRing::SetYIntegrand(const double kMax) {
-  if (m_integrandY) {
-    delete m_integrandY;
-    m_integrandY = nullptr;
-  }
 
   auto intFunction = [this](double* v, double* par) -> double {
     const double k = v[0];
@@ -455,11 +456,7 @@ void ComponentChargedRing::SetYIntegrand(const double kMax) {
 }
 
 void ComponentChargedRing::SetRIntegrand(const double kMax) {
-  if (m_integrandR) {
-    delete m_integrandR;
-    m_integrandR = nullptr;
-  }
-
+  
   auto intFunction = [this](double* v, double* par) -> double {
     const double k = v[0];
     const double r = par[0];
@@ -477,9 +474,14 @@ void ComponentChargedRing::SetRIntegrand(const double kMax) {
 
     return k * exponent * J0R * J1Rho * fY;
   };
-
+  
   m_integrandR = new TF1("integrandR", intFunction, 0., kMax, 4);
   m_integrandR->SetNpx(1000);
+}
+
+void ComponentChargedRing::SetSpacingToleranceFunction(double (*f)(double y)) {
+  if (!f) throw Exception("f is nullptr");
+  m_fdSpacingTolerance = f;
 }
 
 }  // namespace Garfield
