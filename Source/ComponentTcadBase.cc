@@ -1381,6 +1381,7 @@ bool ComponentTcadBase<N>::LoadData(const std::string& filename) {
       }
     } else if (dataset.substr(0, 14) == "TrapOccupation" &&
                dataset.substr(17, 2) == "Do") {
+      if (m_donorOcc.empty()) m_donorOcc.assign(nVertices, {});
       if (!ReadDataset(datafile, dataset)) return false;
       Defect donor;
       donor.xsece = -1.;
@@ -1389,6 +1390,7 @@ bool ComponentTcadBase<N>::LoadData(const std::string& filename) {
       m_donors.push_back(donor);
     } else if (dataset.substr(0, 14) == "TrapOccupation" &&
                dataset.substr(17, 2) == "Ac") {
+      if (m_acceptorOcc.empty()) m_acceptorOcc.assign(nVertices, {});
       if (!ReadDataset(datafile, dataset)) return false;
       Defect acceptor;
       acceptor.xsece = -1.;
