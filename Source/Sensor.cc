@@ -748,7 +748,16 @@ void Sensor::AddSignalWeightingField(
       const double dy = xs[i + 1][1] - xs[i][1];
       const double dz = xs[i + 1][2] - xs[i][2];
       const double dt = ts[i + 1] - ts[i];
+
+      if (dt < Small) {
+        if (m_debug) {
+          std::cout << m_className << "::AddSignalWeightingField (delayed): "
+                    << "Skipping segment " << i << " with dt = " << dt << "\n";
+        }
+        continue;
+      }
       const double invdt = 1. / dt;
+
       for (size_t k = 0; k < nt; ++k) {
         td[k] = ts[i] + dtimes[k];
         const double step = std::min(dtimes[k], dt);

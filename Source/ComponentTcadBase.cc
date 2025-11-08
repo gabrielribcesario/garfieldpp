@@ -2197,6 +2197,22 @@ void ComponentTcadBase<N>::ComputeEtaFromTraps() {
   }
 }
 
+template <size_t N>
+const std::vector<double>& ComponentTcadBase<N>::DelayedSignalTimes(
+    const std::string& label) {
+  const auto itp = m_dwtp.find(label);
+  const auto itf = m_dwtf.find(label);
+  if (itp == m_dwtp.end() && itf == m_dwtf.end()) {
+    // Neither potential nor field are defined for this electrode.
+    static const std::vector<double> emptyVector;
+    return emptyVector;
+  }
+  if (itp != m_dwtp.end()) {
+    return m_dwtp[label];
+  }
+  return m_dwtf[label];
+}
+
 template class ComponentTcadBase<2>;
 template class ComponentTcadBase<3>;
 }  // namespace Garfield
