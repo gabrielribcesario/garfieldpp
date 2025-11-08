@@ -1026,13 +1026,19 @@ void AvalancheMC::AddDiffusion(const double step, const double dl,
 void AvalancheMC::Terminate(const std::array<double, 3>& x0, const double t0,
                             std::array<double, 3>& x1, double& t1) const {
   double dt = t1 - t0;
-  // Calculate the normalised direction vector.
+  // Calculate the (non-normalised) direction vector and distance.
   std::array<double, 3> dx = {x1[0] - x0[0], x1[1] - x0[1], x1[2] - x0[2]};
   double ds = Mag(dx);
-  if (ds > 0.) {
-    const double scale = 1. / ds;
-    for (std::size_t k = 0; k < 3; ++k) dx[k] *= scale;
+
+  // If we are already within the requested distance to the boundary,
+  // keep the original point; do not collapse to (x0, t0).
+  if (ds <= BoundaryDistance || ds == 0.) {
+    return;
   }
+
+  const double invds = 1. / ds;
+  for (std::size_t k = 0; k < 3; ++k) dx[k] *= invds;
+
   x1 = x0;
   t1 = t0;
   while (ds > BoundaryDistance) {
