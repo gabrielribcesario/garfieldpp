@@ -63,18 +63,48 @@ void ComponentTcadBase<N>::WeightingField(const double x, const double y,
 }
 
 template <size_t N>
-double ComponentTcadBase<N>::WeightingPotential(const double x, const double y,
-                                                const double z,
-                                                const std::string& label) {
-  if (m_wpot[label].empty()) {
+double ComponentTcadBase<N>::WeightingPotential(const double xin,
+                                                const double yin,
+                                                const double zin,
+                                                const std::string& label0) {
+  if (!m_ready) return 0.0;
+
+  // Resolve copies
+  std::string label = label0;
+  double xq[3] = {xin, yin, zin};
+
+  auto itCopy = m_wfieldCopies.find(label0);
+  if (itCopy != m_wfieldCopies.end()) {
+    const WeightingFieldCopy& w = itCopy->second;
+    label = w.source;
+
+    double in[3] = {xin, yin, zin};
+    double out[3] = {0., 0., 0.};
+
+    for (size_t r = 0; r < N; ++r) {
+      out[r] = w.rot[r][0] * in[0] + w.rot[r][1] * in[1] + w.rot[r][2] * in[2] +
+               w.trans[r];
+    }
+    xq[0] = out[0];
+    if constexpr (N >= 2) xq[1] = out[1];
+    if constexpr (N >= 3) xq[2] = out[2];
+  }
+
+  if (m_wpot.count(label) == 0 || m_wpot[label].empty()) {
     std::cerr << m_className << "::WeightingPotential: No fieldmap for "
               << label << " available.\n";
     return 0.;
   }
-  double dx = 0., dy = 0., dz = 0.;
-  if (!GetOffset(label, dx, dy, dz)) return 0.;
-  double v = 0.;
-  Interpolate(x - dx, y - dy, z - dz, m_wpot[label], v);
+
+  double dx = 0.0, dy = 0.0, dz = 0.0;
+  if (!GetOffset(label, dx, dy, dz)) return 0.0;
+
+  double v = 0.0;
+  if constexpr (N == 2) {
+    Interpolate(xq[0] - dx, xq[1] - dy, 0.0, m_wpot[label], v);
+  } else {
+    Interpolate(xq[0] - dx, xq[1] - dy, xq[2] - dz, m_wpot[label], v);
+  }
   return v;
 }
 
@@ -1959,6 +1989,23 @@ void ComponentTcadBase<N>::UpdatePeriodicity() {
       m_symmetries.Deactivate(Symmetry::Type::Periodic);
       m_symmetries.Deactivate(Symmetry::Type::Mirror);
     }
+
+    if (sym.Has(Symmetry::Type::Periodic) &&
+        sym.Has(Symmetry::Type::MirrorFinite)) {
+      std::cerr
+          << m_className << "::UpdatePeriodicity:\n"
+          << "    Simple periodicity and finite mirror requested. Reset.\n";
+      m_symmetries.Deactivate(Symmetry::Type::Periodic);
+      m_symmetries.Deactivate(Symmetry::Type::MirrorFinite);
+    }
+
+    if (sym.Has(Symmetry::Type::Mirror) &&
+        sym.Has(Symmetry::Type::MirrorFinite)) {
+      std::cerr << m_className << "::UpdatePeriodicity:\n"
+                << "    Infinite mirror and finite mirror requested. Reset.\n";
+      m_symmetries.Deactivate(Symmetry::Type::Mirror);
+      m_symmetries.Deactivate(Symmetry::Type::MirrorFinite);
+    }
   }
   if (m_symmetries.Has(Symmetry::Type::Axial)) {
     std::cerr << m_className << "::UpdatePeriodicity:\n"
@@ -1981,12 +2028,12 @@ void ComponentTcadBase<N>::UpdatePeriodicity() {
                 << "    for xz or yz planes; reset.\n";
       m_symmetries.Deactivate(Symmetry::Type::Triangle);
       m_symmetries.Deactivate(Symmetry::Type::Mirror);
+      m_symmetries.Deactivate(Symmetry::Type::MirrorFinite);
       m_triangleSymmetricOct = 0;
     }
   }
 
   if constexpr (N == 3) {
-    std::cout << "Check N = 3" << std::endl;
     const int triSymmN = m_symmetries.NumberOf(Symmetry::Type::Triangle);
     if (triSymmN == 1) {
       if (m_triangleSymmetricOct < 1 || m_triangleSymmetricOct > 8) {
@@ -1995,6 +2042,7 @@ void ComponentTcadBase<N>::UpdatePeriodicity() {
                      "1–8; reset.\n";
         m_symmetries.Deactivate(Symmetry::Type::Triangle);
         m_symmetries.Deactivate(Symmetry::Type::Mirror);
+        m_symmetries.Deactivate(Symmetry::Type::MirrorFinite);
         m_triangleSymmetricOct = 0;
       } else {
         m_outsideCone = (m_triangleOctRules[0] == m_triangleSymmetricOct) ||
@@ -2009,7 +2057,46 @@ void ComponentTcadBase<N>::UpdatePeriodicity() {
                 << "    Only one triangle symmetry allowed; reset.\n";
       m_symmetries.Deactivate(Symmetry::Type::Triangle);
       m_symmetries.Deactivate(Symmetry::Type::Mirror);
+      m_symmetries.Deactivate(Symmetry::Type::MirrorFinite);
       m_triangleSymmetricOct = 0;
+    }
+  }
+
+  if (m_symmetries.Has(Symmetry::Type::Triangle)) {
+    const bool octPos =
+        (m_triangleSymmetricOct == 1 || m_triangleSymmetricOct == 2 ||
+         m_triangleSymmetricOct == 7 || m_triangleSymmetricOct == 8);
+
+    if (m_symmetries.Has(Symmetry::Type::TriangleXY)) {
+      if (octPos) {
+        m_bbMin[0] = -m_bbMax[0];
+        m_bbMin[1] = -m_bbMax[1];
+      } else {
+        m_bbMax[0] = -m_bbMin[0];
+        m_bbMax[1] = -m_bbMin[1];
+      }
+    }
+
+    if constexpr (N == 3) {
+      if (m_symmetries.Has(Symmetry::Type::TriangleXZ)) {
+        if (octPos) {
+          m_bbMin[0] = -m_bbMax[0];
+          m_bbMin[2] = -m_bbMax[2];
+        } else {
+          m_bbMax[0] = -m_bbMin[0];
+          m_bbMax[2] = -m_bbMin[2];
+        }
+      }
+
+      if (m_symmetries.Has(Symmetry::Type::TriangleYZ)) {
+        if (octPos) {
+          m_bbMin[1] = -m_bbMax[1];
+          m_bbMin[2] = -m_bbMax[2];
+        } else {
+          m_bbMax[1] = -m_bbMin[1];
+          m_bbMax[2] = -m_bbMin[2];
+        }
+      }
     }
   }
 }
@@ -2057,12 +2144,15 @@ void ComponentTcadBase<N>::MapCoordinates(std::array<double, N>& x,
   mirr.fill(false);
   for (size_t i = 0; i < N; ++i) {
     const Symmetry sym = m_symmetries.GetSymmetries(i);
-    // In case of periodicity, reduce to the cell volume.
     const double cellsx = m_bbMax[i] - m_bbMin[i];
+
     if (sym.Has(Symmetry::Type::Periodic)) {
+      // Infinite periodic wrapping
       x[i] = m_bbMin[i] + fmod(x[i] - m_bbMin[i], cellsx);
       if (x[i] < m_bbMin[i]) x[i] += cellsx;
+
     } else if (sym.Has(Symmetry::Type::Mirror)) {
+      // Infinite mirror periodicity
       double xNew = m_bbMin[i] + fmod(x[i] - m_bbMin[i], cellsx);
       if (xNew < m_bbMin[i]) xNew += cellsx;
       const int nx = int(floor(0.5 + (xNew - x[i]) / cellsx));
@@ -2071,49 +2161,57 @@ void ComponentTcadBase<N>::MapCoordinates(std::array<double, N>& x,
         mirr[i] = true;
       }
       x[i] = xNew;
+
+    } else if (sym.Has(Symmetry::Type::MirrorFinite)) {
+      int nOps = std::max(0, m_symmetries.GetNOps(i));
+      double xi = x[i];
+
+      while (nOps > 0 && (xi < m_bbMin[i] || xi > m_bbMax[i])) {
+        if (xi < m_bbMin[i]) {
+          xi = 2. * m_bbMin[i] - xi;
+          mirr[i] = !mirr[i];
+        } else if (xi > m_bbMax[i]) {
+          xi = 2. * m_bbMax[i] - xi;
+          mirr[i] = !mirr[i];
+        }
+        --nOps;
+      }
+      x[i] = xi;
     }
   }
-
   // Triangle symmetry
   if ((N >= 2) && m_symmetries.Has(Symmetry::Type::Triangle)) {
-    // Decide which pair of coordinates participates in the swap.
-    size_t a = 0, b = 1;  // defaults (x,y)
-    if (m_symmetries.Has(
-            Symmetry::Type::TriangleXY)) {  // symmetry around X: swap X <-> Y
+    size_t a = 0, b = 1;
+    if (m_symmetries.Has(Symmetry::Type::TriangleXY)) {
       a = 0;
       b = 1;
-    } else if (m_symmetries.Has(
-                   Symmetry::Type::TriangleXZ)) {  // symmetry around Y: swap X
-                                                   // <-> Z
+    } else if (m_symmetries.Has(Symmetry::Type::TriangleXZ)) {
       if (N < 3) return;
       a = 0;
       b = 2;
-    } else {  // symmetry around Z: swap Y <-> Z
+    } else {
       if (N < 3) return;
       a = 1;
       b = 2;
     }
 
-    double prefixH = (m_triangleSymmetricOct % 2 == 0) ? -1.0 : 1.0;
-
     const double shiftFromDiagonal = 0.25e-4;
-    if (std::abs(x[a] - x[b]) < Small) x[a] += prefixH * shiftFromDiagonal;
+    if (std::abs(x[a] - x[b]) < Small) x[a] += shiftFromDiagonal;
 
-    const double pa = x[a];
-    const double pb = x[b];
+    const int oct = m_triangleSymmetricOct;  // 1..8
+    const double aa = std::abs(x[a]), bb = std::abs(x[b]);
 
-    bool triSwap = false;
+    const bool triSwap = m_outsideCone ? (aa <= bb) : (aa >= bb);
 
-    if (m_outsideCone) {
-      triSwap = std::abs(x[a]) < std::abs(x[b]);
-    } else {
-      prefixH *= -1;
-      triSwap = std::abs(x[a]) > std::abs(x[b]);
-    }
+    const double sa = (oct >= 3 && oct <= 5) ? -1. : +1.;
+    const double sb = (oct >= 4 && oct <= 7) ? -1. : +1.;
 
     if (triSwap) {
-      x[a] = prefixH * pb;
-      x[b] = prefixH * pa;
+      x[a] = sa * bb;
+      x[b] = sb * aa;
+    } else {
+      x[a] = sa * aa;
+      x[b] = sb * bb;
     }
   }
 }
@@ -2195,6 +2293,68 @@ void ComponentTcadBase<N>::ComputeEtaFromTraps() {
       }
     }
   }
+}
+
+template <size_t N>
+void ComponentTcadBase<N>::CopyWeightingPotential(
+    const std::string& label, const std::string& labelSource, const double x,
+    const double y, const double z, const double alpha, const double beta,
+    const double gamma) {
+  // Already exists?
+  if (m_wpot.count(label) > 0) {
+    std::cout << m_className << "::CopyWeightingPotential:\n"
+              << "    Electrode " << label << " exists already.\n";
+    return;
+  }
+  if (m_wfieldCopies.count(label) > 0) {
+    std::cout << m_className << "::CopyWeightingPotential:\n"
+              << "    A copy named " << label << " exists already.\n";
+    return;
+  }
+  if (m_wpot.count(labelSource) == 0) {
+    std::cout << m_className << "::CopyWeightingPotential:\n"
+              << "    Source electrode " << labelSource << " does not exist.\n";
+    return;
+  }
+
+  WeightingFieldCopy w;
+  w.source = labelSource;
+
+  const double ca = std::cos(-alpha), sa = std::sin(-alpha);
+  const double cb = std::cos(-beta), sb = std::sin(-beta);
+  const double cg = std::cos(-gamma), sg = std::sin(-gamma);
+
+  // Rx
+  double Rx[3][3] = {{1, 0, 0}, {0, ca, -sa}, {0, sa, ca}};
+  // Ry
+  double Ry[3][3] = {{cb, 0, sb}, {0, 1, 0}, {-sb, 0, cb}};
+  // Rz
+  double Rz[3][3] = {{cg, -sg, 0}, {sg, cg, 0}, {0, 0, 1}};
+
+  double temp[3][3];
+  for (int r = 0; r < 3; ++r) {
+    for (int c = 0; c < 3; ++c) {
+      temp[r][c] =
+          Rx[r][0] * Ry[0][c] + Rx[r][1] * Ry[1][c] + Rx[r][2] * Ry[2][c];
+    }
+  }
+
+  for (int r = 0; r < 3; ++r) {
+    for (int c = 0; c < 3; ++c) {
+      w.rot[r][c] =
+          temp[r][0] * Rz[0][c] + temp[r][1] * Rz[1][c] + temp[r][2] * Rz[2][c];
+    }
+  }
+
+  w.trans[0] = -x;
+  w.trans[1] = -y;
+  w.trans[2] = -z;
+
+  m_wfieldCopies[label] = w;
+
+  std::cout << m_className << "::CopyWeightingPotential:\n"
+            << "    Copy named " << label << " of weighting potential "
+            << labelSource << " made.\n";
 }
 
 template <size_t N>

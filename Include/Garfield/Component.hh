@@ -338,27 +338,20 @@ class Component {
     rotz = m_symmetries.Has(Symmetry::Type::RotationZ);
   }
 
-  /// Enable triangular periodicity in the \f$xy\f$ plane.
-  void EnableTriangleSymmetricXY(const bool on = true, const int oct = 2) {
-    m_symmetries.Set(Symmetry::Type::TriangleXY, on);
-    m_symmetries.Set(Symmetry::Type::MirrorX, on);
-    m_symmetries.Set(Symmetry::Type::MirrorY, on);
-    m_triangleSymmetricOct = oct;
-  }
-  /// Enable triangular periodicity in the \f$xz\f$ plane.
-  void EnableTriangleSymmetricXZ(const bool on = true, const int oct = 2) {
-    m_symmetries.Set(Symmetry::Type::TriangleXZ, on);
-    m_symmetries.Set(Symmetry::Type::MirrorX, on);
-    m_symmetries.Set(Symmetry::Type::MirrorZ, on);
-    m_triangleSymmetricOct = oct;
-  }
-  /// Enable triangular periodicity in the \f$yz\f$ plane.
-  void EnableTriangleSymmetricYZ(const bool on = true, const int oct = 2) {
-    m_symmetries.Set(Symmetry::Type::TriangleYZ, on);
-    m_symmetries.Set(Symmetry::Type::MirrorY, on);
-    m_symmetries.Set(Symmetry::Type::MirrorZ, on);
-    m_triangleSymmetricOct = oct;
-  }
+  /// Enable triangular periodicity in the \f$xy\f$ plane using N symmety
+  /// plance. N = -1 will give an infinite repetition of the map.
+  void EnableTriangleSymmetricXY(const bool on = true, const int oct = 2,
+                                 const int N = -1);
+
+  /// Enable triangular periodicity in the \f$xz\f$ plane using N symmety
+  /// plance. N = -1 will give an infinite repetition of the map.
+  void EnableTriangleSymmetricXZ(const bool on = true, const int oct = 2,
+                                 const int N = -1);
+
+  /// Enable triangular periodicity in the \f$yz\f$ plane using N symmety
+  /// plance. N = -1 will give an infinite repetition of the map.
+  void EnableTriangleSymmetricYZ(const bool on = true, const int oct = 2,
+                                 const int N = -1);
 
   /// Switch on debugging messages.
   void EnableDebugging(const bool on = true) { m_debug = on; }

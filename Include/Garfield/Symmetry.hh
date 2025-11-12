@@ -17,33 +17,40 @@ class Symmetry {
  public:
   Symmetry() noexcept = default;
   ~Symmetry() noexcept = default;
-  enum class Type : std::uint16_t {
+  enum class Type : std::uint32_t {
     None = 0,
     /// Simple periodicity in x, y, z.
     PeriodicX = 1 << 0,
     PeriodicY = 1 << 1,
     PeriodicZ = 1 << 2,
-    Periodic = (1 << 0) + (1 << 1) + (1 << 2),
+    Periodic = (1 << 0) | (1 << 1) | (1 << 2),
     /// Mirror periodicity in x, y, z.
     MirrorX = 1 << 3,
     MirrorY = 1 << 4,
     MirrorZ = 1 << 5,
-    Mirror = (1 << 3) + (1 << 4) + (1 << 5),
+    Mirror = (1 << 3) | (1 << 4) | (1 << 5),
     /// Axial periodicity in x, y, z.
     AxialX = 1 << 6,
     AxialY = 1 << 7,
     AxialZ = 1 << 8,
-    Axial = (1 << 6) + (1 << 7) + (1 << 8),
+    Axial = (1 << 6) | (1 << 7) | (1 << 8),
     /// Rotation symmetry around x-axis, y-axis, z-axis.
     RotationX = 1 << 9,
     RotationY = 1 << 10,
     RotationZ = 1 << 11,
-    Rotation = (1 << 9) + (1 << 10) + (1 << 11),
+    Rotation = (1 << 9) | (1 << 10) | (1 << 11),
     /// Triangle symmetric in the xy, xz, and yz plane.
     TriangleXY = 1 << 12,
     TriangleXZ = 1 << 13,
     TriangleYZ = 1 << 14,
-    Triangle = (1 << 12) + (1 << 13) + (1 << 14),
+    Triangle = (1 << 12) | (1 << 13) | (1 << 14),
+    
+    //Mirror finite (N reflections)
+    MirrorFiniteX = 1u << 16,
+    MirrorFiniteY = 1u << 17,
+    MirrorFiniteZ = 1u << 18,
+    MirrorFinite  = (1u << 16) | (1u << 17) | (1u << 18),
+    
     Error = 1 << 15  // FOR CUDA
   };
   __device__ __host__ void Activate(Type sym) {
@@ -62,12 +69,12 @@ class Symmetry {
   }
   __device__ __host__ void Reset() { m_symmetries = Type::None; }
   __device__ __host__ bool Has(Type sym) const {
-    return static_cast<bool>(static_cast<std::uint16_t>(m_symmetries) &
-                             static_cast<std::uint16_t>(sym));
+    return static_cast<bool>(static_cast<std::uint32_t>(m_symmetries) &
+                             static_cast<std::uint32_t>(sym));
   }
   __device__ __host__ std::size_t NumberOf(Type sym) const {
-    std::uint16_t result = static_cast<std::uint16_t>(m_symmetries) &
-                           static_cast<std::uint16_t>(sym);
+    std::uint32_t result = static_cast<std::uint32_t>(m_symmetries) &
+                           static_cast<std::uint32_t>(sym);
     // Count the number of 1's in the result
     std::size_t count = 0;
     while (result) {
@@ -84,18 +91,18 @@ class Symmetry {
    */
   __device__ __host__ Symmetry GetSymmetriesX() const noexcept {
     return Symmetry(
-        static_cast<Type>(static_cast<std::uint16_t>(getXs) &
-                          static_cast<std::uint16_t>(m_symmetries)));
+        static_cast<Type>(static_cast<std::uint32_t>(getXs) &
+                          static_cast<std::uint32_t>(m_symmetries)));
   }
   __device__ __host__ Symmetry GetSymmetriesY() const noexcept {
     return Symmetry(
-        static_cast<Type>(static_cast<std::uint16_t>(getYs) &
-                          static_cast<std::uint16_t>(m_symmetries)));
+        static_cast<Type>(static_cast<std::uint32_t>(getYs) &
+                          static_cast<std::uint32_t>(m_symmetries)));
   }
   __device__ __host__ Symmetry GetSymmetriesZ() const noexcept {
     return Symmetry(
-        static_cast<Type>(static_cast<std::uint16_t>(getZs) &
-                          static_cast<std::uint16_t>(m_symmetries)));
+        static_cast<Type>(static_cast<std::uint32_t>(getZs) &
+                          static_cast<std::uint32_t>(m_symmetries)));
   }
   /**
    * @brief Get the Symmetries object
@@ -115,39 +122,50 @@ class Symmetry {
                 // trickery
       {
 #if !defined(__NVCC__)
-        throw Exception("i should be 0 (X),1 (Y) or 2 (z)");
+        throw Exception("i should be 0 (X), 1 (Y) or 2 (z)");
 #else
         return Symmetry(Type::Error);
 #endif
       }
     }
   }
+  
+  __device__ __host__ void SetNOps(std::size_t i, int n) {
+      if (i < 3) m_nOps[i] = n;
+    }
+  __device__ __host__ int GetNOps(std::size_t i) const {
+      return (i < 3) ? m_nOps[i] : 0;
+    }
 
  private:
   __device__ __host__ explicit Symmetry(const Type syms) noexcept
       : m_symmetries(syms){};
   static constexpr const Type getXs{
-      static_cast<std::uint16_t>(Type::PeriodicX) +
-      static_cast<std::uint16_t>(Type::MirrorX) +
-      static_cast<std::uint16_t>(Type::AxialX) +
-      static_cast<std::uint16_t>(Type::RotationX) +
-      static_cast<std::uint16_t>(Type::TriangleXY) +
-      static_cast<std::uint16_t>(Type::TriangleXZ)};
+      static_cast<std::uint32_t>(Type::PeriodicX) |
+      static_cast<std::uint32_t>(Type::MirrorX) |
+      static_cast<std::uint32_t>(Type::MirrorFiniteX) |
+      static_cast<std::uint32_t>(Type::AxialX) |
+      static_cast<std::uint32_t>(Type::RotationX) |
+      static_cast<std::uint32_t>(Type::TriangleXY) |
+      static_cast<std::uint32_t>(Type::TriangleXZ)};
   static constexpr const Type getYs{
-      static_cast<std::uint16_t>(Type::PeriodicY) +
-      static_cast<std::uint16_t>(Type::MirrorY) +
-      static_cast<std::uint16_t>(Type::AxialY) +
-      static_cast<std::uint16_t>(Type::RotationY) +
-      static_cast<std::uint16_t>(Type::TriangleXY) +
-      static_cast<std::uint16_t>(Type::TriangleYZ)};
+      static_cast<std::uint32_t>(Type::PeriodicY) |
+      static_cast<std::uint32_t>(Type::MirrorY) |
+      static_cast<std::uint32_t>(Type::MirrorFiniteY) |
+      static_cast<std::uint32_t>(Type::AxialY) |
+      static_cast<std::uint32_t>(Type::RotationY) |
+      static_cast<std::uint32_t>(Type::TriangleXY) |
+      static_cast<std::uint32_t>(Type::TriangleYZ)};
   static constexpr const Type getZs{
-      static_cast<std::uint16_t>(Type::PeriodicZ) +
-      static_cast<std::uint16_t>(Type::MirrorZ) +
-      static_cast<std::uint16_t>(Type::AxialZ) +
-      static_cast<std::uint16_t>(Type::RotationZ) +
-      static_cast<std::uint16_t>(Type::TriangleXZ) +
-      static_cast<std::uint16_t>(Type::TriangleYZ)};
+      static_cast<std::uint32_t>(Type::PeriodicZ) |
+      static_cast<std::uint32_t>(Type::MirrorZ) |
+      static_cast<std::uint32_t>(Type::MirrorFiniteZ) |
+      static_cast<std::uint32_t>(Type::AxialZ) |
+      static_cast<std::uint32_t>(Type::RotationZ) |
+      static_cast<std::uint32_t>(Type::TriangleXZ) |
+      static_cast<std::uint32_t>(Type::TriangleYZ)};
   Type m_symmetries{Type::None};
+  int  m_nOps[3]{0, 0, 0};
 };
 
 }  // namespace Garfield

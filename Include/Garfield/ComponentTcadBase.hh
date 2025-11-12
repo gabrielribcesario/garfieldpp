@@ -6,6 +6,7 @@
 #include <map>
 #include <string>
 #include <vector>
+#include <unordered_map>
 
 #include "Garfield/Component.hh"
 
@@ -178,6 +179,19 @@ class ComponentTcadBase : public Component {
   bool HoleTownsend(const double x, const double y, const double z,
                     double& alpha) override;
 
+  /** Makes a weighting potential copy of a imported map which can be translated
+   * and rotated. \param label name of new electrode \param labelSource name of
+   * the source electrode that will be copied \param x translation in the
+   * x-direction. \param y translation in the y-direction. \param z translation
+   * in the z-direction. \param alpha rotation around the x-axis. \param beta
+   * rotation around the y-axis. \param gamma rotation around the z-axis.
+   */
+  void CopyWeightingPotential(const std::string& label,
+                              const std::string& labelSource, const double x,
+                              const double y, const double z,
+                              const double alpha, const double beta,
+                              const double gamma);
+
  protected:
   // Max. number of vertices per element
   static constexpr std::size_t nMaxVertices{4};
@@ -242,6 +256,13 @@ class ComponentTcadBase : public Component {
   // Times corresponding to the delayed weighting fields/potentials.
   std::map<std::string, std::vector<double>> m_dwtf;
   std::map<std::string, std::vector<double>> m_dwtp;
+
+  struct WeightingFieldCopy {
+    std::string source;  // label of the source electrode
+    double rot[3][3];    // 3x3 rotation
+    double trans[3];     // translation vector
+  };
+  std::unordered_map<std::string, WeightingFieldCopy> m_wfieldCopies;
 
   // Velocities [cm / ns]
   std::vector<std::array<double, N>> m_eVelocity;

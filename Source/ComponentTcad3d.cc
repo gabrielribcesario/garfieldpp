@@ -239,27 +239,47 @@ void ComponentTcad3d::FillTree() {
 bool ComponentTcad3d::GetBoundingBox(double& xmin, double& ymin, double& zmin,
                                      double& xmax, double& ymax, double& zmax) {
   if (!m_ready) return false;
+
   xmin = m_bbMin[0];
   ymin = m_bbMin[1];
   zmin = m_bbMin[2];
   xmax = m_bbMax[0];
   ymax = m_bbMax[1];
   zmax = m_bbMax[2];
+
   if (m_symmetries.Has(Symmetry::Type::PeriodicX) ||
       m_symmetries.Has(Symmetry::Type::MirrorX)) {
     xmin = -std::numeric_limits<double>::infinity();
     xmax = +std::numeric_limits<double>::infinity();
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorFiniteX)) {
+    const int nOps = std::max(0, m_symmetries.GetNOps(0));
+    const double L = m_bbMax[0] - m_bbMin[0];
+    xmin = m_bbMin[0] - nOps * L;
+    xmax = m_bbMax[0] + nOps * L;
   }
+
   if (m_symmetries.Has(Symmetry::Type::PeriodicY) ||
       m_symmetries.Has(Symmetry::Type::MirrorY)) {
     ymin = -std::numeric_limits<double>::infinity();
     ymax = +std::numeric_limits<double>::infinity();
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorFiniteY)) {
+    const int nOps = std::max(0, m_symmetries.GetNOps(1));
+    const double L = m_bbMax[1] - m_bbMin[1];
+    ymin = m_bbMin[1] - nOps * L;
+    ymax = m_bbMax[1] + nOps * L;
   }
+
   if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
       m_symmetries.Has(Symmetry::Type::MirrorZ)) {
     zmin = -std::numeric_limits<double>::infinity();
     zmax = +std::numeric_limits<double>::infinity();
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorFiniteZ)) {
+    const int nOps = std::max(0, m_symmetries.GetNOps(2));
+    const double L = m_bbMax[2] - m_bbMin[2];
+    zmin = m_bbMin[2] - nOps * L;
+    zmax = m_bbMax[2] + nOps * L;
   }
+
   return true;
 }
 

@@ -2243,6 +2243,31 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
           static_cast<std::size_t>(Symmetry::Type::MirrorX) << i));
       m_warning = true;
     }
+
+    if (sym.Has(Symmetry::Type::Periodic) &&
+        sym.Has(Symmetry::Type::MirrorFinite)) {
+      std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
+                << "    Simple periodicity and finite mirror requested "
+                   "together. Reset.\n";
+      m_symmetries.Deactivate(static_cast<Symmetry::Type>(
+          static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i));
+      m_symmetries.Deactivate(static_cast<Symmetry::Type>(
+          static_cast<std::size_t>(Symmetry::Type::MirrorFiniteX) << i));
+      m_warning = true;
+    }
+
+    if (sym.Has(Symmetry::Type::Mirror) &&
+        sym.Has(Symmetry::Type::MirrorFinite)) {
+      std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
+                << "    Infinite mirror and finite mirror requested together. "
+                   "Reset.\n";
+      m_symmetries.Deactivate(static_cast<Symmetry::Type>(
+          static_cast<std::size_t>(Symmetry::Type::MirrorX) << i));
+      m_symmetries.Deactivate(static_cast<Symmetry::Type>(
+          static_cast<std::size_t>(Symmetry::Type::MirrorFiniteX) << i));
+      m_warning = true;
+    }
+
     // In case of axial periodicity,
     // the range must be an integral part of two pi.
     if (m_symmetries.Has(Symmetry::Type::Axial)) {
@@ -2317,7 +2342,8 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
   if (triSymmN > 1) {
     std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
               << "    Only one triangle symmetry allowed; reset.\n";
-    m_symmetries.Deactivate(Symmetry::Type::Periodic);
+    m_symmetries.Deactivate(Symmetry::Type::Mirror);
+    m_symmetries.Deactivate(Symmetry::Type::MirrorFinite);
     m_symmetries.Deactivate(Symmetry::Type::Triangle);
     m_triangleSymmetricOct = 0;
     m_warning = true;
@@ -2325,6 +2351,15 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
 
   // Recompute the cell ranges.
   for (size_t i = 0; i < 3; ++i) {
+    const Symmetry sym = m_symmetries.GetSymmetries(i);
+    if (sym.Has(Symmetry::Type::Triangle)) {
+      if (m_triangleSymmetricOct == 1 || m_triangleSymmetricOct == 2 ||
+          m_triangleSymmetricOct == 7 || m_triangleSymmetricOct == 8) {
+        m_mapmin[i] = -m_mapmax[i];
+      } else {
+        m_mapmax[i] = -m_mapmin[i];
+      }
+    }
     m_minBoundingBox[i] = m_mapmin[i];
     m_maxBoundingBox[i] = m_mapmax[i];
     m_cells[i] = fabs(m_mapmax[i] - m_mapmin[i]);
@@ -2368,6 +2403,10 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
     if (sym.Has(Symmetry::Type::Periodic) || sym.Has(Symmetry::Type::Mirror)) {
       m_minBoundingBox[i] = -INFINITY;
       m_maxBoundingBox[i] = +INFINITY;
+    } else if (sym.Has(Symmetry::Type::MirrorFinite)) {
+      const int nOps = std::max(0, m_symmetries.GetNOps(i));
+      m_minBoundingBox[i] = m_mapmin[i] - nOps * m_cells[i];
+      m_maxBoundingBox[i] = m_mapmax[i] + nOps * m_cells[i];
     }
   }
 
@@ -2384,12 +2423,14 @@ void ComponentFieldMap::UpdatePeriodicity2d() {
 
   // No z-periodicity in 2d
   if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
-      m_symmetries.Has(Symmetry::Type::MirrorZ)) {
+      m_symmetries.Has(Symmetry::Type::MirrorZ) ||
+      m_symmetries.Has(Symmetry::Type::MirrorFiniteZ)) {
     std::cerr << m_className << "::UpdatePeriodicity2d:\n"
               << "    Simple or mirror periodicity along z\n"
               << "    requested for a 2d map; reset.\n";
     m_symmetries.Deactivate(Symmetry::Type::PeriodicZ);
     m_symmetries.Deactivate(Symmetry::Type::MirrorZ);
+    m_symmetries.Deactivate(Symmetry::Type::MirrorFiniteZ);
     m_warning = true;
   }
 
@@ -2529,6 +2570,11 @@ void ComponentFieldMap::PrintRange() {
       std::cout << " mirror with length " << m_cells[i] << " cm";
     }
     if (m_symmetries.Has(static_cast<Symmetry::Type>(
+            static_cast<std::size_t>(Symmetry::Type::MirrorFiniteX) << i))) {
+      std::cout << " mirror with length " << m_cells[i] << " cm";
+      std::cout << " with number of repetitions " << m_symmetries.GetNOps(i);
+    }
+    if (m_symmetries.Has(static_cast<Symmetry::Type>(
             static_cast<std::size_t>(Symmetry::Type::AxialX) << i))) {
       std::cout << " axial " << int(0.5 + m_mapna[i]) << "-fold repetition";
     }
@@ -2539,6 +2585,8 @@ void ComponentFieldMap::PrintRange() {
               static_cast<std::size_t>(Symmetry::Type::PeriodicX) << i)) ||
           m_symmetries.Has(static_cast<Symmetry::Type>(
               static_cast<std::size_t>(Symmetry::Type::MirrorX) << i)) ||
+          m_symmetries.Has(static_cast<Symmetry::Type>(
+              static_cast<std::size_t>(Symmetry::Type::MirrorFiniteX) << i)) ||
           m_symmetries.Has(static_cast<Symmetry::Type>(
               static_cast<std::size_t>(Symmetry::Type::AxialX) << i)) ||
           m_symmetries.Has(static_cast<Symmetry::Type>(
@@ -2611,7 +2659,19 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
       xmirrored = true;
     }
     xpos = xnew;
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorFiniteX)) {
+    int nOps = m_symmetries.GetNOps(0);
+    while (nOps-- > 0 && (xpos < m_mapmin[0] || xpos > m_mapmax[0])) {
+      if (xpos < m_mapmin[0]) {
+        xpos = 2. * m_mapmin[0] - xpos;
+        xmirrored = !xmirrored;
+      } else if (xpos > m_mapmax[0]) {
+        xpos = 2. * m_mapmax[0] - xpos;
+        xmirrored = !xmirrored;
+      }
+    }
   }
+
   if (m_symmetries.Has(Symmetry::Type::AxialX) && (zpos != 0 || ypos != 0)) {
     const double auxr = sqrt(zpos * zpos + ypos * ypos);
     double auxphi = atan2(zpos, ypos);
@@ -2640,7 +2700,19 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
       ymirrored = true;
     }
     ypos = ynew;
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorFiniteY)) {
+    int nOps = m_symmetries.GetNOps(1);
+    while (nOps-- > 0 && (ypos < m_mapmin[1] || ypos > m_mapmax[1])) {
+      if (ypos < m_mapmin[1]) {
+        ypos = 2. * m_mapmin[1] - ypos;
+        ymirrored = !ymirrored;
+      } else if (ypos > m_mapmax[1]) {
+        ypos = 2. * m_mapmax[1] - ypos;
+        ymirrored = !ymirrored;
+      }
+    }
   }
+
   if (m_symmetries.Has(Symmetry::Type::AxialY) && (xpos != 0 || zpos != 0)) {
     const double auxr = sqrt(xpos * xpos + zpos * zpos);
     double auxphi = atan2(xpos, zpos);
@@ -2669,7 +2741,19 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
       zmirrored = true;
     }
     zpos = znew;
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorFiniteZ)) {
+    int nOps = m_symmetries.GetNOps(2);
+    while (nOps-- > 0 && (zpos < m_mapmin[2] || zpos > m_mapmax[2])) {
+      if (zpos < m_mapmin[2]) {
+        zpos = 2. * m_mapmin[2] - zpos;
+        zmirrored = !zmirrored;
+      } else if (zpos > m_mapmax[2]) {
+        zpos = 2. * m_mapmax[2] - zpos;
+        zmirrored = !zmirrored;
+      }
+    }
   }
+
   if (m_symmetries.Has(Symmetry::Type::AxialZ) && (ypos != 0 || xpos != 0)) {
     const double auxr = sqrt(ypos * ypos + xpos * xpos);
     double auxphi = atan2(ypos, xpos);
@@ -2704,28 +2788,50 @@ void ComponentFieldMap::MapCoordinates(double& xpos, double& ypos, double& zpos,
   }
 
   if (m_symmetries.Has(Symmetry::Type::Triangle)) {
-    const double pH[2] = {xpos, ypos};
+    const int oct = m_triangleSymmetricOct;
+
+    const double px = (oct >= 3 && oct <= 5) ? -1. : +1.;
+    const double py = (oct >= 4 && oct <= 7) ? -1. : +1.;
+
+    double ax = std::abs(xpos);
+    const double ay = std::abs(ypos);
+    const double az = std::abs(zpos);
+
     bool triSwap = false;
-    double prefixH = 1.;
 
     if (m_outsideCone) {
-      prefixH = (m_triangleSymmetricOct % 2 == 0) ? -1 : 1;
-      if (std::abs(xpos) < std::abs(ypos)) triSwap = true;
+      if (ax < ay) triSwap = true;
     } else {
-      prefixH = (m_triangleSymmetricOct % 2 == 0) ? 1 : -1;
-      if (std::abs(xpos) > std::abs(ypos)) triSwap = true;
+      if (ax > ay) triSwap = true;
     }
 
-    if (triSwap) {
-      if (m_symmetries.Has(Symmetry::Type::TriangleXY)) {
-        xpos = prefixH * ypos;
-        ypos = prefixH * pH[0];
-      } else if (m_symmetries.Has(Symmetry::Type::TriangleXZ)) {
-        xpos = prefixH * zpos;
-        zpos = prefixH * pH[0];
+    if (m_symmetries.Has(Symmetry::Type::TriangleXY)) {
+      if (triSwap) {
+        xpos = px * ay;
+        ypos = py * ax;
       } else {
-        ypos = prefixH * zpos;
-        zpos = prefixH * pH[1];
+        xpos = px * ax;
+        ypos = py * ay;
+      }
+
+    } else if (m_symmetries.Has(Symmetry::Type::TriangleXZ)) {
+      const double pz = (oct >= 4 && oct <= 7) ? -1. : +1.;
+      if (triSwap) {
+        xpos = px * az;
+        zpos = pz * ax;
+      } else {
+        xpos = px * ax;
+        zpos = pz * az;
+      }
+
+    } else {
+      const double pz = (oct >= 3 && oct <= 5) ? -1. : 1.;
+      if (triSwap) {
+        ypos = py * az;
+        zpos = pz * ay;
+      } else {
+        ypos = py * ay;
+        zpos = pz * az;
       }
     }
   }
