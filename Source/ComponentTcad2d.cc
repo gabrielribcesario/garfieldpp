@@ -212,10 +212,16 @@ void ComponentTcad2d::FillTree() {
 bool ComponentTcad2d::GetBoundingBox(double& xmin, double& ymin, double& zmin,
                                      double& xmax, double& ymax, double& zmax) {
   if (!m_ready) return false;
+
   if (m_symmetries.Has(Symmetry::Type::PeriodicX) ||
       m_symmetries.Has(Symmetry::Type::MirrorX)) {
     xmin = -std::numeric_limits<double>::infinity();
     xmax = +std::numeric_limits<double>::infinity();
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorFiniteX)) {
+    const int nOps = std::max(0, m_symmetries.GetNOps(0));
+    const double L = m_bbMax[0] - m_bbMin[0];
+    xmin = m_bbMin[0] - nOps * L;
+    xmax = m_bbMax[0] + nOps * L;
   } else {
     xmin = m_bbMin[0];
     xmax = m_bbMax[0];
@@ -225,6 +231,11 @@ bool ComponentTcad2d::GetBoundingBox(double& xmin, double& ymin, double& zmin,
       m_symmetries.Has(Symmetry::Type::MirrorY)) {
     ymin = -std::numeric_limits<double>::infinity();
     ymax = +std::numeric_limits<double>::infinity();
+  } else if (m_symmetries.Has(Symmetry::Type::MirrorFiniteY)) {
+    const int nOps = std::max(0, m_symmetries.GetNOps(1));
+    const double L = m_bbMax[1] - m_bbMin[1];
+    ymin = m_bbMin[1] - nOps * L;
+    ymax = m_bbMax[1] + nOps * L;
   } else {
     ymin = m_bbMin[1];
     ymax = m_bbMax[1];

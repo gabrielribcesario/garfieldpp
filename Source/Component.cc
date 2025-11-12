@@ -434,6 +434,54 @@ double Component::IntegrateFluxLine(const double x0, const double y0,
   return s * vmag;
 }
 
+void Component::EnableTriangleSymmetricXY(const bool on, const int oct,
+                                          const int N) {
+  m_symmetries.Set(Symmetry::Type::TriangleXY, on);
+  if (N == -1) {
+    m_symmetries.Set(Symmetry::Type::MirrorX, on);
+    m_symmetries.Set(Symmetry::Type::MirrorY, on);
+  } else if (N > 0) {
+    m_symmetries.Set(Symmetry::Type::MirrorFiniteX, on);
+    m_symmetries.SetNOps(0, N);
+    m_symmetries.Set(Symmetry::Type::MirrorFiniteY, on);
+    m_symmetries.SetNOps(1, N);
+  }
+  m_triangleSymmetricOct = oct;
+  UpdatePeriodicity();
+}
+
+void Component::EnableTriangleSymmetricXZ(const bool on, const int oct,
+                                          const int N) {
+  m_symmetries.Set(Symmetry::Type::TriangleXZ, on);
+  if (N == -1) {
+    m_symmetries.Set(Symmetry::Type::MirrorX, on);
+    m_symmetries.Set(Symmetry::Type::MirrorZ, on);
+  } else if (N > 0) {
+    m_symmetries.Set(Symmetry::Type::MirrorFiniteX, on);
+    m_symmetries.SetNOps(0, N);
+    m_symmetries.Set(Symmetry::Type::MirrorFiniteZ, on);
+    m_symmetries.SetNOps(2, N);
+  }
+  m_triangleSymmetricOct = oct;
+  UpdatePeriodicity();
+}
+
+void Component::EnableTriangleSymmetricYZ(const bool on, const int oct,
+                                          const int N) {
+  m_symmetries.Set(Symmetry::Type::TriangleYZ, on);
+  if (N == -1) {
+    m_symmetries.Set(Symmetry::Type::MirrorY, on);
+    m_symmetries.Set(Symmetry::Type::MirrorZ, on);
+  } else if (N > 0) {
+    m_symmetries.Set(Symmetry::Type::MirrorFiniteY, on);
+    m_symmetries.SetNOps(1, N);
+    m_symmetries.Set(Symmetry::Type::MirrorFiniteZ, on);
+    m_symmetries.SetNOps(2, N);
+  }
+  m_triangleSymmetricOct = oct;
+  UpdatePeriodicity();
+}
+
 #ifndef USEGPU
 double Component::CreateGPUTransferObject(ComponentGPU*& /*comp_gpu*/) {
   return 0;
