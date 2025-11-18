@@ -96,22 +96,19 @@ class ComponentTcadBase : public Component {
   /// Switch use of the imported velocity map on/off.
   void EnableVelocityMap(const bool on);
 
-  /// Get the number of donor states found in the map.
-  std::size_t GetNumberOfDonors() { return m_donors.size(); }
-  /// Get the number of acceptor states found in the map.
-  std::size_t GetNumberOfAcceptors() { return m_acceptors.size(); }
+  /// Get the number of defect states found in the map.
+  std::size_t GetNumberOfDefects() { return m_defects.size(); }
 
-  /** Set the properties of a donor-type defect state.
-   * \param donorNumber index of the donor
+  /** Set the properties of a defect state.
+   * \param i index of the defect
    * \param exsec cross-section [cm2] for electrons
    * \param hxsec cross-section [cm2] for holes
    * \param concentration defect density [cm-3]
    */
-  bool SetDonor(const std::size_t donorNumber, const double exsec,
-                const double hxsec, const double concentration);
-  /// Set the properties of an acceptor-type defect state.
-  bool SetAcceptor(const std::size_t acceptorNumber, const double exsec,
-                   const double hxsec, const double concentration);
+  bool SetDefect(const std::size_t i, const double exsec,
+                 const double hxsec, const double concentration);
+  /// List the properties of all traps in the map.
+  void PrintDefects() const;
 
   /// Use the imported impact ionisation map or not.
   void EnableAlphaMap(const bool on = true) { m_useAlphaMap = on; }
@@ -277,22 +274,23 @@ class ComponentTcadBase : public Component {
   std::vector<double> m_eLifetime;
   std::vector<double> m_hLifetime;
   // Trap occupations [dimensionless]
-  std::vector<std::vector<float>> m_donorOcc;
-  std::vector<std::vector<float>> m_acceptorOcc;
+  std::vector<std::vector<float>> m_defectOcc;
   // Attachment coefficients [1 / cm]
   std::vector<double> m_eEta;
   std::vector<double> m_hEta;
 
+  enum class DefectType { Donor = 0, Acceptor };
   struct Defect {
-    // Electron cross-section
+    /// Defect type
+    DefectType type;
+    /// Electron cross-section
     double xsece{0.};
-    // Hole cross-section
+    /// Hole cross-section
     double xsech{0.};
-    // Concentration
+    /// Concentration
     double conc{0.};
   };
-  std::vector<Defect> m_donors;
-  std::vector<Defect> m_acceptors;
+  std::vector<Defect> m_defects;
 
   // Use velocity map or not.
   bool m_useVelocityMap{false};
@@ -343,6 +341,7 @@ class ComponentTcadBase : public Component {
   bool LoadGrid(const std::string& gridfilename);
   bool LoadData(const std::string& datafilename);
   bool ReadDataset(std::ifstream& datafile, const std::string& dataset);
+  bool SetupDefects(const std::string& line);
   bool LoadWeightingField(const std::string& datafilename,
                           std::vector<std::array<double, N>>& wf,
                           std::vector<double>& wp);

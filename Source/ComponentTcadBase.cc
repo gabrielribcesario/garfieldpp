@@ -36,6 +36,15 @@ bool ExtractFromBrackets(std::string& line) {
   return true;
 }
 
+int GetTrapIndex(const std::string& f) {
+  const std::string s = "TrapOccupation_";
+  if (!Garfield::startsWith(f, s)) return -1;
+  const auto n0 = s.size();
+  const auto n1 = f.find('(');
+  if (n1 < n0 || n1 == std::string::npos) return -1;
+  return std::stoi(f.substr(n0, n1 - n0));
+}
+
 void PrintError(const std::string& fcn, const std::string& filename,
                 const std::size_t line) {
   std::cerr << fcn << ":\n"
@@ -257,11 +266,8 @@ bool ComponentTcadBase<N>::Initialise(const std::string& gridfilename,
   if (!m_hAlpha.empty()) std::cout << "      Hole impact ionisation\n";
   if (!m_eLifetime.empty()) std::cout << "      Electron lifetime\n";
   if (!m_hLifetime.empty()) std::cout << "      Hole lifetime\n";
-  if (!m_donors.empty()) {
-    std::cout << "      " << m_donors.size() << " donor-type traps\n";
-  }
-  if (!m_acceptors.empty()) {
-    std::cout << "      " << m_acceptors.size() << " acceptor-type traps\n";
+  if (!m_defects.empty()) {
+    std::cout << "      Occupancies for " << m_defects.size() << " traps\n";
   }
   const std::array<std::string, 3> axes = {"x", "y", "z"};
   std::cout << "    Bounding box:\n";
@@ -660,7 +666,7 @@ void ComponentTcadBase<N>::EnableVelocityMap(const bool on) {
 template <size_t N>
 void ComponentTcadBase<N>::EnableTrapOccupationMap(const bool on) {
   m_useTrapOccMap = on;
-  if (on && m_ready && (m_acceptorOcc.empty() && m_donorOcc.empty())) {
+  if (on && m_ready && m_defectOcc.empty()) {
     std::cout << m_className << "::EnableTrapOccupationMap:\n"
               << "    Warning: current map does not have "
               << " trap occupation probability data.\n";
@@ -1300,6 +1306,7 @@ bool ComponentTcadBase<N>::LoadData(const std::string& filename) {
   const size_t nVertices = m_vertices.size();
   std::vector<std::size_t> fillCount(nVertices, 0);
 
+  m_defects.clear();
   std::array<double, N> zeros;
   zeros.fill(0.);
   // Read the file line by line.
@@ -1309,6 +1316,7 @@ bool ComponentTcadBase<N>::LoadData(const std::string& filename) {
     ltrim(line);
     // Skip empty lines.
     if (line.empty()) continue;
+    if (startsWith(line, "functions")) SetupDefects(line);
     // Find data section.
     if (line.substr(0, 9) != "function ") continue;
     // Read type of data set.
@@ -1409,24 +1417,20 @@ bool ComponentTcadBase<N>::LoadData(const std::string& filename) {
         m_hLifetime.clear();
         return false;
       }
-    } else if (dataset.substr(0, 14) == "TrapOccupation" &&
-               dataset.substr(17, 2) == "Do") {
-      if (m_donorOcc.empty()) m_donorOcc.assign(nVertices, {});
-      if (!ReadDataset(datafile, dataset)) return false;
-      Defect donor;
-      donor.xsece = -1.;
-      donor.xsech = -1.;
-      donor.conc = -1.;
-      m_donors.push_back(donor);
-    } else if (dataset.substr(0, 14) == "TrapOccupation" &&
-               dataset.substr(17, 2) == "Ac") {
-      if (m_acceptorOcc.empty()) m_acceptorOcc.assign(nVertices, {});
-      if (!ReadDataset(datafile, dataset)) return false;
-      Defect acceptor;
-      acceptor.xsece = -1.;
-      acceptor.xsech = -1.;
-      acceptor.conc = -1.;
-      m_acceptors.push_back(acceptor);
+    } else if (dataset.substr(0, 14) == "TrapOccupation") {
+      if (m_defects.empty()) {
+        std::cerr << m_className << "::LoadData:\n"
+                  << "    Unexpected data set: " << dataset << ".\n";
+      } else {
+        if (m_defectOcc.empty()) {
+          std::vector<float> zerosOcc(m_defects.size(), 0.);
+          m_defectOcc.assign(nVertices, zerosOcc);
+        }
+        if (!ReadDataset(datafile, dataset)) {
+          m_defectOcc.clear();
+          return false;
+        }
+      }
     }
   }
   if (datafile.fail() && !datafile.eof()) {
@@ -1435,6 +1439,49 @@ bool ComponentTcadBase<N>::LoadData(const std::string& filename) {
     return false;
   }
   if (m_useTrapOccMap || m_useLifetimeMap) UpdateAttachment();
+  return true;
+}
+
+template <size_t N>
+bool ComponentTcadBase<N>::SetupDefects(const std::string& line) {
+
+  std::string functions = line;
+  if (!ExtractFromSquareBrackets(functions)) {
+    return false;
+  }
+  for (auto& token : tokenize(functions)) {
+    if (!startsWith(token, "TrapOccupation")) continue;
+    // Get the index.
+    const int nDefects = m_defects.size();
+    const int index = GetTrapIndex(token);
+    if (index < 0) { 
+      std::cerr << m_className << "::SetupDefects:\n"
+                << "    Cannot extract index from " << token << ".\n";
+      return false;
+    } else if (index < nDefects) {
+      // Defect already created.
+      continue;
+    } else if (index != nDefects) {
+      std::cerr << m_className << "::SetupDefects:\n"
+                << "    Unexpected index (" << index << ").\n";
+    }
+    Defect defect;
+    defect.xsece = -1.;
+    defect.xsech = -1.;
+    defect.conc = -1.;
+    // Determine the defect type (donor or acceptor).
+    ExtractFromBrackets(token);
+    if (startsWith(token, "Do")) {
+      defect.type = DefectType::Donor;
+    } else if (startsWith(token, "Ac")) {
+      defect.type = DefectType::Acceptor;
+    } else {
+      std::cerr << m_className << "::SetupDefects:\n"
+                << "    Unexpected defect type (" << token << ").\n";
+      continue;
+    }
+    m_defects.push_back(std::move(defect));
+  }
   return true;
 }
 
@@ -1453,10 +1500,10 @@ bool ComponentTcadBase<N>::ReadDataset(std::ifstream& datafile,
     hAlpha,
     eLifetime,
     hLifetime,
-    DonorTrapOccupation,
-    AcceptorTrapOccupation,
+    TrapOccupation,
     Unknown
   };
+  int trapIndex = 0;
   DataSet ds = Unknown;
   if (dataset == "ElectrostaticPotential") {
     ds = ElectrostaticPotential;
@@ -1479,10 +1526,12 @@ bool ComponentTcadBase<N>::ReadDataset(std::ifstream& datafile,
   } else if (dataset == "hLifetime") {
     ds = hLifetime;
   } else if (dataset.substr(0, 14) == "TrapOccupation") {
-    if (dataset.substr(17, 2) == "Do") {
-      ds = DonorTrapOccupation;
-    } else if (dataset.substr(17, 2) == "Ac") {
-      ds = AcceptorTrapOccupation;
+    ds = TrapOccupation;
+    trapIndex = GetTrapIndex(dataset);
+    if (trapIndex < 0 || trapIndex >= (int)m_defects.size()) {
+      std::cerr << m_className << "::ReadDataset:\n"
+                << "    Unexpected trap index " << trapIndex << ".\n";
+      return false;
     }
   } else {
     std::cerr << m_className << "::ReadDataset:\n"
@@ -1617,11 +1666,8 @@ bool ComponentTcadBase<N>::ReadDataset(std::ifstream& datafile,
         // Convert from s to ns.
         m_hLifetime[ivertex] = val[0] * 1.e9;
         break;
-      case DonorTrapOccupation:
-        m_donorOcc[ivertex].push_back(val[0]);
-        break;
-      case AcceptorTrapOccupation:
-        m_acceptorOcc[ivertex].push_back(val[0]);
+      case TrapOccupation:
+        m_defectOcc[ivertex][trapIndex] = val[0];
         break;
       default:
         std::cerr << m_className << "::ReadDataset:\n"
@@ -1873,33 +1919,43 @@ void ComponentTcadBase<N>::SetMedium(const std::string& material,
 }
 
 template <size_t N>
-bool ComponentTcadBase<N>::SetDonor(const size_t i, const double eXsec,
-                                    const double hXsec, const double conc) {
-  if (i >= m_donors.size()) {
-    std::cerr << m_className << "::SetDonor: Index out of range.\n";
+bool ComponentTcadBase<N>::SetDefect(const size_t i, const double eXsec,
+                                     const double hXsec, const double conc) {
+  if (i >= m_defects.size()) {
+    std::cerr << m_className << "::SetDefect: Index out of range.\n";
     return false;
   }
-  m_donors[i].xsece = eXsec;
-  m_donors[i].xsech = hXsec;
-  m_donors[i].conc = conc;
+  m_defects[i].xsece = eXsec;
+  m_defects[i].xsech = hXsec;
+  m_defects[i].conc = conc;
 
   UpdateAttachment();
   return true;
 }
 
 template <size_t N>
-bool ComponentTcadBase<N>::SetAcceptor(const size_t i, const double eXsec,
-                                       const double hXsec, const double conc) {
-  if (i >= m_acceptors.size()) {
-    std::cerr << m_className << "::SetAcceptor: Index out of range.\n";
-    return false;
+void ComponentTcadBase<N>::PrintDefects() const {
+  if (m_defects.empty()) {
+    std::cerr << m_className << "::PrintDefects:\n"
+              << "    There are no trap states in the present map.\n";
+    return;
   }
-  m_acceptors[i].xsece = eXsec;
-  m_acceptors[i].xsech = hXsec;
-  m_acceptors[i].conc = conc;
-
-  UpdateAttachment();
-  return true;
+  std::cout << m_className << "::PrintDefects:\n";
+  std::cout << "   Index     Type         Cross-section [cm2]      Concentration [cm-3]\n";
+  std::cout << "                          Electrons       Holes\n";
+  for (size_t i = 0; i < m_defects.size(); ++i) {
+    std::string stype = "Acceptor";
+    if (m_defects[i].type == DefectType::Donor) stype = "Donor   ";
+    if (m_defects[i].xsece < 0. || m_defects[i].xsech < 0. || 
+        m_defects[i].conc < 0.) {
+      std::string sundef(15, '-'); 
+      std::printf("%5zu    %s  %s %s %s\n", i, stype.c_str(), 
+                  sundef.c_str(), sundef.c_str(), sundef.c_str());
+    } else {
+      std::printf("%5zu    %s  %15.5e %15.5e %15.5e\n", i, stype.c_str(), 
+                  m_defects[i].xsece, m_defects[i].xsech, m_defects[i].conc);
+    }
+  }
 }
 
 template <size_t N>
@@ -2130,10 +2186,7 @@ void ComponentTcadBase<N>::Cleanup() {
   m_hAlpha.clear();
   m_eLifetime.clear();
   m_hLifetime.clear();
-  m_donors.clear();
-  m_acceptors.clear();
-  m_donorOcc.clear();
-  m_acceptorOcc.clear();
+  m_defects.clear();
   m_eEta.clear();
   m_hEta.clear();
 }
@@ -2264,32 +2317,24 @@ void ComponentTcadBase<N>::ComputeEtaFromTraps() {
   if (m_vertices.empty()) return;
   const size_t nVertices = m_vertices.size();
 
-  const size_t nAcceptors = m_acceptors.size();
-  for (size_t i = 0; i < nAcceptors; ++i) {
-    const auto& defect = m_acceptors[i];
+  const size_t nDefects = m_defects.size();
+  for (size_t i = 0; i < nDefects; ++i) {
+    const auto& defect = m_defects[i];
     if (defect.conc < 0.) continue;
-    for (size_t j = 0; j < nVertices; ++j) {
-      // Get the occupation probability.
-      const double f = m_acceptorOcc[j][i];
-      if (defect.xsece > 0.) {
-        m_eEta[j] += defect.conc * defect.xsece * (1. - f);
+    const double re = defect.conc * defect.xsece;
+    const double rh = defect.conc * defect.xsech;
+    if (defect.type == DefectType::Donor) {
+      for (size_t j = 0; j < nVertices; ++j) {
+        // Get the occupation probability.
+        const double f = m_defectOcc[j][i];
+        if (re > 0.) m_eEta[j] += re * f;
+        if (rh > 0.) m_hEta[j] += rh * (1. - f);
       }
-      if (defect.xsech > 0.) {
-        m_hEta[j] += defect.conc * defect.xsech * f;
-      }
-    }
-  }
-  const size_t nDonors = m_donors.size();
-  for (size_t i = 0; i < nDonors; ++i) {
-    const auto& defect = m_donors[i];
-    if (defect.conc < 0.) continue;
-    for (size_t j = 0; j < nVertices; ++j) {
-      const double f = m_donorOcc[j][i];
-      if (defect.xsece > 0.) {
-        m_eEta[j] += defect.conc * defect.xsece * f;
-      }
-      if (defect.xsech > 0.) {
-        m_hEta[j] += defect.conc * defect.xsech * (1. - f);
+    } else if (defect.type == DefectType::Acceptor) {
+      for (size_t j = 0; j < nVertices; ++j) {
+        const double f = m_defectOcc[j][i];
+        if (re > 0.) m_eEta[j] += re * (1. - f);
+        if (rh > 0.) m_hEta[j] += rh * f;
       }
     }
   }
