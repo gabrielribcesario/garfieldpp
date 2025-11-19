@@ -280,10 +280,7 @@ void ComponentTcad2d::SetRangeZ(const double zmin, const double zmax) {
 
 bool ComponentTcad2d::GetElement(const size_t i, double& vol, double& dmin,
                                  double& dmax, int& type) const {
-  if (i >= m_elements.size()) {
-    std::cerr << m_className << "::GetElement: Index out of range.\n";
-    return false;
-  }
+  if (i >= m_elements.size()) throw Exception("Index out of range");
 
   const Element& element = m_elements[i];
   type = element.type;
@@ -324,11 +321,7 @@ bool ComponentTcad2d::GetElement(const size_t i, double& vol, double& dmin,
 
 bool ComponentTcad2d::GetNode(const size_t i, double& x, double& y,
                               double& z) const {
-  if (i >= m_vertices.size()) {
-    std::cerr << m_className << "::GetNode: Index out of range.\n";
-    return false;
-  }
-
+  if (i >= m_vertices.size()) throw Exception("Index out of range");
   x = m_vertices[i][0];
   y = m_vertices[i][1];
   z = 0.;
@@ -374,9 +367,7 @@ bool ComponentTcad2d::InElement(const double x, const double y,
     case 3:
       return InRectangle(x, y, element, w);
     default:
-      std::cerr << m_className << "::InElement:\n"
-                << "    Unknown element type. Program bug!\n";
-      break;
+      throw Exception("Unknown element type. Program bug");
   }
   return false;
 }

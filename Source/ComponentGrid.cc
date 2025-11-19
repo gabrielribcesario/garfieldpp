@@ -25,10 +25,6 @@ void PrintError(const std::string& fcn, const std::size_t line,
             << "    Could not read " << par << ".\n";
 }
 
-void PrintNotReady(const std::string& fcn) {
-  std::cerr << fcn << ": Map not available.\n";
-}
-
 void PrintProgress(const double f) {
   if (f < 0.) return;
   constexpr std::size_t width = 70;
@@ -71,11 +67,7 @@ void ComponentGrid::ElectricField(const double x, const double y,
   status = 0;
 
   // Make sure the field map has been loaded.
-  if (m_efields.empty()) {
-    PrintNotReady(m_className + "::ElectricField");
-    status = -10;
-    return;
-  }
+  if (m_efields.empty()) throw Exception("Map not available");
 
   status = 0;
   bool active = true;
@@ -100,10 +92,7 @@ void ComponentGrid::ElectricField(const double x, const double y,
 
 void ComponentGrid::SetUniformElectricField(const double ex, const double ey,
                                             const double ez) {
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::SetUniformElectricField: Mesh not set.\n";
-    return;
-  }
+  if (!m_hasMesh) throw Exception("Mesh not set");
 
   // Initialiser les champs
   Initialise(m_efields);
@@ -250,10 +239,7 @@ bool ComponentGrid::HasMagneticField() const {
 Medium* ComponentGrid::GetMedium(const double x, const double y,
                                  const double z) {
   // Make sure the field map has been loaded.
-  if (m_efields.empty()) {
-    PrintNotReady(m_className + "::GetMedium");
-    return nullptr;
-  }
+  if (m_efields.empty()) throw Exception("Map not available");
 
   std::array<double, 3> xx = {x, y, z};
   if (m_coordinates == Coordinates::Cylindrical) {
@@ -298,28 +284,13 @@ bool ComponentGrid::SetMesh(const std::size_t nx, const std::size_t ny,
                             const double ymax, const double zmin,
                             const double zmax) {
   Reset();
-  if (nx == 0 || ny == 0 || nz == 0) {
-    std::cerr << m_className << "::SetMesh:\n"
-              << "    Number of mesh elements must be positive.\n";
-    return false;
-  }
-  if (xmin >= xmax) {
-    std::cerr << m_className << "::SetMesh: Invalid x range.\n";
-    return false;
-  } else if (ymin >= ymax) {
-    std::cerr << m_className << "::SetMesh: Invalid y range.\n";
-    return false;
-  } else if (zmin >= zmax) {
-    std::cerr << m_className << "::SetMesh: Invalid z range.\n";
-    return false;
-  }
-  if (m_coordinates == Coordinates::Cylindrical) {
-    if (xmin < 0.) {
-      std::cerr << m_className << "::SetMesh: Invalid range.\n"
-                << "    Radial coordinates must be >= 0.\n";
-      return false;
-    }
-  }
+  if (nx == 0 || ny == 0 || nz == 0)
+    throw Exception("Number of mesh elements must be positive");
+  if (xmin >= xmax) throw Exception("Invalid x range");
+  if (ymin >= ymax) throw Exception("Invalid y range");
+  if (zmin >= zmax) throw Exception("Invalid z range");
+  if (m_coordinates == Coordinates::Cylindrical && xmin < 0.)
+    throw Exception("Radial coordinates must be >= 0");
   m_nX[0] = nx;
   m_nX[1] = ny;
   m_nX[2] = nz;
@@ -367,11 +338,8 @@ bool ComponentGrid::GetMesh(std::size_t& nx, std::size_t& ny, std::size_t& nz,
 }
 
 void ComponentGrid::SetCylindricalCoordinates() {
-  if (m_xMin[0] < 0. || m_xMax[0] < 0.) {
-    std::cerr << m_className << "::SetCylindricalCoordinates:\n"
-              << "    Invalid mesh limits. Radial coordinate must be >= 0.\n";
-    return;
-  }
+  if (m_xMin[0] < 0. || m_xMax[0] < 0.)
+    throw Exception("Invalid mesh limits. Radial coordinate must be >= 0");
   if (m_symmetries.Has(Symmetry::Type::PeriodicY) ||
       m_symmetries.Has(Symmetry::Type::MirrorY)) {
     const double s = m_xMax[1] - m_xMin[1];
@@ -456,27 +424,14 @@ bool ComponentGrid::LoadMagneticField(const std::string& fname,
 bool ComponentGrid::SaveElectricField(Component* cmp,
                                       const std::string& filename,
                                       const std::string& format) {
-  if (!cmp) {
-    std::cerr << m_className << "::SaveElectricField: Null pointer.\n";
-    return false;
-  }
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::SaveElectricField: Mesh not set.\n";
-    return false;
-  }
+  if (!cmp) throw Exception("cmp is nullptr");
+  if (!m_hasMesh) throw Exception("Mesh not set");
   const auto fmt = GetFormat(format);
-  if (fmt == Format::Unknown) {
-    std::cerr << m_className << "::SaveElectricField:\n"
-              << "    Unknown format (" << format << ").\n";
-    return false;
-  }
+  if (fmt == Format::Unknown)
+    throw Exception("Unknown format (" + format + ")");
   std::ofstream outfile;
   outfile.open(filename, std::ios::out);
-  if (!outfile) {
-    std::cerr << m_className << "::SaveElectricField:\n"
-              << "    Could not open file " << filename << ".\n";
-    return false;
-  }
+  if (!outfile) throw Exception("Could not open file " + filename);
   std::cout << m_className << "::SaveElectricField:\n"
             << "    Exporting field/potential to " << filename << ".\n"
             << "    Be patient...\n";
@@ -545,27 +500,14 @@ bool ComponentGrid::SaveElectricField(Component* cmp,
 bool ComponentGrid::SaveElectricFieldROOT(Component* cmp,
                                           const std::string& filename,
                                           const std::string& format) {
-  if (!cmp) {
-    std::cerr << m_className << "::SaveElectricField: Null pointer.\n";
-    return false;
-  }
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::SaveElectricField: Mesh not set.\n";
-    return false;
-  }
+  if (!cmp) throw Exception("cmp is nullptr");
+  if (!m_hasMesh) throw Exception("Mesh not set");
   const auto fmt = GetFormat(format);
-  if (fmt == Format::Unknown) {
-    std::cerr << m_className << "::SaveElectricField:\n"
-              << "    Unknown format (" << format << ").\n";
-    return false;
-  }
+  if (fmt == Format::Unknown)
+    throw Exception("Unknown format (" + format + ")");
   std::ofstream outfile;
   outfile.open(filename, std::ios::out);
-  if (!outfile) {
-    std::cerr << m_className << "::SaveElectricField:\n"
-              << "    Could not open file " << filename << ".\n";
-    return false;
-  }
+  if (!outfile) throw Exception("Could not open file " + filename);
   std::cout << m_className << "::SaveElectricField:\n"
             << "    Exporting field/potential to " << filename << ".\n"
             << "    Be patient...\n";
@@ -685,14 +627,8 @@ bool ComponentGrid::SaveElectricFieldROOT(Component* cmp,
 }
 
 bool ComponentGrid::SaveElectricField(Component* cmp) {
-  if (!cmp) {
-    std::cerr << m_className << "::SaveElectricField: Null pointer.\n";
-    return false;
-  }
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::SaveElectricField: Mesh not set.\n";
-    return false;
-  }
+  if (!cmp) throw Exception("cmp is nullptr");
+  if (!m_hasMesh) throw Exception("Mesh not set");
 
   Initialise(m_efields);
 
@@ -742,10 +678,7 @@ bool ComponentGrid::SaveElectricField(Component* cmp) {
 bool ComponentGrid::AddElectricField(ComponentGrid* cmp, const double scale,
                                      const double xShift, const double yShift,
                                      const double zShift) {
-  if (!cmp) {
-    std::cerr << m_className << "::AddElectricField: Null pointer.\n";
-    return false;
-  }
+  if (!cmp) throw Exception("cmp is nullptr");
   if (!m_hasMesh) {
     std::cerr << m_className << "::AddElectricField: Taking mesh from input\n";
 
@@ -793,10 +726,7 @@ bool ComponentGrid::AddElectricField(ComponentGrid* cmp, const double scale,
 }
 
 bool ComponentGrid::AddElectricField(Component* cmp, const double scale) {
-  if (!cmp) {
-    std::cerr << m_className << "::AddElectricField: Null pointer.\n";
-    return false;
-  }
+  if (!cmp) throw Exception("cmp is nullptr");
 
   if (m_efields.empty()) Initialise(m_efields);
 
@@ -834,27 +764,14 @@ bool ComponentGrid::AddElectricField(Component* cmp, const double scale) {
 bool ComponentGrid::SaveWeightingField(Component* cmp, const std::string& id,
                                        const std::string& filename,
                                        const std::string& format) {
-  if (!cmp) {
-    std::cerr << m_className << "::SaveWeightingField: Null pointer.\n";
-    return false;
-  }
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::SaveWeightingField: Mesh not set.\n";
-    return false;
-  }
+  if (!cmp) throw Exception("cmp is nullptr");
+  if (!m_hasMesh) throw Exception("Mesh not set");
   const auto fmt = GetFormat(format);
-  if (fmt == Format::Unknown) {
-    std::cerr << m_className << "::SaveWeightingField:\n"
-              << "    Unknown format (" << format << ").\n";
-    return false;
-  }
+  if (fmt == Format::Unknown)
+    throw Exception("Unknown format (" + format + ")");
   std::ofstream outfile;
   outfile.open(filename, std::ios::out);
-  if (!outfile) {
-    std::cerr << m_className << "::SaveWeightingField:\n"
-              << "    Could not open file " << filename << ".\n";
-    return false;
-  }
+  if (!outfile) throw Exception("Could not open file " + filename);
   std::cout << m_className << "::SaveWeightingField:\n"
             << "    Exporting field/potential to " << filename << ".\n"
             << "    Be patient...\n";
@@ -922,11 +839,8 @@ bool ComponentGrid::SaveWeightingField(Component* cmp, const std::string& id,
 bool ComponentGrid::LoadMesh(const std::string& filename, std::string format,
                              const double scaleX) {
   const auto fmt = GetFormat(format);
-  if (fmt == Format::Unknown) {
-    std::cerr << m_className << "::LoadMesh:\n"
-              << "    Unknown format (" << format << ").\n";
-    return false;
-  }
+  if (fmt == Format::Unknown)
+    throw Exception("Unknown format (" + format + ")");
 
   // Keep track of which mesh parameters we have found.
   std::bitset<9> found;
@@ -941,19 +855,11 @@ bool ComponentGrid::LoadMesh(const std::string& filename, std::string format,
 
   if (isRoot) {
     TFile file(filename.c_str(), "READ");
-    if (file.IsZombie()) {
-      std::cerr << m_className
-                << "::LoadElectricField: Could not open ROOT file " << filename
-                << "\n";
-      return false;
-    }
+    if (file.IsZombie())
+      throw Exception("Could not open ROOT file " + filename);
 
     TTree* header = (TTree*)file.Get("header");
-    if (!header) {
-      std::cerr << m_className
-                << "::LoadElectricField: Tree 'header' not found.\n";
-      return false;
-    }
+    if (!header) throw Exception("Tree 'header' not found");
 
     header->SetBranchAddress("xmin", &xmin);
     header->SetBranchAddress("xmax", &xmax);
@@ -971,11 +877,7 @@ bool ComponentGrid::LoadMesh(const std::string& filename, std::string format,
   }
 
   std::ifstream infile(filename);
-  if (!infile) {
-    std::cerr << m_className << "::LoadMesh:\n"
-              << "    Could not open file " << filename << ".\n";
-    return false;
-  }
+  if (!infile) throw Exception("Could not open file " + filename);
   std::string line;
   std::size_t nLines = 0;
   // Read the file line by line.
@@ -1080,11 +982,8 @@ bool ComponentGrid::LoadMesh(const std::string& filename, std::string format,
     }
   }
   if (found.all()) {
-    if (cylindrical && xmin < 0.) {
-      std::cerr << m_className << "::LoadMesh:\n"
-                << "    Radial coordinate must be >= 0.\n";
-      return false;
-    }
+    if (cylindrical && xmin < 0.)
+      throw Exception("Radial coordinate must be >= 0");
     std::cout << m_className << "::LoadMesh:\n";
     std::printf("%12.6f < x [cm] < %12.6f, %5lu points\n", xmin, xmax, nx);
     std::printf("%12.6f < y [cm] < %12.6f, %5lu points\n", ymin, ymax, ny);
@@ -1097,26 +996,16 @@ bool ComponentGrid::LoadMesh(const std::string& filename, std::string format,
     return SetMesh(nx, ny, nz, xmin, xmax, ymin, ymax, zmin, zmax);
   }
   if ((fmt == Format::IJ || fmt == Format::IJK || fmt == Format::IK) &&
-      !(found[0] && found[3])) {
-    std::cerr << m_className << "::LoadMesh: x-limits not found.\n";
-    return false;
-  } else if ((fmt == Format::IJ || fmt == Format::IJK) &&
-             !(found[1] && found[4])) {
-    std::cerr << m_className << "::LoadMesh: y-limits not found.\n";
-    return false;
-  } else if ((fmt == Format::IK || fmt == Format::IJK) &&
-             !(found[2] && found[5])) {
-    std::cerr << m_className << "::LoadMesh: z-limits not found.\n";
-    return false;
-  }
+      !(found[0] && found[3]))
+    throw Exception("x-limits not found");
+  if ((fmt == Format::IJ || fmt == Format::IJK) && !(found[1] && found[4]))
+    throw Exception("y-limits not found");
+  if ((fmt == Format::IK || fmt == Format::IJK) && !(found[2] && found[5]))
+    throw Exception("z-limits not found");
 
   std::size_t nValues = 0;
   infile.open(filename, std::ios::in);
-  if (!infile) {
-    std::cerr << m_className << "::LoadMesh:\n"
-              << "    Could not open file " << filename << ".\n";
-    return false;
-  }
+  if (!infile) throw Exception("Could not open file " + filename);
 
   if (!found[0]) xmin = std::numeric_limits<double>::max();
   if (!found[1]) ymin = std::numeric_limits<double>::max();
@@ -1259,11 +1148,8 @@ bool ComponentGrid::LoadMesh(const std::string& filename, std::string format,
     if (!found[8]) nz = zLines.size();
   }
 
-  if (cylindrical && xmin < 0.) {
-    std::cerr << m_className << "::LoadMesh:\n"
-              << "    Radial coordinate must be >= 0.\n";
-    return false;
-  }
+  if (cylindrical && xmin < 0.)
+    throw Exception("Radial coordinate must be >= 0");
   std::cout << m_className << "::LoadMesh:\n";
   if (cylindrical) {
     std::printf("%12.6f < r [cm] < %12.6f, %5lu points\n", xmin, xmax, nx);
@@ -1300,18 +1186,12 @@ bool ComponentGrid::LoadData(
     const bool withFlag, const double scaleX, const double scaleF,
     const double scaleP, std::vector<std::vector<std::vector<Node>>>& fields) {
   if (!m_hasMesh) {
-    if (!LoadMesh(filename, format, scaleX)) {
-      std::cerr << m_className << "::LoadData: Mesh not set.\n";
-      return false;
-    }
+    if (!LoadMesh(filename, format, scaleX)) throw Exception("Mesh not set");
   }
 
   const auto fmt = GetFormat(format);
-  if (fmt == Format::Unknown) {
-    std::cerr << m_className << "::LoadData:\n"
-              << "    Unknown format (" << format << ").\n";
-    return false;
-  }
+  if (fmt == Format::Unknown)
+    throw Exception("Unknown format (" + format + ")");
 
   // Set up the grid.
   Initialise(fields);
@@ -1820,10 +1700,7 @@ bool ComponentGrid::GetVoltageRange(double& vmin, double& vmax) {
 bool ComponentGrid::GetElectricFieldRange(double& exmin, double& exmax,
                                           double& eymin, double& eymax,
                                           double& ezmin, double& ezmax) {
-  if (m_efields.empty()) {
-    PrintNotReady(m_className + "::GetElectricFieldRange");
-    return false;
-  }
+  if (m_efields.empty()) throw Exception("Map not available");
 
   exmin = exmax = m_efields[0][0][0].fx;
   eymin = eymax = m_efields[0][0][0].fy;
@@ -1953,11 +1830,8 @@ bool ComponentGrid::GetElectricField(const std::size_t i, const std::size_t j,
                                      double& ey, double& ez) const {
   v = ex = ey = ez = 0.;
   if (m_efields.empty()) {
-    if (!m_hasMesh) {
-      std::cerr << m_className << "::GetElectricField: Mesh not set.\n";
-      return false;
-    }
-    PrintNotReady(m_className + "::GetElectricField");
+    if (!m_hasMesh) throw Exception("Mesh not set");
+    throw Exception("Map not available");
     return false;
   }
   if (i >= m_nX[0] || j >= m_nX[1] || k >= m_nX[2]) {
@@ -2163,10 +2037,7 @@ bool ComponentGrid::LoadHoleVelocity(const std::string& fname,
 void ComponentGrid::AddParticle(
     const double x, const double y, const double z, const double w,
     std::vector<std::vector<std::vector<double>>>& grid) {
-  if (!m_hasMesh) {
-    std::cerr << m_className << "::AddParticle: Mesh not set.\n";
-    return;
-  }
+  if (!m_hasMesh) throw Exception("Mesh not set");
 
   // Check if the point is inside the mesh boundaries.
   if (x < m_xMin[0] || x > m_xMax[0] || y < m_xMin[1] || y > m_xMax[1] ||
@@ -2216,10 +2087,7 @@ void ComponentGrid::AddHole(const double x, const double y, const double z,
 bool ComponentGrid::ElectronVelocity(const double x, const double y,
                                      const double z, double& vx, double& vy,
                                      double& vz) {
-  if (m_eVelocity.empty()) {
-    PrintNotReady(m_className + "::ElectronVelocity");
-    return false;
-  }
+  if (m_eVelocity.empty()) throw Exception("Map not available");
   double p = 0.;
   bool active = true;
   return GetField(x, y, z, m_eVelocity, vx, vy, vz, p, active);
@@ -2227,10 +2095,7 @@ bool ComponentGrid::ElectronVelocity(const double x, const double y,
 
 bool ComponentGrid::HoleVelocity(const double x, const double y, const double z,
                                  double& vx, double& vy, double& vz) {
-  if (m_hVelocity.empty()) {
-    PrintNotReady(m_className + "::HoleVelocity");
-    return false;
-  }
+  if (m_hVelocity.empty()) throw Exception("Map not available");
   double p = 0.;
   bool active = true;
   return GetField(x, y, z, m_hVelocity, vx, vy, vz, p, active);
@@ -2257,33 +2122,21 @@ bool ComponentGrid::LoadData(const std::string& filename, std::string format,
                              std::vector<std::vector<std::vector<double>>>& tab,
                              const std::size_t col) {
   if (!m_hasMesh) {
-    if (!LoadMesh(filename, format, scaleX)) {
-      std::cerr << m_className << "::LoadData: Mesh not set.\n";
-      return false;
-    }
+    if (!LoadMesh(filename, format, scaleX)) throw Exception("Mesh not set");
   }
 
   const auto fmt = GetFormat(format);
-  if (fmt == Format::Unknown) {
-    std::cerr << m_className << "::LoadData:\n"
-              << "    Unknown format (" << format << ").\n";
-    return false;
-  }
+  if (fmt == Format::Unknown)
+    throw Exception("Unknown format (" + format + ")");
   // Check the column index.
   std::size_t offset = 0;
   if (fmt == Format::XY || fmt == Format::IJ) {
-    if (col < 2) {
-      std::cerr << m_className << "::LoadData:\n"
-                << "    Unexpected column index (" << col << ").\n";
-      return false;
-    }
+    if (col < 2)
+      throw Exception("Unexpected column index (" + std::to_string(col) + ")");
     offset = 2;
   } else {
-    if (col < 3) {
-      std::cerr << m_className << "::LoadData:\n"
-                << "    Unexpected column index (" << col << ").\n";
-      return false;
-    }
+    if (col < 3)
+      throw Exception("Unexpected column index (" + std::to_string(col) + ")");
     offset = 3;
   }
 
@@ -2298,11 +2151,7 @@ bool ComponentGrid::LoadData(const std::string& filename, std::string format,
                    m_nX[1], std::vector<bool>(m_nX[2], false)));
 
   std::ifstream infile(filename);
-  if (!infile) {
-    std::cerr << m_className << "::LoadData:\n"
-              << "    Could not open file " << filename << ".\n";
-    return false;
-  }
+  if (!infile) throw Exception("Could not open file " + filename);
 
   std::string line;
   std::size_t nLines = 0;
@@ -2535,90 +2384,63 @@ bool ComponentGrid::GetData(
 bool ComponentGrid::ElectronAttachment(const double x, const double y,
                                        const double z, double& att) {
   // Make sure the map has been loaded.
-  if (m_eAttachment.empty()) {
-    PrintNotReady(m_className + "::ElectronAttachment");
-    return false;
-  }
+  if (m_eAttachment.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_eAttachment, att);
 }
 
 bool ComponentGrid::HoleAttachment(const double x, const double y,
                                    const double z, double& att) {
   // Make sure the map has been loaded.
-  if (m_hAttachment.empty()) {
-    PrintNotReady(m_className + "::HoleAttachment");
-    return false;
-  }
+  if (m_hAttachment.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_hAttachment, att);
 }
 
 bool ComponentGrid::ElectronMobility(const double x, const double y,
                                      const double z, double& mu) {
   // Make sure the map has been loaded.
-  if (m_eMobility.empty()) {
-    PrintNotReady(m_className + "::ElectronMobility");
-    return false;
-  }
+  if (m_eMobility.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_eMobility, mu);
 }
 
 bool ComponentGrid::HoleMobility(const double x, const double y, const double z,
                                  double& mu) {
   // Make sure the map has been loaded.
-  if (m_hMobility.empty()) {
-    PrintNotReady(m_className + "::HoleMobility");
-    return false;
-  }
+  if (m_hMobility.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_hMobility, mu);
 }
 
 bool ComponentGrid::IonDensity(const double x, const double y, const double z,
                                double& rho) {
   // Make sure the map has been loaded.
-  if (m_ionDensity.empty()) {
-    PrintNotReady(m_className + "::IonDensity");
-    return false;
-  }
+  if (m_ionDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_ionDensity, rho);
 }
 
 bool ComponentGrid::NegativeIonDensity(const double x, const double y,
                                        const double z, double& rho) {
   // Make sure the map has been loaded.
-  if (m_negativeIonDensity.empty()) {
-    PrintNotReady(m_className + "::NegativeIonDensity");
-    return false;
-  }
+  if (m_negativeIonDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_negativeIonDensity, rho);
 }
 
 bool ComponentGrid::ElectronDensity(const double x, const double y,
                                     const double z, double& rho) {
   // Make sure the map has been loaded.
-  if (m_electronDensity.empty()) {
-    PrintNotReady(m_className + "::ElectronDensity");
-    return false;
-  }
+  if (m_electronDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_electronDensity, rho);
 }
 
 bool ComponentGrid::HoleDensity(const double x, const double y, const double z,
                                 double& rho) {
   // Make sure the map has been loaded.
-  if (m_holeDensity.empty()) {
-    PrintNotReady(m_className + "::HoleDensity");
-    return false;
-  }
+  if (m_holeDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_holeDensity, rho);
 }
 
 bool ComponentGrid::ChargeDensity(const double x, const double y,
                                   const double z, double& q) {
   // Make sure the map has been loaded.
-  if (m_chargeDensity.empty()) {
-    PrintNotReady(m_className + "::ChargeDensity");
-    return false;
-  }
+  if (m_chargeDensity.empty()) throw Exception("Map not available");
   return GetData(x, y, z, m_chargeDensity, q);
 }
 

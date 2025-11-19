@@ -36,9 +36,7 @@ void ComponentFieldMap::ElectricField(const double xin, const double yin,
   int iel = -1;
   status = Field(xin, yin, zin, ex, ey, ez, iel, m_pot);
   if (status < 0 || iel < 0) {
-    if (status == -10) {
-      PrintNotReady("ElectricField");
-    }
+    if (status == -10) throw Exception("Map not available");
     return;
   }
   const auto& element = m_elements[iel];
@@ -416,10 +414,7 @@ Medium* ComponentFieldMap::GetMedium(const double xin, const double yin,
   }
 
   // Do not proceed if not properly initialised.
-  if (!m_ready) {
-    PrintNotReady("GetMedium");
-    return nullptr;
-  }
+  if (!m_ready) throw Exception("Map not available");
   if (m_warning) PrintWarning("GetMedium");
 
   // Find the element that contains this point.
@@ -459,10 +454,7 @@ Medium* ComponentFieldMap::GetMedium(const double xin, const double yin,
 bool ComponentFieldMap::Check() {
   // MAPCHK
   // Ensure there are some mesh elements.
-  if (!m_ready) {
-    PrintNotReady("Check");
-    return false;
-  }
+  if (!m_ready) throw Exception("Map not available");
   // Compute the range of volumes.
   const size_t nElements = m_elements.size();
   double vmin = 0., vmax = 0.;
@@ -583,7 +575,7 @@ bool ComponentFieldMap::Check() {
 
 void ComponentFieldMap::PrintMaterials() {
   // Do not proceed if not properly initialised.
-  if (!m_ready) PrintNotReady("PrintMaterials");
+  if (!m_ready) throw Exception("Map not available");
 
   if (m_materials.empty()) {
     std::cerr << m_className << "::PrintMaterials:\n"
@@ -613,57 +605,35 @@ void ComponentFieldMap::PrintMaterials() {
 
 void ComponentFieldMap::DriftMedium(const size_t imat) {
   // Do not proceed if not properly initialised.
-  if (!m_ready) PrintNotReady("DriftMedium");
-
+  if (!m_ready) throw Exception("Map not available");
   // Check value
-  if (imat >= m_materials.size()) {
-    std::cerr << m_className << "::DriftMedium: Index out of range.\n";
-    return;
-  }
-
+  if (imat >= m_materials.size()) throw Exception("Index out of range");
   // Make drift medium
   m_materials[imat].driftmedium = true;
 }
 
 void ComponentFieldMap::NotDriftMedium(const size_t imat) {
   // Do not proceed if not properly initialised.
-  if (!m_ready) PrintNotReady("NotDriftMedium");
-
+  if (!m_ready) throw Exception("Map not available");
   // Check value
-  if (imat >= m_materials.size()) {
-    std::cerr << m_className << "::NotDriftMedium: Index out of range.\n";
-    return;
-  }
-
+  if (imat >= m_materials.size()) throw Exception("Index out of range");
   // Make drift medium
   m_materials[imat].driftmedium = false;
 }
 
 double ComponentFieldMap::GetPermittivity(const size_t imat) const {
-  if (imat >= m_materials.size()) {
-    std::cerr << m_className << "::GetPermittivity: Index out of range.\n";
-    return -1.;
-  }
+  if (imat >= m_materials.size()) throw Exception("Index out of range");
   return m_materials[imat].eps;
 }
 
 double ComponentFieldMap::GetConductivity(const size_t imat) const {
-  if (imat >= m_materials.size()) {
-    std::cerr << m_className << "::GetConductivity: Index out of range.\n";
-    return -1.;
-  }
+  if (imat >= m_materials.size()) throw Exception("Index out of range");
   return m_materials[imat].ohm;
 }
 
 void ComponentFieldMap::SetMedium(const size_t imat, Medium* medium) {
-  if (imat >= m_materials.size()) {
-    std::cerr << m_className << "::SetMedium: Index out of range.\n";
-    return;
-  }
-  if (!medium) {
-    std::cerr << m_className << "::SetMedium: Null pointer.\n";
-    return;
-  }
+  if (imat >= m_materials.size()) throw Exception("Index out of range");
+  if (!medium) throw Exception("medium is nullptr");
   if (m_debug) {
     std::cout << m_className << "::SetMedium: Associated material " << imat
               << " with medium " << medium->GetName() << ".\n";
@@ -672,18 +642,12 @@ void ComponentFieldMap::SetMedium(const size_t imat, Medium* medium) {
 }
 
 Medium* ComponentFieldMap::GetMedium(const size_t imat) const {
-  if (imat >= m_materials.size()) {
-    std::cerr << m_className << "::GetMedium: Index out of range.\n";
-    return nullptr;
-  }
+  if (imat >= m_materials.size()) throw Exception("Index out of range");
   return m_materials[imat].medium;
 }
 
 void ComponentFieldMap::SetGas(Medium* medium) {
-  if (!medium) {
-    std::cerr << m_className << "::SetGas: Null pointer.\n";
-    return;
-  }
+  if (!medium) throw Exception("medium is nullptr");
   size_t nMatch = 0;
   const size_t nMaterials = m_materials.size();
   for (size_t i = 0; i < nMaterials; ++i) {
@@ -700,17 +664,14 @@ void ComponentFieldMap::SetGas(Medium* medium) {
 
 bool ComponentFieldMap::GetElement(const size_t i, double& vol, double& dmin,
                                    double& dmax) const {
-  if (i >= m_elements.size()) {
-    std::cerr << m_className << "::GetElement: Index out of range.\n";
-    return false;
-  }
+  if (i >= m_elements.size()) throw Exception("Index out of range");
   vol = GetElementVolume(i);
   GetAspectRatio(i, dmin, dmax);
   return true;
 }
 
 double ComponentFieldMap::GetElementVolume(const size_t i) const {
-  if (i >= m_elements.size()) return 0.;
+  if (i >= m_elements.size()) throw Exception("Index out of range");
 
   const Element& element = m_elements[i];
   if (m_elementType == ElementType::CurvedTetrahedron) {
@@ -744,11 +705,7 @@ double ComponentFieldMap::GetElementVolume(const size_t i) const {
 
 void ComponentFieldMap::GetAspectRatio(const size_t i, double& dmin,
                                        double& dmax) const {
-  if (i >= m_elements.size()) {
-    dmin = dmax = 0.;
-    return;
-  }
-
+  if (i >= m_elements.size()) throw Exception("Index out of range");
   const Element& element = m_elements[i];
   if (m_elementType == ElementType::CurvedTetrahedron) {
     const int np = 4;
@@ -794,10 +751,7 @@ void ComponentFieldMap::GetAspectRatio(const size_t i, double& dmin,
 
 bool ComponentFieldMap::GetElementNodes(const size_t i,
                                         std::vector<size_t>& nodes) const {
-  if (i >= m_elements.size()) {
-    std::cerr << m_className << "::GetElementNodes: Index out of range.\n";
-    return false;
-  }
+  if (i >= m_elements.size()) throw Exception("Index out of range");
   const auto& element = m_elements[i];
   size_t nNodes = 4;
   if (m_elementType == ElementType::Serendipity && m_degenerate[i]) {
@@ -810,10 +764,7 @@ bool ComponentFieldMap::GetElementNodes(const size_t i,
 
 bool ComponentFieldMap::GetElementRegion(const size_t i, size_t& mat,
                                          bool& drift) const {
-  if (i >= m_elements.size()) {
-    std::cerr << m_className << "::GetElementRegion: Index out of range.\n";
-    return false;
-  }
+  if (i >= m_elements.size()) throw Exception("Index out of range");
   mat = m_elements[i].matmap;
   drift = m_materials[mat].driftmedium;
   return true;
@@ -821,10 +772,7 @@ bool ComponentFieldMap::GetElementRegion(const size_t i, size_t& mat,
 
 bool ComponentFieldMap::GetNode(const size_t i, double& x, double& y,
                                 double& z) const {
-  if (i >= m_nodes.size()) {
-    std::cerr << m_className << "::GetNode: Index out of range.\n";
-    return false;
-  }
+  if (i >= m_nodes.size()) throw Exception("Index out of range");
   x = m_nodes[i].x;
   y = m_nodes[i].y;
   z = m_nodes[i].z;
@@ -832,7 +780,8 @@ bool ComponentFieldMap::GetNode(const size_t i, double& x, double& y,
 }
 
 double ComponentFieldMap::GetPotential(const size_t i) const {
-  return i >= m_pot.size() ? 0. : m_pot[i];
+  if (i >= m_pot.size()) throw Exception("Index out of range");
+  return m_pot[i];
 }
 
 bool ComponentFieldMap::SetDefaultDriftMedium() {
@@ -1351,11 +1300,7 @@ void ComponentFieldMap::JacobianCube(const Element& element, const double t1,
                                      const double t2, const double t3,
                                      TMatrixD*& jac,
                                      std::vector<TMatrixD*>& dN) const {
-  if (!jac) {
-    std::cerr << m_className << "::JacobianCube:\n";
-    std::cerr << "    Pointer to Jacobian matrix is empty!\n";
-    return;
-  }
+  if (!jac) throw Exception("Pointer to Jacobian matrix is empty");
   dN.clear();
 
   // Here the partial derivatives of the 8 shaping functions are calculated
@@ -2226,10 +2171,7 @@ void ComponentFieldMap::Prepare() {
 
 void ComponentFieldMap::UpdatePeriodicityCommon() {
   // Check the required data is available.
-  if (!m_ready) {
-    PrintNotReady("UpdatePeriodicityCommon");
-    return;
-  }
+  if (!m_ready) throw Exception("Map not available");
 
   for (size_t i = 0; i < 3; ++i) {
     const Symmetry sym = m_symmetries.GetSymmetries(i);
@@ -2416,10 +2358,7 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
 
 void ComponentFieldMap::UpdatePeriodicity2d() {
   // Check the required data is available.
-  if (!m_ready) {
-    PrintNotReady("UpdatePeriodicity2d");
-    return;
-  }
+  if (!m_ready) throw Exception("Map not available");
 
   // No z-periodicity in 2d
   if (m_symmetries.Has(Symmetry::Type::PeriodicZ) ||
@@ -2946,10 +2885,7 @@ double ComponentFieldMap::ReadDouble(char* token, double def, bool& error) {
 
 void ComponentFieldMap::CalculateElementBoundingBoxes() {
   // Do not proceed if not properly initialised.
-  if (!m_ready) {
-    PrintNotReady("CalculateElementBoundingBoxes");
-    return;
-  }
+  if (!m_ready) throw Exception("Map not available");
 
   // Calculate the bounding boxes of all elements.
   const size_t nElements = m_elements.size();
@@ -2983,10 +2919,7 @@ void ComponentFieldMap::CalculateElementBoundingBoxes() {
 
 bool ComponentFieldMap::InitializeTetrahedralTree() {
   // Do not proceed if not properly initialised.
-  if (!m_ready) {
-    PrintNotReady("InitializeTetrahedralTree");
-    return false;
-  }
+  if (!m_ready) throw Exception("Map not available");
 
   if (m_debug) {
     std::cout << m_className << "::InitializeTetrahedralTree:\n"
@@ -2996,10 +2929,7 @@ bool ComponentFieldMap::InitializeTetrahedralTree() {
   // Cache the bounding boxes if it has not been done yet.
   if (!m_cacheElemBoundingBoxes) CalculateElementBoundingBoxes();
 
-  if (m_nodes.empty()) {
-    std::cerr << m_className << "::InitializeTetrahedralTree: Empty mesh.\n";
-    return false;
-  }
+  if (m_nodes.empty()) throw Exception("Empty mesh");
 
   // Determine the bounding box
   auto xmin = m_nodes.front().x;
@@ -3054,18 +2984,6 @@ void ComponentFieldMap::PrintWarning(const std::string& header) {
   std::cerr << m_className << "::" << header << ":\n"
             << "    Warnings have been issued for this field map.\n";
   ++m_nWarnings;
-}
-
-void ComponentFieldMap::PrintNotReady(const std::string& header) const {
-  std::cerr << m_className << "::" << header << ":\n"
-            << "    Field map not yet initialised.\n";
-}
-
-void ComponentFieldMap::PrintCouldNotOpen(const std::string& header,
-                                          const std::string& filename) const {
-  std::cerr << m_className << "::" << header << ":\n"
-            << "    Could not open file " << filename << " for reading.\n"
-            << "    The file perhaps does not exist.\n";
 }
 
 void ComponentFieldMap::PrintElement(const std::string& header, const double x,

@@ -4,16 +4,6 @@
 #include <iostream>
 #include <string>
 
-namespace {
-
-void PrintErrorReadingFile(const std::string& hdr, const std::string& file,
-                           const int line) {
-  std::cerr << hdr << "\n    Error reading file " << file << " (line " << line
-            << ").\n";
-}
-
-}  // namespace
-
 namespace Garfield {
 
 ComponentElmer::ComponentElmer() : ComponentFieldMap("Elmer") {}
@@ -45,10 +35,9 @@ bool ComponentElmer::Initialise(const std::string& header,
 
   // Open the header.
   std::ifstream fheader(header);
-  if (!fheader) {
-    PrintCouldNotOpen("Initialise", header);
-    return false;
-  }
+  if (!fheader)
+    throw Exception("Could not open file " + header +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the header to get the number of nodes and elements.
   fheader.getline(line, size, '\n');
@@ -60,9 +49,8 @@ bool ComponentElmer::Initialise(const std::string& header,
   std::cout << hdr << "\n    Read " << nNodes << " nodes and " << nElements
             << " elements from file " << header << ".\n";
   if (readerror) {
-    PrintErrorReadingFile(hdr, header, 0);
     fheader.close();
-    return false;
+    throw Exception("Error reading file " + header);
   }
 
   // Close the header file.
@@ -70,10 +58,9 @@ bool ComponentElmer::Initialise(const std::string& header,
 
   // Open the nodes list.
   std::ifstream fnodes(nlist);
-  if (!fnodes) {
-    PrintCouldNotOpen("Initialise", nlist);
-    return false;
-  }
+  if (!fnodes)
+    throw Exception("Could not open file " + nlist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Check the value of the unit.
   double funit = ScalingFactor(unit);
@@ -100,9 +87,9 @@ bool ComponentElmer::Initialise(const std::string& header,
     token = strtok(nullptr, " ");
     double znode = ReadDouble(token, -1, readerror);
     if (readerror) {
-      PrintErrorReadingFile(hdr, nlist, il);
       fnodes.close();
-      return false;
+      throw Exception("Error reading file " + nlist + " (line " +
+                      std::to_string(il) + ")");
     }
 
     // Set up and create a new node.
@@ -121,10 +108,9 @@ bool ComponentElmer::Initialise(const std::string& header,
 
   // Open the materials file.
   std::ifstream fmplist(mplist);
-  if (!fmplist) {
-    PrintCouldNotOpen("Initialise", mplist);
-    return false;
-  }
+  if (!fmplist)
+    throw Exception("Could not open file " + mplist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the dielectric constants from the materials file.
   fmplist.getline(line, size, '\n');
@@ -149,9 +135,9 @@ bool ComponentElmer::Initialise(const std::string& header,
     token = strtok(nullptr, " ");
     double dc = ReadDouble(token, -1.0, readerror);
     if (readerror) {
-      PrintErrorReadingFile(hdr, mplist, il);
       fmplist.close();
-      return false;
+      throw Exception("Error reading file " + mplist + " (line " +
+                      std::to_string(il) + ")");
     }
     m_materials[il - 2].eps = dc;
     std::cout << "    Set material " << il - 2 << " of " << nMaterials
@@ -166,10 +152,9 @@ bool ComponentElmer::Initialise(const std::string& header,
 
   // Open the elements file.
   std::ifstream felems(elist);
-  if (!felems) {
-    PrintCouldNotOpen("Initialise", elist);
-    return false;
-  }
+  if (!felems)
+    throw Exception("Could not open file " + elist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the elements and their material indices.
   for (int il = 0; il < nElements; il++) {
@@ -196,11 +181,11 @@ bool ComponentElmer::Initialise(const std::string& header,
     }
 
     if (inode.size() != 10) {
-      PrintErrorReadingFile(hdr, elist, il);
-      std::cerr << "    Read " << inode.size() << " node indices for element"
-                << il << " (expected 10).\n";
       felems.close();
-      return false;
+      throw Exception("Error reading file " + elist + " (line " +
+                      std::to_string(il) + ").\n Read " +
+                      std::to_string(inode.size()) +
+                      " node indices for element  (expected 10)");
     }
 
     if (m_debug && il < 10) {
@@ -280,11 +265,8 @@ bool ComponentElmer::Initialise(const std::string& header,
 bool ComponentElmer::SetWeightingField(const std::string& wvolt,
                                        const std::string& label) {
   const std::string hdr = m_className + "::SetWeightingField:";
-  if (!m_ready) {
-    PrintNotReady("SetWeightingField");
-    std::cerr << "    Weighting field cannot be added.\n";
-    return false;
-  }
+  if (!m_ready)
+    throw Exception("Map not available.\nWeighting field cannot be added");
 
   std::cout << m_className << "::SetWeightingField:\n"
             << "    Loading field map for electrode " << label << ".\n";
@@ -302,10 +284,10 @@ bool ComponentElmer::LoadPotentials(const std::string& volt,
                                     std::vector<double>& pot) {
   // Open the voltage list.
   std::ifstream fvolt(volt);
-  if (!fvolt) {
-    PrintCouldNotOpen("LoadPotentials", volt);
-    return false;
-  }
+  if (!fvolt)
+    throw Exception("Could not open file " + volt +
+                    " for reading.\nThe file perhaps does not exist");
+
   pot.assign(m_nodes.size(), 0.);
 
   // Buffer for reading.
@@ -323,11 +305,8 @@ bool ComponentElmer::LoadPotentials(const std::string& volt,
 
   // Should have stopped: if not, print error message.
   if (!readstop) {
-    std::cerr << m_className << "::LoadPotentials:\n"
-              << "    Error reading past header of potentials file " << volt
-              << ".\n";
     fvolt.close();
-    return false;
+    throw Exception("Error reading past header of potentials file " + volt);
   }
 
   // Read past the permutation map (number of lines = nNodes).
@@ -344,9 +323,9 @@ bool ComponentElmer::LoadPotentials(const std::string& volt,
     bool readerror = false;
     double v = ReadDouble(token, -1, readerror);
     if (readerror) {
-      PrintErrorReadingFile(m_className + "::LoadPotentials", volt, il);
       fvolt.close();
-      return false;
+      throw Exception("Error reading file " + volt + " (line " +
+                      std::to_string(il) + ")");
     }
     // Place the potential at its appropriate index.
     pot[j] = v;

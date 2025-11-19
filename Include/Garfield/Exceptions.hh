@@ -71,9 +71,17 @@ class Exception : public std::runtime_error {
       const char* const message,
       const std::source_location& location = std::source_location::current())
       : std::runtime_error(message), m_source_location(location) {}
+  explicit Exception(
+      const std::string& message,
+      const std::source_location& location = std::source_location::current())
+      : std::runtime_error(message), m_source_location(location) {}
 #else
   inline explicit Exception(
       const char* const message,
+      const source_location& location = source_location::current())
+      : std::runtime_error(message), m_source_location(location) {}
+  inline explicit Exception(
+      const std::string& message,
       const source_location& location = source_location::current())
       : std::runtime_error(message), m_source_location(location) {}
 #endif

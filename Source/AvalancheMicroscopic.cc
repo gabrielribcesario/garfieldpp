@@ -282,12 +282,7 @@ void AvalancheMicroscopic::GetElectronEndpointGPU(
     const size_t i, double& x0, double& y0, double& z0, double& t0, double& e0,
     double& x1, double& y1, double& z1, double& t1, double& e1,
     int& status) const {
-  if (i >= m_electrons_gpu.size()) {
-    std::cerr << m_className << "::GetElectronEndpoint: Index out of range.\n";
-    status = -3;
-    return;
-  }
-
+  if (i >= m_electrons_gpu.size()) throw Exception("Index out of range");
   if (m_electrons_gpu[i].path.empty()) {
     std::cerr << m_className << "::GetElectronEndpoint: Empty drift line.\n";
     status = -3;
@@ -449,19 +444,13 @@ bool AvalancheMicroscopic::TransportElectrons(std::vector<Seed>& stack,
     const double x0 = p.pt.x;
     const double y0 = p.pt.y;
     const double z0 = p.pt.z;
-    if (!m_sensor->IsInArea(x0, y0, z0)) {
-      std::cerr << m_className << "::TransportElectrons: "
-                << "Starting point is outside the active area.\n";
-      return false;
-    }
+    if (!m_sensor->IsInArea(x0, y0, z0))
+      throw Exception("Starting point is outside the active area");
     // Make sure that the starting point is inside a "driftable"
     // microscopic medium.
     Medium* medium = m_sensor->GetMedium(x0, y0, z0);
-    if (!medium || !medium->IsDriftable() || !medium->IsMicroscopic()) {
-      std::cerr << m_className << "::TransportElectrons: "
-                << "Starting point is not in a valid medium.\n";
-      return false;
-    }
+    if (!medium || !medium->IsDriftable() || !medium->IsMicroscopic())
+      throw Exception("Starting point is not in a valid medium");
     // Make sure the initial energy is positive.
     const double e0 = std::max(p.pt.energy, Small);
 

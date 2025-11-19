@@ -22,10 +22,8 @@ void GeometrySimple::AddSolid(Solid* solid, Medium* medium) {
   // Update the bounding box ranges
   double xmin, ymin, zmin;
   double xmax, ymax, zmax;
-  if (!solid->GetBoundingBox(xmin, ymin, zmin, xmax, ymax, zmax)) {
-    std::cerr << m_className << "::AddSolid: Solid has no bounding box.\n";
-    return;
-  }
+  if (!solid->GetBoundingBox(xmin, ymin, zmin, xmax, ymax, zmax))
+    throw Exception("Solid has no bounding box");
 
   if (m_hasBoundingBox) {
     m_bbMin[0] = std::min(m_bbMin[0], xmin);

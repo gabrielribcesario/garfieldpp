@@ -94,10 +94,9 @@ bool ComponentCST::Initialise(std::string elist, std::string nlist,
   char line[size];
   // Open the material list
   std::ifstream fmplist(mplist);
-  if (!fmplist) {
-    PrintCouldNotOpen("Initialise", mplist);
-    return false;
-  }
+  if (!fmplist)
+    throw Exception("Could not open file " + mplist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the material list
   int il = 0;
@@ -227,10 +226,10 @@ bool ComponentCST::Initialise(std::string elist, std::string nlist,
 
   // Open the node list
   std::ifstream fnlist(nlist);
-  if (!fnlist) {
-    PrintCouldNotOpen("Initialise", nlist);
-    return false;
-  }
+  if (!fnlist)
+    throw Exception("Could not open file " + nlist +
+                    " for reading.\nThe file perhaps does not exist");
+
   // Read the node list
   m_nNodes = 0;
   il = 0;
@@ -339,10 +338,10 @@ bool ComponentCST::Initialise(std::string elist, std::string nlist,
 
   // Open the element list
   std::ifstream felist(elist);
-  if (!felist) {
-    PrintCouldNotOpen("Initialise", elist);
-    return false;
-  }
+  if (!felist)
+    throw Exception("Could not open file " + elist +
+                    " for reading.\nThe file perhaps does not exist");
+
   // Read the element list
   m_elementMaterial.resize(m_nElements);
   il = 0;
@@ -404,10 +403,10 @@ bool ComponentCST::Initialise(std::string elist, std::string nlist,
   // Open the voltage list
   m_potential.resize(m_nNodes);
   std::ifstream fprnsol(prnsol);
-  if (!fprnsol) {
-    PrintCouldNotOpen("Initialise", prnsol);
-    return false;
-  }
+  if (!fprnsol)
+    throw Exception("Could not open file " + prnsol +
+                    " for reading.\nThe file perhaps does not exist");
+
   // Read the voltage list
   il = 0;
   int nread = 0;
@@ -485,10 +484,9 @@ bool ComponentCST::Initialise(std::string dataFile, std::string unit) {
               << ".\n";
   }
   FILE* f = fopen(dataFile.c_str(), "rb");
-  if (f == nullptr) {
-    PrintCouldNotOpen("Initialise", dataFile);
-    return false;
-  }
+  if (f == nullptr)
+    throw Exception("Could not open file " + dataFile +
+                    " for reading.\nThe file perhaps does not exist");
 
   struct stat fileStatus;
   stat(dataFile.c_str(), &fileStatus);
@@ -665,10 +663,10 @@ bool ComponentCST::SetWeightingField(std::string prnsol, std::string label,
 
   // Open the voltage list
   std::ifstream fprnsol(prnsol);
-  if (!fprnsol) {
-    PrintCouldNotOpen("SetWeightingField", prnsol);
-    return false;
-  }
+  if (!fprnsol)
+    throw Exception("Could not open file " + prnsol +
+                    " for reading.\nThe file perhaps does not exist");
+
   // Check if a weighting field with the same label already exists.
   auto it = m_weightingFields.find(label);
   if (it != m_weightingFields.end()) {
@@ -685,10 +683,9 @@ bool ComponentCST::SetWeightingField(std::string prnsol, std::string label,
     std::cout << "    Reading weighting field from binary file:" << prnsol
               << std::endl;
     FILE* f = fopen(prnsol.c_str(), "rb");
-    if (f == nullptr) {
-      PrintCouldNotOpen("SetWeightingField", prnsol);
-      return false;
-    }
+    if (f == nullptr)
+      throw Exception("Could not open file " + prnsol +
+                      " for reading.\nThe file perhaps does not exist");
 
     struct stat fileStatus;
     stat(prnsol.c_str(), &fileStatus);
@@ -707,14 +704,11 @@ bool ComponentCST::SetWeightingField(std::string prnsol, std::string label,
     fseek(f, nLinesY * sizeof(double), SEEK_CUR);
     fseek(f, nLinesZ * sizeof(double), SEEK_CUR);
     auto result = fread(potentials.data(), sizeof(float), potentials.size(), f);
-    if (result != potentials.size()) {
-      fputs("Reading error while reading nodes.", stderr);
-      exit(3);
-    } else if (result == 0) {
-      fputs("No weighting potentials are stored in the data file.", stderr);
-      exit(3);
-    }
     fprnsol.close();
+    if (result != potentials.size())
+      throw Exception("Reading error while reading nodes");
+    else if (result == 0)
+      throw Exception("No weighting potentials are stored in the data file");
   } else {
     std::cout << m_className << "::SetWeightingField:" << std::endl;
     std::cout << "    Reading weighting field from text file:" << prnsol
@@ -827,14 +821,12 @@ void ComponentCST::WeightingField(const double xin, const double yin,
 
   // Look for the label.
   auto it = m_weightingFields.find(label);
-  if (it == m_weightingFields.end()) {
-    // Do not proceed if the requested weighting field does not exist.
-    std::cerr << "No weighting field named " << label << " found!\n";
-    return;
-  }
+  if (it == m_weightingFields.end())
+    throw Exception("No weighting field named " + label + " found");
 
   // Check if the weighting field is properly initialised.
-  if (m_weightingFields[label].empty()) return;
+  if (m_weightingFields[label].empty())
+    throw Exception("No weighting field named " + label + " not initialised");
 
   // Copy the coordinates
   double x = xin, y = yin, z = zin;
@@ -882,14 +874,12 @@ double ComponentCST::WeightingPotential(const double xin, const double yin,
 
   // Look for the label.
   auto it = m_weightingFields.find(label);
-  if (it == m_weightingFields.end()) {
-    // Do not proceed if the requested weighting field does not exist.
-    std::cerr << "No weighting field named " << label << " found!\n";
-    return 0.;
-  }
+  if (it == m_weightingFields.end())
+    throw Exception("No weighting field named " + label + " found");
 
   // Check if the weighting field is properly initialised.
-  if (m_weightingFields[label].empty()) return 0.;
+  if (m_weightingFields[label].empty())
+    throw Exception("No weighting field named " + label + " not initialized");
 
   // Copy the coordinates
   double x = xin, y = yin, z = zin;
@@ -950,10 +940,8 @@ void ComponentCST::GetNumberOfMeshLines(std::size_t& n_x, std::size_t& n_y,
 bool ComponentCST::GetElementNodes(const size_t element,
                                    std::vector<size_t>& nodes) const {
   nodes.clear();
-  if (element >= m_nElements || element >= m_elementMaterial.size()) {
-    std::cerr << m_className << "::GetElement: Index out of range.\n";
-    return false;
-  }
+  if (element >= m_nElements || element >= m_elementMaterial.size())
+    throw Exception("Index out of range");
   std::size_t i0 = 0, j0 = 0, k0 = 0;
   Element2Index(element, i0, j0, k0);
   const auto i1 = i0 + 1;
@@ -972,10 +960,8 @@ bool ComponentCST::GetElementNodes(const size_t element,
 
 bool ComponentCST::GetElementRegion(const size_t element, size_t& mat,
                                     bool& drift) const {
-  if (element >= m_nElements || element >= m_elementMaterial.size()) {
-    std::cerr << m_className << "::GetElementRegion: Index out of range.\n";
-    return false;
-  }
+  if (element >= m_nElements || element >= m_elementMaterial.size())
+    throw Exception("Index out of range");
   mat = m_elementMaterial[element];
   drift = m_materials[mat].driftmedium;
   return true;
@@ -983,10 +969,7 @@ bool ComponentCST::GetElementRegion(const size_t element, size_t& mat,
 
 bool ComponentCST::GetNode(const size_t node, double& x, double& y,
                            double& z) const {
-  if (node >= m_nNodes) {
-    std::cerr << m_className << "::GetNode: Index out of range.\n";
-    return false;
-  }
+  if (node >= m_nNodes) throw Exception("Index out of range");
   std::size_t i = 0, j = 0, k = 0;
   Node2Index(node, i, j, k);
   x = m_xlines[i];
@@ -1054,11 +1037,7 @@ void ComponentCST::SetRange() {
 }
 
 void ComponentCST::SetRangeZ(const double zmin, const double zmax) {
-  if (fabs(zmax - zmin) <= 0.) {
-    std::cerr << m_className << "::SetRangeZ:" << std::endl;
-    std::cerr << "    Zero range is not permitted." << std::endl;
-    return;
-  }
+  if (fabs(zmax - zmin) <= 0.) throw Exception("Zero range is not permitted");
   m_minBoundingBox[2] = std::min(zmin, zmax);
   m_maxBoundingBox[2] = std::max(zmin, zmax);
 }
@@ -1123,9 +1102,8 @@ bool ComponentCST::Coordinate2Index(const double xin, const double yin,
 
 int ComponentCST::Index2Element(const std::size_t i, const std::size_t j,
                                 const std::size_t k) const {
-  if (i > m_nx - 2 || j > m_ny - 2 || k > m_nz - 2) {
-    throw "ComponentCST::Index2Element: Error. Element indices out of bounds.";
-  }
+  if (i > m_nx - 2 || j > m_ny - 2 || k > m_nz - 2)
+    throw Exception("Element indices out of bounds");
   return i + j * (m_nx - 1) + k * (m_nx - 1) * (m_ny - 1);
 }
 
@@ -1386,9 +1364,8 @@ void ComponentCST::Element2Index(const size_t element, std::size_t& i,
 
 int ComponentCST::Index2Node(const std::size_t i, const std::size_t j,
                              const std::size_t k) const {
-  if (i > m_nx - 1 || j > m_ny - 1 || k > m_nz - 1) {
-    throw "ComponentCST::Index2Node: Error. Node indices out of bounds.";
-  }
+  if (i > m_nx - 1 || j > m_ny - 1 || k > m_nz - 1)
+    throw Exception("Node indices out of bounds");
   return i + j * m_nx + k * m_nx * m_ny;
 }
 

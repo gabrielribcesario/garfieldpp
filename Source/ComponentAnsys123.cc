@@ -24,10 +24,9 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
 
   // Open the material list.
   std::ifstream fmplist(mplist);
-  if (!fmplist) {
-    PrintCouldNotOpen("Initialise", mplist);
-    return false;
-  }
+  if (!fmplist)
+    throw Exception("Could not open file " + mplist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the material list.
   long il = 0;
@@ -191,10 +190,9 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
 
   // Open the element list
   std::ifstream felist(elist);
-  if (!felist) {
-    PrintCouldNotOpen("Initialise", elist);
-    return false;
-  }
+  if (!felist)
+    throw Exception("Could not open file " + elist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the element list.
   int nbackground = 0;
@@ -341,11 +339,8 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
   felist.close();
   if (!ok) return false;
 
-  if (m_elements.empty()) {
-    std::cerr << m_className << "::Initialise:\n"
-              << "    Found no valid elements in file " << elist << ".\n";
-    return false;
-  }
+  if (m_elements.empty())
+    throw Exception("Found no valid elements in file " + elist);
   m_degenerate.assign(m_elements.size(), false);
 
   // Tell how many lines read.
@@ -367,10 +362,9 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
 
   // Open the node list
   std::ifstream fnlist(nlist);
-  if (!fnlist) {
-    PrintCouldNotOpen("Initialise", nlist);
-    return false;
-  }
+  if (!fnlist)
+    throw Exception("Could not open file " + nlist +
+                    " for reading.\nThe file perhaps does not exist");
 
   // Read the node list.
   il = 0;
@@ -407,11 +401,9 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
     double znode = ReadDouble(token, -1, readerror);
     // Check syntax.
     if (readerror) {
-      std::cerr << m_className << "::Initialise:\n"
-                << "    Error reading file " << nlist << " (line " << il
-                << ").\n";
       fnlist.close();
-      return false;
+      throw Exception("Error reading file " + nlist + " (line " +
+                      std::to_string(il) + ")");
     }
     // Check synchronisation.
     if (inode - 1 != (int)m_nodes.size()) {
@@ -439,13 +431,10 @@ bool ComponentAnsys123::Initialise(const std::string& elist,
   std::cout << "    Read " << m_nodes.size() << " nodes from file " << nlist
             << ".\n";
   // Check number of nodes
-  if ((int)m_nodes.size() != highestnode) {
-    std::cerr << m_className << "::Initialise:\n"
-              << "    Number of nodes read (" << m_nodes.size() << ") on "
-              << nlist << "\n"
-              << "    does not match element list (" << highestnode << ").\n";
-    return false;
-  }
+  if ((int)m_nodes.size() != highestnode)
+    throw Exception("Number of nodes read (" + std::to_string(m_nodes.size()) +
+                    ") on " + nlist + " does not match element list (" +
+                    std::to_string(highestnode) + ")");
 
   if (!LoadPotentials(prnsol, m_pot)) return false;
 
@@ -458,10 +447,9 @@ bool ComponentAnsys123::LoadPotentials(const std::string prnsol,
                                        std::vector<double>& pot) {
   // Open the voltage list.
   std::ifstream fprnsol(prnsol);
-  if (!fprnsol) {
-    PrintCouldNotOpen("LoadPotentials", prnsol);
-    return false;
-  }
+  if (!fprnsol)
+    throw Exception("Could not open file " + prnsol +
+                    " for reading.\nThe file perhaps does not exist");
 
   pot.resize(m_nodes.size());
 
@@ -505,11 +493,9 @@ bool ComponentAnsys123::LoadPotentials(const std::string prnsol,
     double volt = ReadDouble(token, -1, readerror);
     // Check syntax
     if (readerror) {
-      std::cerr << m_className << "::LoadPotentials:\n"
-                << "    Error reading file " << prnsol << " (line << " << il
-                << ").\n";
       fprnsol.close();
-      return false;
+      throw Exception("Error reading file " + prnsol + " (line " +
+                      std::to_string(il) + ")");
     }
     // Check node number and store if OK.
     if (inode < 1 || inode > m_nodes.size()) {
@@ -532,24 +518,18 @@ bool ComponentAnsys123::LoadPotentials(const std::string prnsol,
   std::cout << "    Read " << nread << " potentials from file " << prnsol
             << ".\n";
   // Check number of nodes
-  if (nread != m_nodes.size()) {
-    std::cerr << m_className << "::LoadPotentials:\n"
-              << "    Number of nodes read (" << nread << ") on potential file "
-              << prnsol << "\n"
-              << "    does not match the node list (" << m_nodes.size()
-              << ").\n";
-    return false;
-  }
+  if (nread != m_nodes.size())
+    throw Exception("Number of nodes read (" + std::to_string(nread) +
+                    ") on potential file " + prnsol +
+                    " does not match the node list (" +
+                    std::to_string(m_nodes.size()) + ")");
   return true;
 }
 
 bool ComponentAnsys123::SetWeightingField(const std::string& prnsol,
                                           const std::string& label) {
-  if (!m_ready) {
-    PrintNotReady("SetWeightingField");
-    std::cerr << "    Weighting field cannot be added.\n";
-    return false;
-  }
+  if (!m_ready)
+    throw Exception("Map not available.\nWeighting field cannot be added");
 
   std::cout << m_className << "::SetWeightingField:\n"
             << "    Loading field map for electrode " << label << ".\n";

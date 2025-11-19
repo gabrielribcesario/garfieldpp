@@ -186,11 +186,7 @@ bool ComponentTcad3d::Interpolate(const double xin, const double yin,
 Medium* ComponentTcad3d::GetMedium(const double xin, const double yin,
                                    const double zin) {
   // Make sure the field map has been loaded.
-  if (!m_ready) {
-    std::cerr << m_className << "::GetMedium:\n"
-              << "    Field map not available for interpolation.\n";
-    return nullptr;
-  }
+  if (!m_ready) throw Exception("Field map not available for interpolation");
 
   std::array<double, 3> x = {xin, yin, zin};
   std::array<bool, 3> mirr = {false, false, false};
@@ -321,10 +317,7 @@ size_t ComponentTcad3d::FindElement(const double x, const double y,
 
 bool ComponentTcad3d::GetElement(const size_t i, double& vol, double& dmin,
                                  double& dmax, int& type) const {
-  if (i >= m_elements.size()) {
-    std::cerr << m_className << "::GetElement: Index out of range.\n";
-    return false;
-  }
+  if (i >= m_elements.size()) throw Exception("Index out of range");
 
   const Element& element = m_elements[i];
   type = element.type;

@@ -144,11 +144,8 @@ double ComponentParallelPlate::IntegratePromptPotential(const Electrode &el,
       return m_wpStripIntegral.Integral(0, upLim, m_precision);
       break;
     }
-    default: {
-      std::cerr << m_className << "::IntegratePromptPotential:\n"
-                << "    Unknown electrode type.\n";
-      return 0.;
-    }
+    default:
+      throw Exception("Unknown electrode type");
   }
 }
 
@@ -320,10 +317,8 @@ void ComponentParallelPlate::AddPixel(double x, double z, double lx_input,
 void ComponentParallelPlate::AddStrip(double z, double lz_input,
                                       const std::string &label, bool anode) {
   const auto it = std::find(m_readout.cbegin(), m_readout.cend(), label);
-  if (it != m_readout.end() && m_readout.size() > 0) {
-    std::cerr << m_className << "::AddStrip:\n"
-              << "Note that the label " << label << " is already in use.\n";
-  }
+  if (it != m_readout.end() && m_readout.size() > 0)
+    throw Exception("The label :" + label + " is already in use");
   Electrode strip;
   strip.label = label;
   strip.ind = structureelectrode::Strip;
@@ -340,10 +335,8 @@ void ComponentParallelPlate::AddStrip(double z, double lz_input,
 
 void ComponentParallelPlate::AddPlane(const std::string &label, bool anode) {
   const auto it = std::find(m_readout.cbegin(), m_readout.cend(), label);
-  if (it != m_readout.end() && m_readout.size() > 0) {
-    std::cerr << m_className << "::AddPlane:\n"
-              << "Note that the label " << label << " is already in use.\n";
-  }
+  if (it != m_readout.end() && m_readout.size() > 0)
+    throw Exception("The label :" + label + " is already in use");
   Electrode plate;
   plate.label = label;
   plate.ind = structureelectrode::Plane;
