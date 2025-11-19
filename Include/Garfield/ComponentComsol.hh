@@ -17,7 +17,7 @@ class ComponentComsol : public ComponentFieldMap {
   ComponentComsol();
   /// Constructor from file names.
   ComponentComsol(const std::string &mesh, const std::string &mplist,
-                  const std::string &field, const std::string &unit = "m");
+                  const std::string &field, std::string unit = "");
   /// Destructor.
   ~ComponentComsol() = default;
 
@@ -43,7 +43,7 @@ class ComponentComsol : public ComponentFieldMap {
   bool Initialise(const std::string &header = "mesh.mphtxt",
                   const std::string &mplist = "dielectrics.dat",
                   const std::string &field = "field.txt",
-                  const std::string &unit = "m");
+                  std::string unit = "");
 
   /// Import the weighting potential maps.
   bool SetWeightingPotential(const std::string &file, const std::string &label);

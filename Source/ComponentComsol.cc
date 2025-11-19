@@ -7,13 +7,9 @@
 #include <string>
 
 #include "Garfield/KDTree.hh"
+#include "Garfield/Utilities.hh"
 
 namespace {
-
-bool ends_with(std::string s, std::string t) {
-  if (!s.empty() && s.back() == '\r') s.pop_back();
-  return s.size() >= t.size() && s.substr(s.size() - t.size(), t.size()) == t;
-}
 
 bool isComment(const std::string &line) {
   if (line.empty()) return false;
@@ -46,7 +42,7 @@ ComponentComsol::ComponentComsol() : ComponentFieldMap("Comsol") {}
 ComponentComsol::ComponentComsol(const std::string &mesh,
                                  const std::string &mplist,
                                  const std::string &field,
-                                 const std::string &unit)
+                                 std::string unit)
     : ComponentFieldMap("Comsol") {
   Initialise(mesh, mplist, field, unit);
 }
@@ -54,12 +50,29 @@ ComponentComsol::ComponentComsol(const std::string &mesh,
 bool ComponentComsol::Initialise(const std::string &mesh,
                                  const std::string &mplist,
                                  const std::string &field,
-                                 const std::string &unit) {
+                                 std::string unit) {
   ComponentFieldMap::Reset();
 
   std::vector<int> nodeIndices;
 
   // Get the conversion factor to be applied to the coordinates.
+  if (unit == "") {
+    // Length unit not specified by the user. 
+    // Try to read it from the header of the "field" file. 
+    std::ifstream ff(field);
+    if (!ff) {
+      throw Exception("Could not open file " + field +
+                      " for reading.\nThe file perhaps does not exist");
+    }
+    for (std::string line; std::getline(ff, line);) {
+      if (!startsWith(line, "%")) break;
+      if (!startsWith(line, "% Length unit:")) continue;
+      auto words = tokenize(line);
+      if (words.size() != 4) break;
+      unit = words[3];
+    }
+    ff.close();
+  }
   m_unit = ScalingFactor(unit);
   if (m_unit <= 0.) {
     std::cerr << m_className << "::Initialise:\n    Unknown length unit "
@@ -119,8 +132,8 @@ bool ComponentComsol::Initialise(const std::string &mesh,
       fmesh.close();
       return false;
     }
-  } while (!ends_with(line, "# number of mesh points") &&
-           !ends_with(line, "# number of mesh vertices"));
+  } while (!endsWith(line, "# number of mesh points") &&
+           !endsWith(line, "# number of mesh vertices"));
 
   const int nNodes = std::stoi(line);
   int nInRange = 0;
@@ -166,7 +179,7 @@ bool ComponentComsol::Initialise(const std::string &mesh,
       fmesh.close();
       return false;
     }
-  } while (!ends_with(line, "# number of elements"));
+  } while (!endsWith(line, "# number of elements"));
 
   const int nElements = std::stoi(line);
   std::cout << m_className << "::Initialise: " << nElements << " elements.\n";
@@ -240,12 +253,6 @@ bool ComponentComsol::Initialise(const std::string &mesh,
                     " for reading.\nThe file perhaps does not exist");
 
   m_pot.resize(m_nodes.size());
-  const std::string hdr1 =
-      "% x                       y                        z                    "
-      "    V (V)";
-
-  const std::string hdr2 =
-      "% x             y              z              V (V)";
   do {
     if (!std::getline(ffield, line)) {
       std::cerr << m_className << "::Initialise:\n"
@@ -253,8 +260,7 @@ bool ComponentComsol::Initialise(const std::string &mesh,
       ffield.close();
       return false;
     }
-  } while (line.find(hdr1) == std::string::npos &&
-           line.find(hdr2) == std::string::npos);
+  } while (!startsWith(line, "% x"));
   std::istringstream sline(line);
   std::string token;
   sline >> token;  // %
