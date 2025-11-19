@@ -20,7 +20,7 @@ int main(int argc, char* argv[]) {
 
   // Load the field map.
   ComponentComsol fm;
-  fm.Initialise("mesh.mphtxt", "dielectrics.dat", "field.txt", "mm");
+  fm.Initialise("mesh.mphtxt", "dielectrics.dat", "field.txt");
   fm.EnableMirrorPeriodicityX();
   fm.EnableMirrorPeriodicityY();
   fm.PrintRange();
