@@ -37,6 +37,71 @@
 namespace neBEM {
 #endif
 
+/// Assign default values to some of the important global variables.
+int neBEMSetDefaults() {
+  neBEMState = 0;
+
+  NbVolumes = 2;
+  VolMax = 2;
+
+  NbPrimitives = 1;
+  MaxNbVertices = 4;
+
+  MinNbElementsOnLength = 1;
+  MaxNbElementsOnLength = 100;
+  ElementLengthRqstd = 100.0e-6;
+
+  NewModel = 1;
+  NewMesh = 1;
+  NewBC = 1;
+  NewPP = 1;
+  ModelCntr = 1;
+  MeshCntr = 1;
+  BCCntr = 1;
+  PPCntr = 1;
+
+  DebugLevel = 0;
+
+  LengthScale = 1.0;
+
+  TimeStep = 1;
+
+  strcpy(DeviceOutDir, "neBEMOut");
+
+  OptDeviceFile = 0;
+  strcpy(DeviceInputFile, "");
+
+  OptPrintPrimaryDetails = 0;
+  OptPrintVolumeDetails = 0;
+  OptPrintVertexAndNormal = 0;
+
+  OptGnuplot = 1;
+  OptGnuplotPrimitives = 1;
+  OptGnuplotElements = 1;
+  OptPrimitiveFiles = 1;
+  OptElementFiles = 1;
+
+  // Same directory can be used over and over again - BEWARE!
+  OptReuseDir = 1;
+
+  // Matrix inversion procedure => 0: LU, 1: SVD, 2:GSL
+  OptInvMatProc = 0;
+
+  OptValidateSolution = 0;
+  OptForceValidation = 0;
+  OptStorePrimitives = 1;
+  OptStoreElements = 1;
+  OptStoreInflMatrix = 0;
+  OptStoreInvMatrix = 1;
+  OptFormattedFile = 1;
+  OptUnformattedFile = 0;
+  OptRepeatLHMatrix = 0;
+
+  OptSystemChargeZero = 1;
+
+  return 0;
+}  // neBEMSetDefaults ends
+
 // Called from a code requesting neBEM services
 int neBEMInitialize(const neBEM::Functors &func) {
   // Version information

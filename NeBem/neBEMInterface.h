@@ -35,7 +35,7 @@ INTFACEGLOBAL int neBEMGetNbOfLines(const char *fname);
 INTFACEGLOBAL double neBEMChkInPoly(int nvert, Point3D node[], Point3D pt);
 
 // load default values of important global variables
-INTFACEGLOBAL int neBEMSetDefaults(void);
+INTFACEGLOBAL int neBEMSetDefaults();
 INTFACEGLOBAL int ReadInitFile(char filename[]);
 
 // Geometry details from files
