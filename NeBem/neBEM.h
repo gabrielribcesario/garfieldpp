@@ -4,6 +4,7 @@
 #ifndef _neBEM_H_
 #define _neBEM_H_
 
+#include "neBEMInterface.h"
 #ifdef DEFINE_neBEMGLOBAL
 #define neBEMGLOBAL
 #else
@@ -173,7 +174,6 @@ neBEMGLOBAL double LengthScale;
 
 // Variables to facilitate time stepping
 neBEMGLOBAL int TimeStep, EndOfTime;
-neBEMGLOBAL char TimeStr[256];
 
 // Outputs are written in various subdirectories.
 // DeviceOutDir:
@@ -301,12 +301,8 @@ neBEMGLOBAL double ComputeInfluence(int fld, int src, Point3D *localPt,
 neBEMGLOBAL double SatisfyValue(int src, Point3D *localPt);
 neBEMGLOBAL double SatisfyContinuity(int fld, int src, Point3D *localPt,
                                      DirnCosn3D *DirCos);
-// neBEMGLOBAL double EffectChUp(int caseid, int fld);
-neBEMGLOBAL double EffectChUp(int fld);
 neBEMGLOBAL double ValueChUp(int fld);
 neBEMGLOBAL double ContinuityChUp(int fld);
-// neBEMGLOBAL double EffectKnCh(int caseid, int fld);
-neBEMGLOBAL double EffectKnCh(int fld);
 neBEMGLOBAL double ValueKnCh(int fld);
 neBEMGLOBAL double ContinuityKnCh(int fld);
 
@@ -362,7 +358,7 @@ neBEMGLOBAL VoxelVol Voxel;
 
 // Compute flux components, potential and regions within the voxelized
 // volume and store them in an external file
-neBEMGLOBAL int VoxelFPR(void);
+neBEMGLOBAL int VoxelFPR(const Functors &);
 
 // Variables and functions related to output 3dMap for Garfield++
 neBEMGLOBAL int OptMap;
@@ -387,7 +383,7 @@ neBEMGLOBAL MapVol Map;
 
 // Compute flux components, potential and regions within the 3dMap volume
 // and store them in an external file
-neBEMGLOBAL int MapFPR(void);
+neBEMGLOBAL int MapFPR(const Functors &);
 
 // Variables and functions related to the FAST algorithm (physical potential
 // and fields)
@@ -453,9 +449,6 @@ neBEMGLOBAL int FastElePFAtPoint(Point3D *globalPt, double *Pot,
                                  Vector3D *Flux);
 neBEMGLOBAL int FastKnChPFAtPoint(Point3D *globalPt, double *Pot,
                                   Vector3D *Flux);
-
-// identify the pickup electrode
-neBEMGLOBAL int IdPkupElektrd;
 
 // variables related to FIXED weighting field
 neBEMGLOBAL int OptFixedWtField[MAXWtFld];
