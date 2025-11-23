@@ -571,17 +571,6 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
   if (signal) ComputeSignal(scale * seed.w, path);
   if (m_doInducedCharge) ComputeInducedCharge(scale * seed.w, path);
 
-  // Plot the drift line if requested.
-  if (m_viewer && !path.empty()) {
-    const size_t nP = path.size();
-    // Register the new drift line and get its ID.
-    const size_t id =
-        m_viewer->NewDriftLine(ptype, nP, seed.pt.x, seed.pt.y, seed.pt.z);
-    // Set the points along the trajectory.
-    for (size_t i = 0; i < nP; ++i) {
-      m_viewer->SetDriftLinePoint(id, i, path[i].x, path[i].y, path[i].z);
-    }
-  }
   return status;
 }
 
@@ -718,6 +707,17 @@ bool AvalancheMC::TransportParticles(std::vector<Seed>& stack, const bool withE,
       std::vector<Point> path;
       const int status = DriftLine(seed, path, secondaries, aval, signal);
       if (path.empty()) continue;
+      // Plot the drift line if requested.
+      if (m_viewer) {
+        const size_t nP = path.size();
+        // Register the new drift line and get its ID.
+        const size_t id =
+          m_viewer->NewDriftLine(ptype, nP, seed.pt.x, seed.pt.y, seed.pt.z);
+        // Set the points along the trajectory.
+        for (size_t i = 0; i < nP; ++i) {
+          m_viewer->SetDriftLinePoint(id, i, path[i].x, path[i].y, path[i].z);
+        }
+      }
       EndPoint p;
       p.status = status;
       if (m_storeDriftLines) {
