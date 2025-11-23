@@ -9,7 +9,6 @@
 #include <set>
 #include <vector>
 
-#include "Garfield/Exceptions.hh"
 #include "Garfield/GarfieldConstants.hh"
 #include "Garfield/Geometry.hh"
 #include "Garfield/Medium.hh"
@@ -377,6 +376,8 @@ bool Equal(const Garfield::Panel& panel1, const Garfield::Panel& panel2,
 }  // namespace
 
 namespace Garfield {
+
+ComponentNeBem3d* gComponentNeBem3d = nullptr;
 
 ComponentNeBem3d::ComponentNeBem3d() : Component("NeBem3d") {
   m_optWtFldFastVol.assign(MAXWtFld, 0);
@@ -935,210 +936,6 @@ bool ComponentNeBem3d::GetPeriodicityZ(double& s) const {
   return true;
 }
 
-neBEM::Functors ComponentNeBem3d::SetupFunctors() {
-  neBEM::Functors func;
-  // dumb functions
-  func.neBEMGetInputsFromFiles = [this]() { return 0; };
-
-  /// Return the number of primitives.
-  func.neBEMGetNbPrimitives = [this]() {
-    return this->GetNumberOfPrimitives();
-  };
-
-  /// Return one primitive at a time.
-  func.neBEMGetPrimitive = [this](int prim, int* nvertex, double xvert[],
-                                  double yvert[], double zvert[], double* xnorm,
-                                  double* ynorm, double* znorm, int* volref1,
-                                  int* volref2) {
-    if (prim < 1) return -1;
-    double a = 0., b = 0., c = 0.;
-    std::vector<double> xv;
-    std::vector<double> yv;
-    std::vector<double> zv;
-    int vol1 = 0, vol2 = 0;
-    if (!this->GetPrimitive(prim - 1, a, b, c, xv, yv, zv, vol1, vol2)) {
-      return -1;
-    }
-    const size_t nv = xv.size();
-    *nvertex = nv;
-    for (size_t i = 0; i < nv; ++i) {
-      // Convert from cm to m.
-      xvert[i] = 0.01 * xv[i];
-      yvert[i] = 0.01 * yv[i];
-      zvert[i] = 0.01 * zv[i];
-    }
-    *xnorm = a;
-    *ynorm = b;
-    *znorm = c;
-    if (nv == 2) *xnorm *= 0.01;
-    *volref1 = vol1;
-    *volref2 = vol2;
-    return 0;
-  };
-
-  /// Return information about periodicities.
-  /// ix: 0 = no periodicity in x,
-  ///     1 = simple periodicity of length sx,
-  ///     2 = mirror periodicity of length sx,
-  ///     3 = axial periodicity around x with sector angle sx,
-  ///     4 = rotational symmetry around x
-  /// jx: number of periodic copies internally in neBEM
-  func.neBEMGetPeriodicities = [this](int prim, int* ix, int* jx, double* sx,
-                                      int* iy, int* jy, double* sy, int* iz,
-                                      int* jz, double* sz) {
-    *ix = 0;
-    *iy = 0;
-    *iz = 0;
-    bool perx = false, pery = false, perz = false;
-    this->IsPeriodic(perx, pery, perz);
-    if (perx) *ix = 1;
-    if (pery) *iy = 1;
-    if (perz) *iz = 1;
-    this->IsMirrorPeriodic(perx, pery, perz);
-    if (perx) *ix = 2;
-    if (pery) *iy = 2;
-    if (perz) *iz = 2;
-    *sx = 0.;
-    *sy = 0.;
-    *sz = 0.;
-    if (*ix > 0) this->GetPeriodicityX(*sx);
-    if (*iy > 0) this->GetPeriodicityY(*sy);
-    if (*iz > 0) this->GetPeriodicityZ(*sz);
-    // Convert from cm to m.
-    *sx *= 0.01;
-    *sy *= 0.01;
-    *sz *= 0.01;
-    *jx = 0;
-    *jy = 0;
-    *jz = 0;
-    if (*ix > 0 || *iy > 0 || *iz > 0) {
-      std::size_t nx = 0, ny = 0, nz = 0;
-      this->GetPeriodicCopies(nx, ny, nz);
-      *jx = nx;
-      *jy = ny;
-      *jz = nz;
-    }
-    return 0;
-  };
-
-  /// Return information about mirror periodicity.
-  /// ix: 0 = no mirror in x,
-  ///     1 = producing charge density of opposite sign (infinite cond plane)
-  ///     2 = producing charge density of same sign
-  /// jx: not used at present
-  /// sx: x distance of the mirror from origin
-  func.neBEMGetMirror = [this](int prim, int* ix, int* jx, double* sx, int* iy,
-                               int* jy, double* sy, int* iz, int* jz,
-                               double* sz) {
-    *jx = *jy = *jz = 0;
-    bool perx = false, pery = false, perz = false;
-    this->IsMirrorPeriodic(perx, pery, perz);
-    // Only one reflection is allowed at present.
-    *ix = *iy = *iz = 0;
-    if (perx) {
-      *ix = 2;
-    } else if (pery) {
-      *iy = 2;
-    } else if (perz) {
-      *iz = 2;
-    }
-    // Mirror assumed to be passing through the origin.
-    *sx = *sy = *sz = 0.;
-    return 0;
-  };
-
-  /// Return infinite (bounding) conductors if any.
-  /// ixmin=0: lower x-plane does not exist
-  /// ixmin=1: lower x-plane does exist
-  /// cxmin: coordinate of lower x-plane
-  /// vxmin: potential of lower x-plane
-  /// Similar for ixmax, iymin, iymax, izmin, izmax
-  func.neBEMGetBoundingPlanes =
-      [this](int* ixmin, double* cxmin, double* vxmin, int* ixmax,
-             double* cxmax, double* vxmax, int* iymin, double* cymin,
-             double* vymin, int* iymax, double* cymax, double* vymax,
-             int* izmin, double* czmin, double* vzmin, int* izmax,
-             double* czmax, double* vzmax) {
-        *ixmin = *ixmax = 0;
-        *vxmin = *vxmax = 0.;
-        *cxmin = *cxmax = 0.;
-        const std::size_t nx = this->GetNumberOfPlanesX();
-        for (std::size_t i = 0; i < nx; ++i) {
-          double x = 0., v = 0.;
-          this->GetPlaneX(i, x, v);
-          if (i == 0) {
-            *ixmin = 1;
-            *vxmin = v;
-            *cxmin = x;
-          } else {
-            *ixmax = 1;
-            *vxmax = v;
-            *cxmax = x;
-          }
-        }
-        *iymin = *iymax = 0;
-        *vymin = *vymax = 0.;
-        *cymin = *cymax = 0.;
-        const std::size_t ny = this->GetNumberOfPlanesY();
-        for (std::size_t i = 0; i < ny; ++i) {
-          double y = 0., v = 0.;
-          this->GetPlaneY(i, y, v);
-          if (i == 0) {
-            *iymin = 1;
-            *vymin = v;
-            *cymin = y;
-          } else {
-            *iymax = 1;
-            *vymax = v;
-            *cymax = y;
-          }
-        }
-        *izmin = *izmax = 0;
-        *vzmin = *vzmax = 0.;
-        *czmin = *czmax = 0.;
-        const std::size_t nz = this->GetNumberOfPlanesZ();
-        for (std::size_t i = 0; i < nz; ++i) {
-          double z = 0., v = 0.;
-          this->GetPlaneZ(i, z, v);
-          if (i == 0) {
-            *izmin = 1;
-            *vzmin = v;
-            *czmin = z;
-          } else {
-            *izmax = 1;
-            *vzmax = v;
-            *czmax = z;
-          }
-        }
-        // Convert from cm to m.
-        *cxmin *= 0.01;
-        *cxmax *= 0.01;
-        *cymin *= 0.01;
-        *cymax *= 0.01;
-        *czmin *= 0.01;
-        *czmax *= 0.01;
-
-        return 0;
-      };
-
-  /// Return information about a volume.
-  func.neBEMVolumeDescription = [this](int vol, int* shape, int* material,
-                                       double* epsilon, double* potential,
-                                       double* charg, int* boundarytype) {
-    if (!this->GetVolume(vol, *shape, *material, *epsilon, *potential, *charg,
-                         *boundarytype)) {
-      return 0;
-    }
-    return 1;
-  };
-
-  /// Return the volume in which a point is located.
-  func.neBEMVolumePoint = [this](double x, double y, double z) {
-    return this->GetVolume(100. * x, 100. * y, 100. * z);
-  };
-  return func;
-}
-
 bool ComponentNeBem3d::Initialise() {
   // Reset the lists.
   m_primitives.clear();
@@ -1637,13 +1434,14 @@ bool ComponentNeBem3d::Initialise() {
   neBEM::OptKnCh = m_optKnownCharge;
   // Charging up options
   neBEM::OptChargingUp = m_optChargingUp;
-  neBEM::Functors func = SetupFunctors();
+
   // Initialize neBEM
-  if (neBEM::neBEMInitialize(func) != 0) {
+  if (neBEM::neBEMInitialize() != 0) {
     std::cerr << m_className << "::Initialise:\n"
               << "    Initialising neBEM failed.\n";
     return false;
   }
+  gComponentNeBem3d = this;
 
   // Discretization related
   neBEM::MinNbElementsOnLength = m_minNbElementsOnLength;
@@ -1691,10 +1489,12 @@ bool ComponentNeBem3d::Initialise() {
   if (neBEM::WtFieldChDen != NULL) {
     neBEM::neBEMDeleteAllWeightingFields();
   }
-
   // Transfer the geometry.
-  if (neBEM::neBEMReadGeometry(func) != 0)
-    throw Exception("Transferring the geometry to neBEM failed");
+  if (neBEM::neBEMReadGeometry() != 0) {
+    std::cerr << m_className << "::Initialise:\n"
+              << "    Transferring the geometry to neBEM failed.\n";
+    return false;
+  }
 
   // Discretization.
   int** elementNbs = neBEM::imatrix(1, neBEM::NbPrimitives, 1, 2);
@@ -1792,7 +1592,7 @@ bool ComponentNeBem3d::Initialise() {
               << "    Setting the boundary and initial conditions failed.\n";
     return false;
   }
-  if (neBEM::neBEMSolve(func) != 0) {
+  if (neBEM::neBEMSolve() != 0) {
     std::cerr << m_className << "::Initialise: Solution failed.\n";
     return false;
   }

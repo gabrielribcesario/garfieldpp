@@ -10,8 +10,8 @@
 #include <time.h>
 
 #include "Vector.h"
+
 #ifdef __cplusplus
-#include <functional>
 namespace neBEM {
 #endif
 
@@ -35,79 +35,62 @@ INTFACEGLOBAL int neBEMGetNbOfLines(const char *fname);
 INTFACEGLOBAL double neBEMChkInPoly(int nvert, Point3D node[], Point3D pt);
 
 // load default values of important global variables
-INTFACEGLOBAL int neBEMSetDefaults();
+INTFACEGLOBAL int neBEMSetDefaults(void);
 INTFACEGLOBAL int ReadInitFile(char filename[]);
 
 // Geometry details from files
 // Maintains compatilibity with the older approach
 INTFACEGLOBAL int OptDeviceFile;
 INTFACEGLOBAL char DeviceInputFile[256];
-// INTFACEGLOBAL int neBEMGetInputsFromFiles(void);
+INTFACEGLOBAL int neBEMGetInputsFromFiles(void);
 
 // Number of threads requested
 INTFACEGLOBAL int NbThreads;
 
+INTFACEGLOBAL int neBEMInitialize(void);
 INTFACEGLOBAL int OptPrintPrimaryDetails, OptPrintVolumeDetails;
 
 INTFACEGLOBAL int OptGnuplot, OptGnuplotPrimitives, OptGnuplotElements;
 
-INTFACEGLOBAL int OptPrintVertexAndNormal, OptPrimitiveFiles;
-
-struct Functors {
-#ifdef __cplusplus
-  std::function<std::size_t()> neBEMGetNbPrimitives;
-  std::function<int(int prim, int *nvertex, double xvert[], double yvert[],
-                    double zvert[], double *xnorm, double *ynorm, double *znorm,
-                    int *volref1, int *volref2)>
-      neBEMGetPrimitive;
-  std::function<int(int prim, int *ix, int *jx, double *sx, int *iy, int *jy,
-                    double *sy, int *iz, int *jz, double *sz)>
-      neBEMGetPeriodicities;
-  std::function<int(int prim, int *ix, int *jx, double *sx, int *iy, int *jy,
-                    double *sy, int *iz, int *jz, double *sz)>
-      neBEMGetMirror;
-  std::function<int(int *ixmin, double *cxmin, double *vxmin, int *ixmax,
-                    double *cxmax, double *vxmax, int *iymin, double *cymin,
-                    double *vymin, int *iymax, double *cymax, double *vymax,
-                    int *izmin, double *czmin, double *vzmin, int *izmax,
-                    double *czmax, double *vzmax)>
-      neBEMGetBoundingPlanes;
-  std::function<int(int ivol, int *shape, int *material, double *epsilon,
-                    double *potential, double *charge, int *boundarytype)>
-      neBEMVolumeDescription;
-  std::function<int(double x, double y, double z)> neBEMVolumePoint;
-  std::function<int(void)> neBEMGetInputsFromFiles;
-#else
-  int (*neBEMGetNbPrimitives)() = NULL;
-  int (*neBEMGetPrimitive)(int prim, int *nvertex, double xvert[],
-                           double yvert[], double zvert[], double *xnorm,
-                           double *ynorm, double *znorm, int *volref1,
-                           int *volref2) = NULL;
-  int (*neBEMGetPeriodicities)(int prim, int *ix, int *jx, double *sx, int *iy,
-                               int *jy, double *sy, int *iz, int *jz,
-                               double *sz) = NULL;
-  int (*neBEMGetMirror)(int prim, int *ix, int *jx, double *sx, int *iy,
-                        int *jy, double *sy, int *iz, int *jz,
-                        double *sz) = NULL;
-  int (*neBEMGetBoundingPlanes)(int *ixmin, double *cxmin, double *vxmin,
-                                int *ixmax, double *cxmax, double *vxmax,
-                                int *iymin, double *cymin, double *vymin,
-                                int *iymax, double *cymax, double *vymax,
-                                int *izmin, double *czmin, double *vzmin,
-                                int *izmax, double *czmax,
-                                double *vzmax) = NULL;
-  int (*neBEMVolumeDescription)(int ivol, int *shape, int *material,
-                                double *epsilon, double *potential,
-                                double *charge, int *boundarytype) = NULL;
-  int (*neBEMVolumePoint)(double x, double y, double z) = NULL;
-  int (*neBEMGetInputsFromFiles)(void) = NULL;
-#endif
-};
-
 // Geometry from Garfield or some other Pre-processor
-INTFACEGLOBAL int neBEMReadGeometry(const Functors &);
+INTFACEGLOBAL int neBEMReadGeometry(void);
 
-INTFACEGLOBAL int neBEMInitialize(const Functors &);
+INTFACEGLOBAL int neBEMGetNbPrimitives(void);
+
+INTFACEGLOBAL int OptPrintVertexAndNormal, OptPrimitiveFiles;
+INTFACEGLOBAL int neBEMGetPrimitive(int prim, int *nvertex, double xvert[],
+                                    double yvert[], double zvert[],
+                                    double *xnorm, double *ynorm, double *znorm,
+                                    int *volref1, int *volref2);
+
+INTFACEGLOBAL int neBEMVolumeDescription(int ivol, int *shape, int *material,
+                                         double *epsilon, double *potential,
+                                         double *charge, int *boundarytype);
+
+INTFACEGLOBAL int neBEMVolumePoint(double x, double y, double z);
+
+INTFACEGLOBAL void neBEMVolumePrimitives(int volume, int *nprim,
+                                         int primlist[]);
+
+// Periodicity information from Garfield
+// int prim introduced since V1.03 to allow different periodicities for
+// different primitives
+INTFACEGLOBAL int neBEMGetPeriodicities(int prim, int *ix, int *jx, double *sx,
+                                        int *iy, int *jy, double *sy, int *iz,
+                                        int *jz, double *sz);
+
+// Mirror information from Garfield
+// different mirror properties for different primtives are allowed
+INTFACEGLOBAL int neBEMGetMirror(int prim, int *ix, int *jx, double *sx,
+                                 int *iy, int *jy, double *sy, int *iz, int *jz,
+                                 double *sz);
+
+// Bounding plane information from Garfield
+INTFACEGLOBAL int neBEMGetBoundingPlanes(
+    int *ixmin, double *cxmin, double *vxmin, int *ixmax, double *cxmax,
+    double *vxmax, int *iymin, double *cymin, double *vymin, int *iymax,
+    double *cymax, double *vymax, int *izmin, double *czmin, double *vzmin,
+    int *izmax, double *czmax, double *vzmax);
 
 // argument: array containing segment nbs in each dirn
 INTFACEGLOBAL int OptElementFiles;
@@ -117,7 +100,7 @@ INTFACEGLOBAL int neBEMDiscretize(int **elementNbs);
 INTFACEGLOBAL int neBEMBoundaryInitialConditions(void);
 
 // argument: status of matrix inversion (0: not inverted; 1: inverted)
-INTFACEGLOBAL int neBEMSolve(const Functors &);
+INTFACEGLOBAL int neBEMSolve(void);
 
 // arguments: a 3D point, potential and flux vector, the last two to be
 // returned by the function
@@ -159,7 +142,7 @@ INTFACEGLOBAL int CreateDirStr(void);
 
 // Read-Write Primitives and Elements
 INTFACEGLOBAL int WritePrimitives(void);
-INTFACEGLOBAL int ReadPrimitives(const Functors &);
+INTFACEGLOBAL int ReadPrimitives(void);
 INTFACEGLOBAL int WriteElements(void);
 INTFACEGLOBAL int ReadElements(void);
 

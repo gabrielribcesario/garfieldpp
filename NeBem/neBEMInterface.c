@@ -37,73 +37,8 @@
 namespace neBEM {
 #endif
 
-/// Assign default values to some of the important global variables.
-int neBEMSetDefaults() {
-  neBEMState = 0;
-
-  NbVolumes = 2;
-  VolMax = 2;
-
-  NbPrimitives = 1;
-  MaxNbVertices = 4;
-
-  MinNbElementsOnLength = 1;
-  MaxNbElementsOnLength = 100;
-  ElementLengthRqstd = 100.0e-6;
-
-  NewModel = 1;
-  NewMesh = 1;
-  NewBC = 1;
-  NewPP = 1;
-  ModelCntr = 1;
-  MeshCntr = 1;
-  BCCntr = 1;
-  PPCntr = 1;
-
-  DebugLevel = 0;
-
-  LengthScale = 1.0;
-
-  TimeStep = 1;
-
-  strcpy(DeviceOutDir, "neBEMOut");
-
-  OptDeviceFile = 0;
-  strcpy(DeviceInputFile, "");
-
-  OptPrintPrimaryDetails = 0;
-  OptPrintVolumeDetails = 0;
-  OptPrintVertexAndNormal = 0;
-
-  OptGnuplot = 1;
-  OptGnuplotPrimitives = 1;
-  OptGnuplotElements = 1;
-  OptPrimitiveFiles = 1;
-  OptElementFiles = 1;
-
-  // Same directory can be used over and over again - BEWARE!
-  OptReuseDir = 1;
-
-  // Matrix inversion procedure => 0: LU, 1: SVD, 2:GSL
-  OptInvMatProc = 0;
-
-  OptValidateSolution = 0;
-  OptForceValidation = 0;
-  OptStorePrimitives = 1;
-  OptStoreElements = 1;
-  OptStoreInflMatrix = 0;
-  OptStoreInvMatrix = 1;
-  OptFormattedFile = 1;
-  OptUnformattedFile = 0;
-  OptRepeatLHMatrix = 0;
-
-  OptSystemChargeZero = 1;
-
-  return 0;
-}  // neBEMSetDefaults ends
-
 // Called from a code requesting neBEM services
-int neBEMInitialize(const neBEM::Functors &func) {
+int neBEMInitialize(void) {
   // Version information
   strcpy(neBEMVersion, "1.9.09");
   strcpy(ISLESVersion, "1.4.9");
@@ -130,7 +65,7 @@ int neBEMInitialize(const neBEM::Functors &func) {
   // set according to these files, as was customary in the previous versions
   if (OptDeviceFile) {
     printf("Reading geometry details from %s\n", DeviceInputFile);
-    fstatus = func.neBEMGetInputsFromFiles();
+    fstatus = neBEMGetInputsFromFiles();
     if (fstatus != 0) {
       printf("neBEMInitialize: neBEMGetInputsFromFiles failed.\n");
       return -1;
@@ -369,7 +304,7 @@ int neBEMInitialize(const neBEM::Functors &func) {
 // Now Garfield can pass parameters directly to neBEM and, hence, these
 // variables have become redundant.
 // They are likely to be removed in near future.
-int neBEMReadGeometry(const Functors &func) {
+int neBEMReadGeometry(void) {
   int dbgFn = 0;
   int fstatus;
 
@@ -377,7 +312,7 @@ int neBEMReadGeometry(const Functors &func) {
 
   // For a model that was defined before and for which data was stored in a file
   if ((!NewModel) && (!NewBC) && (OptStorePrimitives)) {
-    fstatus = ReadPrimitives(func);
+    fstatus = ReadPrimitives();
     if (fstatus) {
       printf("neBEMReadGeometry: ReadPrimitives failed.\n");
       return -1;
@@ -393,7 +328,7 @@ int neBEMReadGeometry(const Functors &func) {
     return -1;
   }
   printf("neBEMReadGeometry: Retrieving geometry...\n");
-  NbPrimitives = func.neBEMGetNbPrimitives();
+  NbPrimitives = neBEMGetNbPrimitives();
 
   if (NbPrimitives == 0) {
     // nothing to do - return control to calling routine
@@ -490,13 +425,12 @@ int neBEMReadGeometry(const Functors &func) {
     // Normal vector (in case of wire, radius is read as xnorm).
     double xnorm, ynorm, znorm;
 #ifdef __cplusplus
-    fstatus = func.neBEMGetPrimitive(prim, &nvertex, xvert.data(), yvert.data(),
-                                     zvert.data(), &xnorm, &ynorm, &znorm,
-                                     &volref1, &volref2);
+    fstatus = neBEMGetPrimitive(prim, &nvertex, xvert.data(), yvert.data(),
+                                zvert.data(), &xnorm, &ynorm, &znorm, &volref1,
+                                &volref2);
 #else
-    fstatus =
-        func.neBEMGetPrimitive(prim, &nvertex, xvert, yvert, zvert, &xnorm,
-                               &ynorm, &znorm, &volref1, &volref2);
+    fstatus = neBEMGetPrimitive(prim, &nvertex, xvert, yvert, zvert, &xnorm,
+                                &ynorm, &znorm, &volref1, &volref2);
 #endif
     if (fstatus != 0) {
       printf("neBEMReadGeometry: neBEMGetPrimitive failed.\n");
@@ -563,8 +497,8 @@ int neBEMReadGeometry(const Functors &func) {
     }
     int shape1, material1, boundarytype1;
     double eps1, potential1, charge1;
-    func.neBEMVolumeDescription(volref1, &shape1, &material1, &eps1,
-                                &potential1, &charge1, &boundarytype1);
+    neBEMVolumeDescription(volref1, &shape1, &material1, &eps1, &potential1,
+                           &charge1, &boundarytype1);
     if (OptPrintVolumeDetails) {
       printf("\tvolref1: %d\n", volref1);
       printf("\t\tboundarytype1: %d, shape1: %d, material1: %d\n",
@@ -583,8 +517,8 @@ int neBEMReadGeometry(const Functors &func) {
       charge2 = 0.0;
       boundarytype2 = 0;
     } else {
-      func.neBEMVolumeDescription(volref2, &shape2, &material2, &eps2,
-                                  &potential2, &charge2, &boundarytype2);
+      neBEMVolumeDescription(volref2, &shape2, &material2, &eps2, &potential2,
+                             &charge2, &boundarytype2);
     }
     if (OptPrintVolumeDetails) {
       printf("\tvolref2: %d\n", volref2);
@@ -820,8 +754,8 @@ int neBEMReadGeometry(const Functors &func) {
       int ix, iy, iz;
       int jx, jy, jz;
       double sx, sy, sz;
-      fstatus = func.neBEMGetPeriodicities(prim, &ix, &jx, &sx, &iy, &jy, &sy,
-                                           &iz, &jz, &sz);
+      fstatus = neBEMGetPeriodicities(prim, &ix, &jx, &sx, &iy, &jy, &sy, &iz,
+                                      &jz, &sz);
       if (fstatus != 0) {
         printf("neBEMReadGeometry: neBEMGetPeriodicities failed.\n");
         return -1;
@@ -876,8 +810,8 @@ int neBEMReadGeometry(const Functors &func) {
       int ix, iy, iz;
       int jx, jy, jz;  // not used at present
       double sx, sy, sz;
-      fstatus = func.neBEMGetMirror(prim, &ix, &jx, &sx, &iy, &jy, &sy, &iz,
-                                    &jz, &sz);
+      fstatus =
+          neBEMGetMirror(prim, &ix, &jx, &sx, &iy, &jy, &sy, &iz, &jz, &sz);
       if (fstatus != 0) {
         printf("neBEMReadGeometry: neBEMGetMirror failed.\n");
         return -1;
@@ -928,7 +862,7 @@ int neBEMReadGeometry(const Functors &func) {
     int ixmin, ixmax, iymin, iymax, izmin, izmax;
     double cxmin, cxmax, cymin, cymax, czmin, czmax;
     double vxmin, vxmax, vymin, vymax, vzmin, vzmax;
-    fstatus = func.neBEMGetBoundingPlanes(
+    fstatus = neBEMGetBoundingPlanes(
         &ixmin, &cxmin, &vxmin, &ixmax, &cxmax, &vxmax, &iymin, &cymin, &vymin,
         &iymax, &cymax, &vymax, &izmin, &czmin, &vzmin, &izmax, &czmax, &vzmax);
     if (fstatus != 0) {
@@ -994,9 +928,9 @@ int neBEMReadGeometry(const Functors &func) {
   volCharge = dvector(0, VolMax);
   volBoundaryType = ivector(0, VolMax);
   for (int volref = 0; volref <= VolMax; ++volref) {
-    func.neBEMVolumeDescription(volref, &volShape[volref], &volMaterial[volref],
-                                &volEpsilon[volref], &volPotential[volref],
-                                &volCharge[volref], &volBoundaryType[volref]);
+    neBEMVolumeDescription(volref, &volShape[volref], &volMaterial[volref],
+                           &volEpsilon[volref], &volPotential[volref],
+                           &volCharge[volref], &volBoundaryType[volref]);
     if (dbgFn) {
       printf("volref: %d\n", volref);
       printf("shape: %d,  material: %d\n", volShape[volref],
@@ -1435,8 +1369,8 @@ int neBEMReadGeometry(const Functors &func) {
     //                     from 11 to 20 are dielectrics
     int shape, material, boundarytype;
     double epsilon, potential, charge;
-    func.neBEMVolumeDescription(volume, &shape, &material, &epsilon, &potential,
-                                &charge, &boundarytype);
+    neBEMVolumeDescription(volume, &shape, &material, &epsilon, &potential,
+                           &charge, &boundarytype);
 
     char strVolNb[11];
     snprintf(strVolNb, 11, "%d", volume);
@@ -1777,7 +1711,7 @@ int neBEMBoundaryInitialConditions(void) {
 //               for a solution that was computed before.
 // PPCntr: numbers different post-processes for a given solution resulting from
 //         a given set of preceding conditions.
-int neBEMSolve(const neBEM::Functors &func) {
+int neBEMSolve(void) {
   int dbgFn = 0;
 
   clock_t startSolveClock = clock();
@@ -1836,7 +1770,7 @@ int neBEMSolve(const neBEM::Functors &func) {
   // Prepare voxelized data that will be exported to Garfield++
   if (OptVoxel) {
     clock_t startVoxelClock = clock();
-    if (VoxelFPR(func) != 0) {
+    if (VoxelFPR() != 0) {
       printf("neBEMSolve: Failure computing VoxelFPR.\n");
       return -1;
     }
@@ -1848,7 +1782,7 @@ int neBEMSolve(const neBEM::Functors &func) {
   // Prepare 3dMap data that will be exported to Garfield++
   if (OptMap) {
     clock_t startMapClock = clock();
-    if (MapFPR(func) != 0) {
+    if (MapFPR() != 0) {
       printf("neBEMSolve: Failure computing MapFPR.\n");
       return -1;
     }
@@ -3157,7 +3091,7 @@ void WriteGnuplotOutput() {
   fclose(fgnuMesh);
 }
 
-int ReadPrimitives(const neBEM::Functors &func) {
+int ReadPrimitives(void) {
   int dbgFn = 0;
 
   char PrimitiveFile[256];
@@ -3252,9 +3186,9 @@ int ReadPrimitives(const neBEM::Functors &func) {
   volCharge = dvector(0, VolMax);
   volBoundaryType = ivector(0, VolMax);
   for (int volref = 0; volref <= VolMax; ++volref) {
-    func.neBEMVolumeDescription(volref, &volShape[volref], &volMaterial[volref],
-                                &volEpsilon[volref], &volPotential[volref],
-                                &volCharge[volref], &volBoundaryType[volref]);
+    neBEMVolumeDescription(volref, &volShape[volref], &volMaterial[volref],
+                           &volEpsilon[volref], &volPotential[volref],
+                           &volCharge[volref], &volBoundaryType[volref]);
     if (dbgFn) {
       printf("volref: %d\n", volref);
       printf("shape: %d,  material: %d\n", volShape[volref],
