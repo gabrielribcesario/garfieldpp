@@ -8,6 +8,7 @@ include(CMakeFindDependencyMacro)
 
 find_dependency(ROOT 6.0 COMPONENTS Geom Gdml)
 find_dependency(Magboltz)
+find_dependency(neBEM)
 
 if(@OpenMP_CXX_FOUND@)
   find_dependency(OpenMP)

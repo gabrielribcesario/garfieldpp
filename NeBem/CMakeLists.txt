@@ -1,3 +1,5 @@
+project(neBEM VERSION 1.9.09 LANGUAGES CXX)
+
 if(GARFIELD_WITH_GSL OR (GARFIELD_CXX_STANDARD LESS 17))
   unset(GARFIELD_WITH_GSL)
   unset(GARFIELD_WITH_GSL CACHE)
@@ -46,4 +48,8 @@ install(TARGETS neBEM
 install(EXPORT neBEMTargets
         FILE neBEMTargets.cmake
         NAMESPACE neBEM::
-        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/Garfield")
+        DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/neBEM")
+
+configure_package_config_file("${CMAKE_CURRENT_SOURCE_DIR}/cmake/neBEMConfig.cmake.in" "${CMAKE_CURRENT_BINARY_DIR}/generated/neBEMConfig.cmake" INSTALL_DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/neBEM")
+write_basic_package_version_file("${CMAKE_CURRENT_BINARY_DIR}/generated/neBEMConfigVersion.cmake" VERSION "${PROJECT_VERSION}" COMPATIBILITY SameMinorVersion)
+install(FILES "${CMAKE_CURRENT_BINARY_DIR}/generated/neBEMConfig.cmake" "${CMAKE_CURRENT_BINARY_DIR}/generated/neBEMConfigVersion.cmake" DESTINATION "${CMAKE_INSTALL_LIBDIR}/cmake/neBEM")
