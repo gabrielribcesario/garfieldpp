@@ -4,6 +4,7 @@
 
 #include <ctime>
 #include <iostream>
+#include <numeric>
 #include <vector>
 
 #include "Garfield/AvalancheGrid.hh"
@@ -24,54 +25,50 @@ int main(int argc, char *argv[]) {
   const bool debug = true;
   constexpr bool plotSignal = true;
 
-  // The geometry of the RPC.
-  const int N = 15;  // Total amount of layers inside the geometry
+  // Describe the geometry of the RPC.
 
   // Relative permitivity of the layers
   const double epMylar = 3.1;     // [1]
   const double epGlaverbel = 8.;  // [1]
   const double epWindow = 6.;     // [1]
   const double epGas = 1.;        // [1]
-
   std::vector<double> eps = {epMylar, epWindow,    epGas,  epGlaverbel,
                              epGas,   epGlaverbel, epGas,  epGlaverbel,
                              epGas,   epGlaverbel, epGas,  epGlaverbel,
                              epGas,   epWindow,    epMylar};
 
   // Thickness of the layers
-  const double dMylar = 0.035;      // [cm]
-  const double dGlaverbell = 0.07;  // [cm]
-  const double dWindow = 0.12;      // [cm]
-  const double dGas = 0.025;        // [cm]
-
-  std::vector<double> thickness = {dMylar, dWindow,     dGas,  dGlaverbell,
-                                   dGas,   dGlaverbell, dGas,  dGlaverbell,
-                                   dGas,   dGlaverbell, dGas,  dGlaverbell,
-                                   dGas,   dWindow,     dMylar};
-
-  double totalThickness = 0.81;
+  const double dMylar = 0.035;     // [cm]
+  const double dGlaverbel = 0.07;  // [cm]
+  const double dWindow = 0.12;     // [cm]
+  const double dGas = 0.025;       // [cm]
+  std::vector<double> thickness = {dMylar, dWindow,    dGas,  dGlaverbel,
+                                   dGas,   dGlaverbel, dGas,  dGlaverbel,
+                                   dGas,   dGlaverbel, dGas,  dGlaverbel,
+                                   dGas,   dWindow,    dMylar};
+  const double dTotal = std::accumulate(thickness.begin(), thickness.end(), 0.);
 
   // Applied potential
   const double voltage = -15e3;  // [V]
 
-  ComponentParallelPlate *RPC = new ComponentParallelPlate();
-  RPC->Setup(N, eps, thickness, voltage);
+  ComponentParallelPlate *rpc = new ComponentParallelPlate();
+  rpc->Setup(eps.size(), eps, thickness, voltage);
 
   // Adding a readout structure.
   const std::string label = "ReadoutPlane";
-  RPC->AddPlane(label);
+  rpc->AddPlane(label);
 
-  // Setup the gas, but one can also use a gasfile.
+  // Set up the gas (C2H2F4/iC4H10/SF6 90/5/5).
   MediumMagboltz gas;
-  gas.LoadGasFile("c2h2f4_ic4h10_sf6.gas");  // c2h2f4/ic4h10/sf6 90/5/5.
+  gas.LoadGasFile("c2h2f4_ic4h10_sf6.gas");
   gas.Initialise(true);
 
-  // Setting the drift medium.
-  RPC->SetMedium(&gas);
+  // Set the drift medium.
+  rpc->SetMedium(&gas);
 
   // Create the sensor.
-  Sensor sensor(RPC);
-  sensor.AddElectrode(RPC, label);
+  Sensor sensor(rpc);
+  sensor.AddElectrode(rpc, label);
 
   // Set the time bins.
   const std::size_t nTimeBins = 200;
@@ -80,22 +77,23 @@ int main(int argc, char *argv[]) {
   const double tstep = (tmax - tmin) / nTimeBins;
   sensor.SetTimeWindow(tmin, tstep, nTimeBins);
 
-  // Create the AvalancheMicroscopic.
+  // Use microscopic tracking for initial stage of the avalanche.
   AvalancheMicroscopic aval(&sensor);
-  // Set time window where the calculations will be done microscopically.
+  // Set time until which the calculations will be done microscopically.
   const double tMaxWindow = 0.1;
   aval.SetTimeWindow(0., tMaxWindow);
 
-  // Create the AvalancheGrid for grid-based avalanche calculations that are
-  // suited for constant drift fields. This class will take over the
-  // calculations of the microscopic class after the set time-window.
+  // Use a grid-based method for simulating the avalanche growth 
+  // after the initial stage.
   AvalancheGrid avalgrid(&sensor);
 
-  int steps = totalThickness * 1e4;
-  avalgrid.SetGrid(-0.05, 0.05, 5, 0.0, totalThickness, steps, -0.05, 0.05, 5);
+  const int nX = 5;
+  const int nZ = 5;
+  const double dY = 1.e-4;
+  const int nY = int(dTotal / dY);
+  avalgrid.SetGrid(-0.05, 0.05, nX, 0., dTotal, nY, -0.05, 0.05, nZ);
 
-  // Preparing the plotting of the induced charge and signal of the electrode
-  // readout.
+  // Prepare the plotting of the induced current and charge.
   ViewSignal *signalView = nullptr;
   TCanvas *cSignal = nullptr;
   if (plotSignal) {
@@ -117,25 +115,27 @@ int main(int argc, char *argv[]) {
   // Set the particle type and momentum [eV/c].
   track.SetParticle("pion");
   track.SetMomentum(7.e9);
+  track.CrossInactiveMedia(true);
 
-  // Setting the timer for the running time of the algorithm.
   std::clock_t start = std::clock();
 
+  // Start the track in the first gas layer.
+  const double y0 = dTotal - dMylar - dWindow;
   // Simulate a charged-particle track.
-  track.NewTrack(0, totalThickness, 0, 0, 0, -1, 0);
+  track.NewTrack(0, y0, 0, 0, 0, -1, 0);
   // Retrieve the clusters along the track.
   for (const auto &cluster : track.GetClusters()) {
     // Loop over the electrons in the cluster.
     for (const auto &electron : cluster.electrons) {
-      // Simulate the electron track
+      // Simulate an avalanche (until the set time window).
       aval.AvalancheElectron(electron.x, electron.y, electron.z, electron.t,
                              0.1, 0., 0., 0.);
-      // Stops calculation after tMaxWindow ns and import electrons in.
+      // Transfer the avalanche electrons to the grid.
       avalgrid.AddElectrons(&aval);
     }
   }
 
-  // Start grid based avalanche calculations starting from where the microsocpic
+  // Start grid based avalanche calculation starting from where the microsocpic
   // calculations stopped.
   LOG("Switching to grid based method.");
   avalgrid.StartGridAvalanche();
@@ -146,13 +146,13 @@ int main(int argc, char *argv[]) {
                  << "s to run.");
 
   if (plotSignal) {
-    // Plot signals
+    // Plot the induced current.
     signalView->PlotSignal(label);
     cSignal->Update();
     gSystem->ProcessEvents();
 
     sensor.ExportSignal(label, "Signal");
-    // Plot induced charge
+    // Plot the induced charge.
     sensor.IntegrateSignal(label);
     chargeView->PlotSignal(label);
     cCharge->Update();

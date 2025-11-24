@@ -315,6 +315,137 @@ double ****d4tensor(long nrl, long nrh, long ncl, long nch, long ndl, long ndh,
   return t;
 }
 
+/* from f4tensor2.c - inability to start from non-zero index
+double ****d4tensor(int nrl, int nrh, int ncl, int nch, int ndl, int ndh, int
+nsl, int nsh)
+// for example:  d4tensor(0,NX-1,0,NY-1,0,NZ-1,0,NS)
+// allocate a double 3tensor with range t[nrl..nrh][ncl..nch][ndl..ndh]
+{
+        int i,j,k,nrow=nrh-nrl+1,ncol=nch-ncl+1,ndep=ndh-ndl+1,nsext=nsh-nsl+1;
+        double ****tt;
+
+        // allocate pointers to pointers to rows
+        tt=(double ****) malloc((size_t)((nrow)*sizeof(double***)));
+        if (!tt) nrerror("allocation failure 1 in d4tensor()");
+        tt -= nrl;
+
+        // allocate pointers to rows and set pointers to them
+        tt[nrl]=(double ***) malloc((size_t)((nrow*ncol)*sizeof(double**)));
+        if (!tt[nrl]) nrerror("allocation failure 2 in d4tensor()");
+        tt[nrl] -= ncl;
+
+        // allocate rows and set pointers to them
+        tt[nrl][ncl]=(double **)
+malloc((size_t)((nrow*ncol*ndep)*sizeof(double*))); if (!tt[nrl][ncl])
+nrerror("allocation failure 3 in d4tensor()"); tt[nrl][ncl] -= ndl;
+
+        // allocate rows and set pointers to them
+        tt[nrl][ncl][ndl]=(double *)
+malloc((size_t)((nrow*ncol*ndep*nsext)*sizeof(double))); if (!tt[nrl][ncl][ndl])
+nrerror("allocation failure 4 in d4tensor()"); tt[nrl][ncl][ndl] -= nsl;
+
+
+        for(i=nrl+1;i<=nrh;i++) tt[i]=tt[i-1]+ncol;
+        //////////////////////////////////////////////////////////////
+        for(j=ncl+1;j<=nch;j++) tt[nrl][j]=tt[nrl][j-1]+ndep;
+        for(i=nrl+1;i<=nrh;i++)
+        {
+                tt[i][ncl]=tt[i-1][ncl]+ncol*ndep;
+        for(j=ncl+1;j<=nch;j++)
+                tt[i][j]=tt[i][j-1]+ndep;
+        }
+           ////////////////////////////////////////////////////////////////
+        for(k=ndl+1;k<=ndh;k++)  tt[nrl][ncl][k]=tt[nrl][ncl][k-1]+nsext;   //
+(0;0;0~ndh).
+
+                for(i=nrl+1;i<=nrh;i++) //  (1~nrh;0;0~ndh).
+                {
+              tt[i][ncl][ndl]=tt[i-1][ncl][ndl]+ncol*ndep*nsext;
+                        for(k=ndl+1;k<=ndh;k++)
+                          tt[i][ncl][k]=tt[i][ncl][k-1]+nsext;
+                }
+                for(j=ncl+1;j<=nch;j++) //   (0;1~nch;0~ndh).
+                {
+                  tt[nrl][j][ndl]=tt[nrl][j-1][ndl]+ndep*nsext;
+                        for(k=ndl+1;k<=ndh;k++)
+                          tt[nrl][j][k]=tt[nrl][j][k-1]+nsext;
+                }
+
+        for(i=nrl+1;i<=nrh;i++)                                               //
+(1~nrh;1~nch;0~ndh).
+        {
+      tt[i][ncl][ndl]=tt[i-1][ncl][ndl]+ncol*ndep*nsext;
+          for(j=ncl+1;j<=nch;j++)
+          {
+                  tt[i][j][ndl]=tt[i][j-1][ndl]+ndep*nsext;
+                for(k=ndl+1;k<=ndh;k++)
+                  tt[i][j][k]=tt[i][j][k-1]+nsext;
+          }
+        }
+        // return pointer to array of pointers to rows
+        return tt;
+}
+
+
+// original version
+double ****d4tensor(long nrl, long nrh, long ncl, long nch, long ndl, long
+ndh,long nd4l,long nd4h)
+
+// allocate a double d4tensor with range
+t[nrl..nrh][ncl..nch][ndl..ndh][nd4l..nd4h]
+{
+   long i, j, k, nrow=nrh-nrl+1, ncol=nch-ncl+1,
+ndep=ndh-ndl+1,nd4th=nd4h-nd4l+1; double ****t;
+
+   // allocate pointers to pointers to pointers to rows
+   t=(double ****) malloc((size_t)((nrow+NR_END)*sizeof(double***)));
+   if(!t) nrerror("allocation failure 1 in d4tensor()");
+   t += NR_END;
+   t -= nrl;
+
+   // allocate pointers to pointers to rows and set pointers to them
+   t[nrl]=(double ***) malloc((size_t)((nrow*ncol+NR_END)*sizeof(double**)));
+   if(!t[nrl]) nrerror("allocation failure 2 in d4tensor()");
+   t[nrl] += NR_END;
+   t[nrl] -= ncl;
+
+   // allocate pointers to rows and set pointers to them
+   t[nrl][ncl]=(double **)
+malloc((size_t)((nrow*ncol*ndep+NR_END)*sizeof(double*))); if(!t[nrl][ncl])
+nrerror("allocation failure 3 in d4tensor()"); t[nrl][ncl] += NR_END;
+   t[nrl][ncl] -= ndl;
+
+   // allocate  rows and set pointers to them
+   t[nrl][ncl][ndl]=(double *)
+malloc((size_t)((nrow*ncol*ndep*nd4th+NR_END)*sizeof(double)));
+   if(!t[nrl][ncl][ndl]) nrerror("allocation failure 4 in d4tensor()");
+   t[nrl][ncl][ndl] += NR_END;
+   t[nrl][ncl][ndl] -= nd4l;
+
+   for(k=ndl+1; k<=ndh; k++) t[nrl][ncl][k]=t[nrl][ncl][k-1]+nd4th;
+       for(j=ncl+1; j<=nch; j++)
+        {
+         t[nrl][j]=t[nrl][j-1]+ndep;
+         t[nrl][j][ndl]=t[nrl][j-1][ndl]+ndep*nd4th;
+         for(k=ndl+1; k<=ndh; k++)t[nrl][j][k]=t[nrl][j][k-1]+nd4th;
+        }
+     for(i=nrl+1; i<=nrh; i++)
+      {
+       t[i]=t[i-1]+ncol;
+       t[i][ncl]=t[i-1][ncl]+ncol*ndep;
+       for(j=ncl+1; j<=nch; j++)
+        {
+         t[i][j]=t[i][j-1]+ndep;
+         t[i][j][ndl]=t[i][j-1][ndl]+ndep*nd4th;
+         for(k=ndl+1; k<=ndh; k++)t[i][j][k]=t[i][j][k-1]+nd4th;
+        }
+
+      }
+   // return pointer to array of pointers to rows
+   return t;
+}
+*/
+
 /* free a float vector  allocated with vector() */
 void free_fvector(float *v, long nl, long /*nh*/) {
   free((FREE_ARG)(v + nl - NR_END));
@@ -395,6 +526,29 @@ void free_d4tensor(double ****t, long nrl, long /*nrh*/, long ncl, long /*nch*/,
   free((FREE_ARG)(t[nrl] + ncl - NR_END));
   free((FREE_ARG)(t + nrl - NR_END));
 }
+
+/* from f4tensor2.c - inability to start from non-zero index
+void free_d4tensor(double ****tt, int nrl, int nrh, int ncl, int nch,
+        int ndl, int ndh, int nsl, int nsh)
+// free a double d4tensor allocated by d4tensor()
+{
+        free((FREE_ARG) (tt[nrl][ncl][ndl]+nsl));
+        free((FREE_ARG) (tt[nrl][ncl]+ndl));
+        free((FREE_ARG) (tt[nrl]+ncl));
+        free((FREE_ARG) (tt+nrl));
+}
+
+// original version
+void free_d4tensor(double ****t,long nrl, long nrh, long ncl, long nch,
+                   long ndl, long ndh, long nd4l, long nd4h)
+// free a d4tensor allocated by d4tensor()
+{
+   free((FREE_ARG) (t[nrl][ncl][ndl]+nd4l-NR_END));
+   free((FREE_ARG) (t[nrl][ncl]+ndl-NR_END));
+   free((FREE_ARG) (t[nrl]+ncl-NR_END));
+   free((FREE_ARG) (t+nrl-NR_END));
+}
+*/
 
 #ifdef __cplusplus
 }  // namespace

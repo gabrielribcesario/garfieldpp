@@ -34,6 +34,11 @@ inline bool startsWith(const std::string& line, const std::string& s) {
   return (line.rfind(s, 0) == 0);
 }
 
+inline bool endsWith(std::string s, std::string t) {
+  if (!s.empty() && s.back() == '\r') s.pop_back();
+  return s.size() >= t.size() && s.substr(s.size() - t.size(), t.size()) == t;
+}
+
 }  // namespace Garfield
 
 #endif

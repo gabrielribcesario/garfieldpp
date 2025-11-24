@@ -10,10 +10,6 @@
 #include "Garfield/Component.hh"
 #include "Garfield/Solid.hh"
 
-namespace neBEM {
-struct Functors;
-}
-
 namespace Garfield {
 
 class Medium;
@@ -220,7 +216,6 @@ class ComponentNeBem3d : public Component {
   void UpdatePeriodicity() override;
 
  private:
-  neBEM::Functors SetupFunctors();
   struct Primitive {
     /// Perpendicular vector
     double a{0.};
@@ -426,6 +421,8 @@ class ComponentNeBem3d : public Component {
                            std::vector<Element>& elements) const;
   int InterfaceType(const Solid::BoundaryCondition bc) const;
 };
+
+extern ComponentNeBem3d* gComponentNeBem3d;
 
 }  // namespace Garfield
 

@@ -107,6 +107,10 @@ VGLOBAL Point3D TransformPoint3D(Point3D *initial, Point3D *NewOrigin,
 // Reflect a point using a mirror passing through the origin
 VGLOBAL Point3D ReflectPoint3DByMirrorAtOrigin(Point3D *p1, Vector3D *n);
 
+// Product of two matrices
+VGLOBAL double **MatrixProduct(int NbRows1, int NbCols1, double **Matrix1,
+                               int NbRows2, int NbCols2, double **Matrix2);
+
 #ifdef __cplusplus
 }  // namespace
 #endif
