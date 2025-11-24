@@ -1137,7 +1137,7 @@ int KnChPFAtPoint(Point3D *globalP, double *Potential, Vector3D *globalF) {
 }  // KnChPFAtPoint ends
 
 // Compute voxelized data for export to Garfield++
-int VoxelFPR(void) {
+int VoxelFPR(const neBEM::Functors &func) {
   int dbgFn = 0;
 
   printf(
@@ -1254,7 +1254,7 @@ int VoxelFPR(void) {
         point.Y = startY + (j - 1) * delY;
         point.Z = startZ + (k - 1) * delZ;
 
-        ivol = neBEMVolumePoint(point.X, point.Y, point.Z);
+        ivol = func.neBEMVolumePoint(point.X, point.Y, point.Z);
         /*
         volMaterial[ivol];	// region linked to material
         neBEMVolumeDescription(ivol, &vshp, &vmat, &veps, &vpot, &vq, &vtype);
@@ -1296,7 +1296,7 @@ int VoxelFPR(void) {
 // The 3dMap data for weighting field can be generated using the same function.
 // After creation, the exported file has to be properly
 // named and then imported by ComponentNeBem3dMap.
-int MapFPR(void) {
+int MapFPR(const neBEM::Functors &func) {
   int dbgFn = 0;
 
   printf("\nPhysical potential and field computation for 3dMap data export\n");
@@ -1453,7 +1453,7 @@ int MapFPR(void) {
         point.Y = startY + (j - 1) * delY;
         point.Z = startZ + (k - 1) * delZ;
 
-        int ivol = neBEMVolumePoint(point.X, point.Y, point.Z);
+        int ivol = func.neBEMVolumePoint(point.X, point.Y, point.Z);
         /*
         volMaterial[ivol];	// region linked to material
         neBEMVolumeDescription(ivol, &vshp, &vmat, &veps, &vpot, &vq, &vtype);
@@ -1614,7 +1614,7 @@ int MapFPR(void) {
           point.Y = startY + (j - 1) * delY;
           point.Z = startZ + (k - 1) * delZ;
 
-          int ivol = neBEMVolumePoint(point.X, point.Y, point.Z);
+          int ivol = func.neBEMVolumePoint(point.X, point.Y, point.Z);
           /*
           volMaterial[ivol];	// region linked to material
           neBEMVolumeDescription(ivol, &vshp, &vmat, &veps, &vpot, &vq, &vtype);
