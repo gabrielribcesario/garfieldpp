@@ -121,12 +121,6 @@ ISLESGLOBAL int ExactThinWire(double rW, double lW, double X, double Y,
 ISLESGLOBAL int ExactRingPF(double rW, Point3D localPt, double *potential,
                             Vector3D *Flux);
 
-// The point is passed in the local coordinate system, in the ECS of the disc
-// In the ECS, plane of the ring is r,theta (XY) and z is the ordinate
-// up and down of this plane.
-ISLESGLOBAL int ExactDiscPF(double rW, Point3D localPt, double *potential,
-                            Vector3D *Flux);
-
 // All coordinates and vectors are in the global co-ordinate system.
 // In case of area (both triangular and rectangular), it is assumed that
 // the +ve normal direction is obtained by

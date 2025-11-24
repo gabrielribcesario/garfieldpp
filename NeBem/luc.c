@@ -118,68 +118,6 @@ void lubksb(double **a, int n, int *index, double *b) {
   }
 }
 
-/*
-void main(void)
-{
-double	**a, **y, d, *col;
-int	n, i, j, *index;
-char	filename[50];
-FILE	*fp;
-
-printf("Give filename: ");
-scanf("%s", filename);
-fp = fopen(filename, "r");
-fscanf(fp, "%d", &n);
-a = dmatrix(1, n, 1, n);
-y = dmatrix(1, n, 1, n);
-col = dvector(1, n);
-index = ivector(1, n);
-for(i = 1; i <= n; ++i)
-        for(j = 1; j <= n; ++j)
-                fscanf(fp, "%le", &a[i][j]);
-fclose(fp);
-fp = fopen("luc1.out", "w");
-for(i = 1; i <= n; ++i)
-        {
-        for(j = 1; j <= n; ++j)
-                fprintf(fp, "%f ", a[i][j]);
-        fprintf(fp, "\n");
-        }
-fclose(fp);
-
-ludcmp(a, n, index, &d);	Decompose the matrix just once.
-
-fp = fopen("luc2.out", "w");
-for(i = 1; i <= n; ++i)
-        {
-        for(j = 1; j <= n; ++j)
-                fprintf(fp, "%f ", a[i][j]);
-        fprintf(fp, "\n");
-        }
-fclose(fp);
-
-for(j = 1; j <= n; j++)		Find inverse by columns.
-        {
-        for(i = 1; i <= n; i++)
-                col[i] = 0.0;
-        col[j] = 1.0;
-
-        lubksb(a, n, index, col);
-        for(i = 1; i <= n; i++)
-                y[i][j] = col[i];
-        }
-
-fp = fopen("luc.out", "w");
-for(i = 1; i <= n; ++i)
-        {
-        for(j = 1; j <= n; ++j)
-                fprintf(fp, "%f ", y[i][j]);
-        fprintf(fp, "\n");
-        }
-fclose(fp);
-}
-*/
-
 #ifdef __cplusplus
 }  // namespace
 #endif
