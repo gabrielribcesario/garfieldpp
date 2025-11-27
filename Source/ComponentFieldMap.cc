@@ -2231,7 +2231,7 @@ void ComponentFieldMap::UpdatePeriodicityCommon() {
   }
 
   // Not more than 1 rotational symmetry
-  if (m_symmetries.NumberOf(Symmetry::Type::Mirror) > 1) {
+  if (m_symmetries.NumberOf(Symmetry::Type::Rotation) > 1) {
     std::cerr << m_className << "::UpdatePeriodicityCommon:\n"
               << "    Only one rotational symmetry allowed; reset.\n";
 
