@@ -1506,40 +1506,40 @@ bool MediumMagboltz::Mixer(const bool verbose) {
       if (r > m_cfNull) m_cfNull = r;
     }
   }
-  
+
   // Reset the collision counters.
   if (m_nCollisionsDetailed.size() == 0) {
-      m_nCollisionsDetailed.assign(m_nTerms, 0);
-      m_nCollisions.fill(0);
+    m_nCollisionsDetailed.assign(m_nTerms, 0);
+    m_nCollisions.fill(0);
   } else if (m_nCollisionsDetailed.size() != m_nTerms) {
-      std::cout << m_className << "::Mixer:\n"
-                << "    Reset collision list\n";
+    std::cout << m_className << "::Mixer:\n"
+              << "    Reset collision list\n";
 
-      // Backup old counts
-      std::vector<std::size_t> h_nCollisionsDetailed = m_nCollisionsDetailed;
+    // Backup old counts
+    std::vector<std::size_t> h_nCollisionsDetailed = m_nCollisionsDetailed;
 
-      // Reset to new size
-      m_nCollisionsDetailed.assign(m_nTerms, 0);
+    // Reset to new size
+    m_nCollisionsDetailed.assign(m_nTerms, 0);
 
-      for (std::size_t il = 0; il < h_nCollisionsDetailed.size(); ++il) {
-          const std::string& desc = h_description[il];
+    for (std::size_t il = 0; il < h_nCollisionsDetailed.size(); ++il) {
+      const std::string& desc = h_description[il];
 
-          auto levelit = std::find(m_description.begin(), m_description.end(), desc);
+      auto levelit =
+          std::find(m_description.begin(), m_description.end(), desc);
 
-          if (levelit != m_description.end()) {
-              std::size_t levelS = std::distance(m_description.begin(), levelit);
-              // copy old count into new position
-              if (levelS < m_nCollisionsDetailed.size()) {
-                  m_nCollisionsDetailed[levelS] = h_nCollisionsDetailed[il];
-              }
-          } else {
-              std::cout << m_className << "::Mixer:\n"
-                        << "    level \"" << desc << "\" not found\n";
-          }
+      if (levelit != m_description.end()) {
+        std::size_t levelS = std::distance(m_description.begin(), levelit);
+        // copy old count into new position
+        if (levelS < m_nCollisionsDetailed.size()) {
+          m_nCollisionsDetailed[levelS] = h_nCollisionsDetailed[il];
+        }
+      } else {
+        std::cout << m_className << "::Mixer:\n"
+                  << "    level \"" << desc << "\" not found\n";
       }
+    }
   }
 
-  
   if (m_debug || verbose) {
     std::cout << m_className << "::Mixer:\n"
               << "    Energy [eV]    Collision Rate [ns-1]\n";
