@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "Garfield/Medium.hh"
+#include "Garfield/ViewBase.hh"
 
 namespace Garfield {
 
@@ -513,7 +514,7 @@ bool ComponentFieldMap::Check() {
 
   TH1F hAspectRatio("hAspectRatio", ";largest / smallest vertex distance;",
                     nBins, 0., 100.);
-
+  
   // Loop over all mesh elements.
   size_t nZero = 0;
   double rmin = 0., rmax = 0.;
@@ -550,6 +551,14 @@ bool ComponentFieldMap::Check() {
       std::cerr << "    Found " << nZero << " element(s) with zero surface.\n";
     }
   }
+
+  TH1F hNodePotentials("hNodePotentials", ";Node potential [V];", nBins, m_mapvmin, m_mapvmax);
+  // loop over all potentials
+  for (const auto& potential : m_pot) {
+    hNodePotentials.Fill(potential);
+  }
+  
+  SetDefaultStyle(true);
   TCanvas* c1 = new TCanvas("cAspectRatio", "Aspect ratio", 600, 600);
   c1->cd();
   hAspectRatio.DrawCopy();
@@ -558,7 +567,12 @@ bool ComponentFieldMap::Check() {
   c2->cd();
   hElementVolume.DrawCopy();
   c2->Update();
+  TCanvas* c3 = new TCanvas("cNodePotential", "Node Potentials", 600, 600);
+  c3->cd();
+  hNodePotentials.DrawCopy();
+  c3->Update();
 
+  
   // Printout.
   std::cout << m_className << "::Check:\n"
             << "                      Smallest     Largest\n";
