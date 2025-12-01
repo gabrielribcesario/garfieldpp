@@ -112,6 +112,26 @@ else()
   set(GARFIELD_CXX_STANDARD ${CMAKE_CXX_STANDARD})
 endif()
 
+# --- OpenMP for AppleClang on macOS -----------------------------------------
+if(APPLE AND CMAKE_CXX_COMPILER_ID MATCHES "Clang$")
+  # Use Homebrew libomp with AppleClang
+  # (requires `brew install libomp`)
+  set(OpenMP_C_FLAGS "-Xpreprocessor -fopenmp")
+  set(OpenMP_C_LIB_NAMES "omp")
+  set(OpenMP_omp_LIBRARY omp)
+
+  set(OpenMP_CXX_FLAGS "-Xpreprocessor -fopenmp")
+  set(OpenMP_CXX_LIB_NAMES "omp")
+  set(OpenMP_omp_LIBRARY omp)
+endif()
+
+# --- Homebrew libomp include path for AppleClang on macOS -------------------
+if(APPLE AND CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
+  # Adjust this if brew --prefix libomp gives a different path
+  include_directories("/opt/homebrew/opt/libomp/include")
+  link_directories("/opt/homebrew/opt/libomp/lib")
+endif()
+
 find_package(OpenMP)
 
 # Add Magboltz
