@@ -47,16 +47,11 @@ void ComponentChargedRing::ElectricField(const double x, const double y,
                                          double& ez, Medium*& m, int& status) {
   m = GetMedium(x, y, z);
   if (!m) {
-    // No medium at this point.
     status = -6;
     return;
   }
 
-  if (m->IsDriftable()) {
-    status = 0;
-  } else {
-    status = -5;
-  }
+  status = m->IsDriftable() ? 0 : -5;
 
   if (!m_bCentreSet) {
     std::cerr << m_className << "::ElectricField: Centre not set.\n";
@@ -64,19 +59,38 @@ void ComponentChargedRing::ElectricField(const double x, const double y,
   }
 
   // assume cylindrical axis is y rather than z
-  double dx = x - m_centre[0];
-  double dz = z - m_centre[1];
-  double r = std::sqrt(dx * dx + dz * dz);
-  double eFieldR = 0;
-  double eY_temp;
-  double eR_temp;
-  ey = 0;
+  const double dx = x - m_centre[0];
+  const double dz = z - m_centre[1];
+  const double r = std::sqrt(dx * dx + dz * dz);
 
-  for (const auto& ring : m_vRings) {
-    GetChargedRingField(ring, r, y, eY_temp, eR_temp);
-    eFieldR += eR_temp;
-    ey += eY_temp;
+  double eFieldR = 0.0;
+  ey = 0.0;
+
+  const std::size_t nRings = m_vRings.size();
+
+  const bool useParallel = (!m_corrFactor && nRings > 100);
+
+  if (useParallel) {
+#pragma omp parallel for reduction(+ : eFieldR, ey)
+    for (int i = 0; i < static_cast<int>(nRings); ++i) {
+      const auto& ring = m_vRings[i];
+      double eY_temp = 0.0;
+      double eR_temp = 0.0;
+      GetChargedRingField(ring, r, y, eY_temp, eR_temp);
+      eFieldR += eR_temp;
+      ey += eY_temp;
+    }
+  } else {
+    // Fallback: sequential (e.g. when corrFactor is enabled)
+    for (const auto& ring : m_vRings) {
+      double eY_temp = 0.0;
+      double eR_temp = 0.0;
+      GetChargedRingField(ring, r, y, eY_temp, eR_temp);
+      eFieldR += eR_temp;
+      ey += eY_temp;
+    }
   }
+
   GetCartesianLocalField(eFieldR, ex, ez, dx, dz);
 }
 
@@ -213,9 +227,9 @@ bool ComponentChargedRing::AddChargedRing(const double x, const double y,
 
 void ComponentChargedRing::CheckNearbyRings(const Ring& ring) {
   int idx = 0;
-  double tolerance = !m_fdSpacingTolerance ?
-  m_dSpacingTolerance : m_fdSpacingTolerance(ring.z);
-  
+  double tolerance = !m_fdSpacingTolerance ? m_dSpacingTolerance
+                                           : m_fdSpacingTolerance(ring.z);
+
   for (auto& existing : m_vRings) {
     if (std::abs(existing.z - ring.z) < tolerance &&
         std::abs(existing.r - ring.r) < tolerance) {
@@ -260,8 +274,8 @@ void ComponentChargedRing::GetChargedRingField(
     return;
   }
 
-  double tolerance = !m_fdSpacingTolerance ?
-  m_dSpacingTolerance : m_fdSpacingTolerance(ring_z);
+  double tolerance = !m_fdSpacingTolerance ? m_dSpacingTolerance
+                                           : m_fdSpacingTolerance(ring_z);
   if (ring_r > tolerance) {
     // charged ring
     if (std::abs(r - ring_r) < m_dSelfFieldTolerance &&
@@ -432,7 +446,6 @@ void ComponentChargedRing::GetkBound(const ComponentChargedRing::Ring& ring,
 }
 
 void ComponentChargedRing::SetYIntegrand(const double kMax) {
-
   auto intFunction = [this](double* v, double* par) -> double {
     const double k = v[0];
     const double r = par[0];
@@ -456,7 +469,6 @@ void ComponentChargedRing::SetYIntegrand(const double kMax) {
 }
 
 void ComponentChargedRing::SetRIntegrand(const double kMax) {
-  
   auto intFunction = [this](double* v, double* par) -> double {
     const double k = v[0];
     const double r = par[0];
@@ -474,7 +486,7 @@ void ComponentChargedRing::SetRIntegrand(const double kMax) {
 
     return k * exponent * J0R * J1Rho * fY;
   };
-  
+
   m_integrandR = new TF1("integrandR", intFunction, 0., kMax, 4);
   m_integrandR->SetNpx(1000);
 }
