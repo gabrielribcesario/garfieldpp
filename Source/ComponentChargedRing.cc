@@ -67,11 +67,16 @@ void ComponentChargedRing::ElectricField(const double x, const double y,
   ey = 0.0;
 
   const std::size_t nRings = m_vRings.size();
-
+#if defined(_OPENMP)
   const bool useParallel = (!m_corrFactor && nRings > 100);
+#else
+  const bool useParallel = false;
+#endif
 
   if (useParallel) {
+#if defined(_OPENMP)
 #pragma omp parallel for reduction(+ : eFieldR, ey)
+#endif
     for (int i = 0; i < static_cast<int>(nRings); ++i) {
       const auto& ring = m_vRings[i];
       double eY_temp = 0.0;
