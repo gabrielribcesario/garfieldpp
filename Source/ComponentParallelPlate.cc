@@ -67,7 +67,7 @@ void ComponentParallelPlate::Setup(const std::size_t N, std::vector<double> eps,
     m_z[i] = m_z[i - 1] + m_d[i - 1];
 
     if (m_debug)
-      std::cout << "    Layer " << i << ": z = " << m_z[i]
+      std::cout << "    Layer " << i << ": y = " << m_z[i]
                 << ", epsr = " << m_epsHolder[i - 1] << ".\n";
   }
 
