@@ -270,12 +270,18 @@ bool ComponentComsol::Initialise(const std::string &mesh,
   sline >> token;  // V
   sline >> token;  // (V)
   std::vector<std::string> wfields;
+  std::string stoken;
   while (sline >> token) {
-    std::cout << m_className << "::Initialise:\n"
-              << "    Reading data for weighting field " << token << ".\n";
-    wfields.push_back(token);
-    m_wpot.emplace(token, std::vector<double>(m_nodes.size(), 0.));
-    sline >> token;  // (V)
+    if (token == "V") {
+      stoken = token;
+      sline >> token; // Looking for "(V)"
+      if (token == "(V)") {
+        std::cout << m_className << "::Initialise:\n"
+                  << "    Reading data for weighting field " << stoken << ".\n";
+        wfields.push_back(stoken);
+        m_wpot.emplace(stoken, std::vector<double>(m_nodes.size(), 0.));
+      }
+    }
   }
   const size_t nWeightingFields = wfields.size();
 
