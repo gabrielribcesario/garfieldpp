@@ -300,28 +300,39 @@ With the flag \texttt{poisson} set to \texttt{false},
 a Gaussian-distributed noise charge is added to each signal bin.
 
 \section{Delayed signals}
-For detectors with resistive elements, the induced signal as function of time is not only given by the movement of the charges in the drift medium but also by the time dependent reaction of the resistive materials. 
-Computing the induced current in such a configuration requires an extended version of the Ramo-Shockley theorem, 
-\begin{equation}\label{Eqn:ExtendedRamoShockleyWeightingField}
-i\left(t\right) = -q\int\limits_{0}^{t}\text{d}t'\mathbf{H}\left[\mathbf{x}\left(t'\right), t - t'\right]\cdot \dot{\mathbf{x}}\left(t'\right), 
+The induction of signal on electrodes in the presence of resistive materials can be described by using an extended form of the Ramo-Shockley theorem for conductive media. The contribution of the material resistivity to the signal formation is included in the time evolution of the weighting potential, which is the solution of the Maxwell equations in the quasi-static limit. Consider a resistive detector with $N$ electrodes indexed $i\in\{1,\dots,N\}$ and a point charge carrier $q$ that follows a path $\mathbf{x}_q$ parametrized by time $t$. The induced signal on the electrodes is then given by
+\begin{equation}\label{eq: induced current resistive}
+I_i(t)=-\frac{q}{V_w} \int_0^t d t^{\prime}\, \mathbf{H}_i\left[\mathbf{x}_q\left(t^{\prime}\right), t-t^{\prime}\right] \cdot \dot{\mathbf{x}}_q\left(t^{\prime}\right) \, ,
 \end{equation}
-where 
-\begin{equation*}
-\mathbf{H}_{w}\left(\mathbf{x}, t\right) = -\nabla \frac{\partial\phi_{w}\left(\mathbf{x}, t\right)}{\partial t}
-\end{equation*}
-is the time-dependent weighting vector.
-
-The time-dependent weighting potential $\phi_{w}\left(\mathbf{x}, t\right)$
-can be written as the sum of a static prompt component and a dynamic delayed component
+where the dot notation refers to the derivative with respect to time and the weighting vector of electrode $i$ is a function of its dynamic weighting potential $\Psi_i$ through
 \begin{equation}
-\phi_{w}\left(\mathbf{x}, t\right) = \phi_{w}^{p}\left(\mathbf{x}\right) + \phi_{w}^{d}\left(\mathbf{x}, t\right), \qquad \text{where}~\phi_{w}^{d}\left(\mathbf{x}, 0\right) = 0.
-\end{equation} 
-We can then write Eq.~\eqref{Eqn:ExtendedRamoShockleyWeightingField} as 
-\begin{equation}\label{Eqn:PromptDelayedCurrent}
-i\left(t\right) = \underbrace{-q\mathbf{E}_{w}\left(\mathbf{x}\left(t\right)\right)\cdot \dot{\mathbf{x}}\left(t\right)}_{\text{direct induction}} \underbrace{-q\int\limits_{0}^{t}\text{d}t'\mathbf{H}_{w}^{d}\left[\mathbf{x}\left(t'\right), t - t'\right]\cdot \dot{\mathbf{x}}\left(t'\right)}_{\text{reaction from resistive material}}.
+    \mathbf{H}_i(\mathbf{x}, t):=-\nabla \frac{\partial \Psi_i(\mathbf{x}, t) \Theta(t)}{\partial t} \, .
 \end{equation}
-
-The computation of the delayed component of the induced current, \textit{i. e.} the second term in Eq.~\ref{Eqn:PromptDelayedCurrent}, can be activated or deactivated using the function
+Here, the time-dependent weighting potential is obtained by removing the drifting charge carriers and applying the boundary conditions
+\begin{equation}
+\Psi_i(\mathbf{x},t)|_{\mathbf{x}\in S_j} = \delta_{i,j}V_w \Theta(t) \, ,
+\end{equation}
+with $S_j$ denoting the surface of electrode indexed $j$, $\delta_{i,j}$ Kronecker delta and $\Theta(t)$ the Heaviside distribution.Noting that $\mathbf{H}_k(\mathbf{x}, t)$ has the dimension [V m$^{-1}$ s$^{-1}$], it cannot be interpreted as an electric field. In the quasi-static regime, when we neglect the propagation times of electric fields, the introduction of a step voltage $V_w\theta(t)$ leads to an immediate potential $\Psi_k(x,0)$ permeating the detector volume, from which point it is a smooth function of time. Furthermore, at $t = 0$  all conducting components exhibit insulating characteristics as they do not have sufficient time to react. Conversely, for $t \to \infty$, all resistive elements behave like perfect conductors. We can therefore say that $\Psi_k(x, t)$ is comprised of two components: the static \emph{prompt} component $\psi_k^p(\mathbf{x}):=\Psi_k(x,0)$, and the dynamic \emph{delayed} component $\psi_k^d(\mathbf{x}, t)$, i.e.,
+\begin{equation}\label{eq: Weighting components}
+\Psi_k(\mathbf{x}, t) \coloneqq \psi_k^p(\mathbf{x})+\psi_k^d(\mathbf{x}, t)\,,
+\end{equation}
+where $\psi_{k}^d(\mathbf{x}, 0)=0$ by definition. The first term gives the immediate generation of current on the electrode due to the motion of a charge carrier within the medium, whereas the second term encompasses the reaction of the resistive materials. Using the definition in Eq. \eqref{eq: Weighting components} the weighting vector can be expressed as
+\begin{equation}
+\begin{aligned}
+\mathbf{H}_k(\mathbf{x}, t)   & =-\nabla \psi_{k}^p(\mathbf{x}) \delta(t)-\nabla \frac{\partial \psi_{k}^d(\mathbf{x}, t)  \Theta(t)}{\partial t} \\
+& =:\mathbf{E}^p_k(\mathbf{x}) \delta(t)+\mathbf{H}^d_k(\mathbf{x}, t) \, ,
+\end{aligned}
+\end{equation}
+where $\mathbf{E}^p_k(\mathbf{x})$ will be the \textit{prompt weighting field} and $\mathbf{H}^d_k(\mathbf{x}, t)$ the \textit{delayed weighting vector}. Expressed in this way we can write the induced current as
+\begin{equation}\label{RSWerner}
+	I_k(t)=-\frac{q}{V_{w}}\mathbf{E}^p_k(\mathbf{x}_q(t))\cdot\dot{\mathbf{x}}_p(t)-\frac{q}{V_{w}} \int_{0}^{t} \mathbf{H}^d_k\left[\mathbf{x}_q\left(t^{\prime}\right), t-t^{\prime}\right] \cdot \dot{\mathbf{x}}_q\left(t^{\prime}\right) \, d t^{\prime}
+ \,,
+\end{equation}
+where the first term is the relation found for the basic form of the Ramo-Shockley theorem, while the second term is the time-dependent contribution of the resistive media that this extension adds. It is now straightforward to show that in the limit where the materials are either perfectly insulating or ideal conductors, the induced current is given by
+\begin{equation}\label{eq: staticRSTheorem}
+I_k(t)=-\int_V  \mathbf{E}_{k}^p(\mathbf{x})\cdot \mathbf{j}_e(\mathbf{x},t)\, \mathrm{d}^3x \, ,
+\end{equation}
+which is the original Ramo-Shockley theorem.
 \begin{lstlisting}
 void Sensor::EnableDelayedSignal(const bool on);
 \end{lstlisting}
