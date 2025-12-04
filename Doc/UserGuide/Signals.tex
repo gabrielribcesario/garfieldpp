@@ -332,12 +332,150 @@ where the first term is the relation found for the basic form of the Ramo-Shockl
 \begin{equation}\label{eq: staticRSTheorem}
 I_k(t)=-\int_V  \mathbf{E}_{k}^p(\mathbf{x})\cdot \mathbf{j}_e(\mathbf{x},t)\, \mathrm{d}^3x \, ,
 \end{equation}
-which is the original Ramo-Shockley theorem.\\
+which is the original Ramo-Shockley theorem.
 
-In Garfield++
+\subsection{Sensor}
 
-example and recored tutorial 
+The computation of the delayed component of the induced current, i.e.\ the second term in Eq.~\eqref{eq: RSRiegler}, 
+can be enabled or disabled at the level of the \texttt{Sensor} using
 \begin{lstlisting}
+// Enable or disable computation of delayed signals.
 void Sensor::EnableDelayedSignal(const bool on);
 \end{lstlisting}
-To be able to compute the delayed component, the dynamic weighting potential or weighting field of the electrode must be defined. The method for doing so depends on the type of \texttt{Component}. At present, \texttt{ComponentComsol}, \texttt{ComponentGrid}, \texttt{ComponentTcad2d}, \texttt{ComponentTcad3d} and \texttt{ComponentUser} support time-dependent weighting fields/potentials.
+When the delayed signal is disabled (\texttt{on = false}), only the prompt contribution corresponding to the standard Ramo--Shockley theorem is evaluated. When it is enabled (\texttt{on = true}), Garfield++ evaluates both the prompt and delayed terms, provided that time-dependent weighting fields or potentials have been defined for the active \texttt{Component}s.
+
+The times at which the delayed weighting fields or potentials are to be evaluated are specified using
+\begin{lstlisting}
+// Set the times (in ns) at which to evaluate the 
+// delayed weighting fields/potentials.
+void Sensor::SetDelayedSignalTimes(
+                        const std::vector<double>& ts);
+\end{lstlisting}
+The vector \texttt{ts} should contain the time values corresponding to the time slices for which the dynamic weighting potentials or fields have been imported from the field map (e.g.\ COMSOL, TCAD, or grid-based field maps). In a typical workflow, these times are either known from the external simulation or can be queried from the corresponding \texttt{Component} (for example using \texttt{GetTimeInterval} in the case of \texttt{ComponentComsol}) and then passed to the \texttt{Sensor}.
+
+\medskip
+
+\noindent
+The minimal sequence to enable delayed signals is therefore:
+\begin{enumerate}
+  \item Import or define the (time-dependent) weighting potentials/fields in the relevant \texttt{Component}s.
+  \item Retrieve or construct the list of time points \texttt{ts} associated with the dynamic solutions.
+  \item Call \texttt{Sensor::SetDelayedSignalTimes(ts)}.
+  \item Call \texttt{Sensor::EnableDelayedSignal(true)}.
+\end{enumerate}
+
+\subsection{ComponentComsol}
+
+For COMSOL-based field maps, time-dependent weighting potentials can be imported into Garfield++ following the usual field map initialisation. A simple example is shown below:
+\begin{lstlisting}
+// Load the (static) field map from COMSOL.
+ComponentComsol fm;
+fm.Initialise("mesh.mphtxt", 
+              "dielectrics.dat", 
+              "Potential.txt");
+fm.PrintRange();
+
+// Load the dynamic weighting potential for an electrode.
+const std::string label = "ReadoutPad";
+fm.SetDynamicWeightingPotential("WPotential.txt", label);
+\end{lstlisting}
+
+The dynamic weighting potential is imported using
+\begin{lstlisting}
+// Import a time-dependent weighting potential from COMSOL.
+bool ComponentComsol::SetDynamicWeightingPotential(
+    const std::string& file,
+    const std::string& label);
+\end{lstlisting}
+Here,
+\begin{description}
+  \item[\texttt{file}] name of the file containing the time-dependent weighting potential as exported from COMSOL,
+  \item[\texttt{label}] name of the electrode as used in the COMSOL model and in Garfield++ for the weighting potential.
+\end{description}
+
+If the COMSOL export contains multiple time slices, the corresponding times can be queried via
+\begin{lstlisting}
+// Retrieve the time points of the dynamic weighting 
+// solutions.
+void ComponentComsol::GetTimeInterval(
+                        std::vector<double>& delayedTimes);
+\end{lstlisting}
+The vector \texttt{delayedTimes} will be filled with the time values (in nanoseconds) used in the COMSOL transient. These can be passed directly to the \texttt{Sensor}:
+\begin{lstlisting}
+std::vector<double> delayedTimes;
+fm.GetTimeInterval(delayedTimes);
+
+Sensor sensor;
+sensor.AddComponent(&fm);
+sensor.SetDelayedSignalTimes(delayedTimes);
+sensor.EnableDelayedSignal(true);
+\end{lstlisting}
+
+In this way, the dynamic part of Eq.~\eqref{eq: RSRiegler} is evaluated consistently with the time sampling of the COMSOL solution.
+
+\subsection{ComponentTcad}
+
+The treatment of TCAD-based field maps follows the same physical reasoning as for COMSOL but differs in implementation due to the form of the TCAD output and the non-linearity of the semiconductor medium.
+
+Given a certain bias configuration of the sensor, TCAD provides a solution for the electrostatic potential $\phi(\mathbf{x})$ throughout the device, including the effect of the doping profile and applied voltages. To compute the weighting potential for an electrode $i$ in this operating point, a small voltage perturbation $V_w \Theta(t)$ is applied to that electrode, such that the total potential reads
+\[
+\Phi_i(\mathbf{x}, t) = \phi(\mathbf{x}) + \Psi_i(\mathbf{x}, t).
+\]
+
+A typical initialisation sequence is:
+\begin{lstlisting}
+// Load the bias potential and geometry from TCAD.
+ComponentTcad2d fm;
+fm.Initialise("potential.grd", "potential.dat");
+
+// Define and assign the medium.
+MediumSilicon si;
+si.SetTemperature(293.);
+fm.SetMedium("Silicon", &si);
+
+// Attach the component to a sensor.
+Sensor sensor;
+sensor.AddComponent(&fm);
+\end{lstlisting}
+
+The static weighting potential at $t = 0$ (prompt component) is obtained by comparing the bias potential and the potential with the applied perturbation. For an electrode with label \texttt{"ReadoutPad"} and a small voltage step $V_w\ll 1$ V, this can be done as:
+\begin{lstlisting}
+// Add the (prompt) weighting field components at t = 0.
+const std::string label = "ReadoutPad";
+const double Vw = 0.01; // V
+
+fm.SetWeightingField("potential.dat", "wPotential_0.dat",
+                     Vw, label);
+\end{lstlisting}
+
+For $t > 0$, time-dependent weighting potentials are imported using TCAD solutions at later times. For example, for a solution at \texttt{time = 0.1} ns:
+\begin{lstlisting}
+const double time = 0.1; // ns
+fm.SetWeightingPotential("potential.dat", "wPotential_1.dat",
+                         Vw, time, label);
+\end{lstlisting}
+
+More generally, the time-dependent weighting potentials and fields are imported via:
+\begin{lstlisting}
+bool ComponentTcadBase::SetDynamicWeightingPotential(
+    const std::string& datfile1,
+    const std::string& datfile2,
+    const double dv, const double t,
+    const std::string& label);
+
+bool ComponentTcadBase::SetDynamicWeightingField(
+    const std::string& datfile1,
+    const std::string& datfile2,
+    const double dv, const double t,
+    const std::string& label);
+\end{lstlisting}
+with
+\begin{description}
+  \item[\texttt{datfile1}] name of the file containing the bias potential $\phi(\mathbf{x})$,
+  \item[\texttt{datfile2}] name of the file containing the superposition $\Phi_i(\mathbf{x}, t)$ of bias and weighting potential,
+  \item[\texttt{dv}] amplitude of the perturbation $V_w \Theta(t)$,
+  \item[\texttt{t}] time $t$ (in seconds) associated with the dynamic solution,
+  \item[\texttt{label}] name of the electrode (weighting field label).
+\end{description}
+
+By repeating the call to \texttt{SetDynamicWeightingPotential} or \texttt{SetDynamicWeightingField} for different times \texttt{t}, a sequence of time slices $\Psi_i(\mathbf{x}, t_k)$ is constructed. The corresponding time points $t_k$ can be collected into the vector passed to \texttt{Sensor::SetDelayedSignalTimes}.
