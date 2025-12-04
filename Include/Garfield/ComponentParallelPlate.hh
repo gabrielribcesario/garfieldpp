@@ -71,7 +71,7 @@ class ComponentParallelPlate : public Component {
   /// the second argument to false.
   void AddPlane(const std::string &label, bool fromAnode = true);
 
-  /** Calculate time-dependent weighting potential on a grid.
+  /** Calculate weighting potential on a grid.
    * \param xmin,ymin,zmin minimum value of the interval in the \f$x\f$-,
    * \f$y\f$- and \f$z\f$-direction. \param xmax,ymax,zmax maximum value of the
    * interval in the \f$x\f$-,\f$y\f$- and \f$z\f$-direction. \param
@@ -84,7 +84,7 @@ class ComponentParallelPlate : public Component {
                                  const double zmin, const double zmax,
                                  const double zsteps, const std::string &label);
 
-  /// This will calculate all electrodes time-dependent weighting potential on
+  /// This will calculate all electrodes weighting potential on
   /// the specified grid.
   void SetWeightingPotentialGrids(const double xmin, const double xmax,
                                   const double xsteps, const double ymin,
@@ -92,7 +92,7 @@ class ComponentParallelPlate : public Component {
                                   const double zmin, const double zmax,
                                   const double zsteps);
 
-  /// This will load a previously calculated grid of time-dependent weighting
+  /// This will load a previously calculated grid of weighting
   /// potential values.
   void LoadWeightingPotentialGrid(const std::string &label);
 
