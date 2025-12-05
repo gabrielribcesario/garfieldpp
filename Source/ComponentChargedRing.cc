@@ -197,6 +197,27 @@ void ComponentChargedRing::GetEllipticIntegrals(double x, double& K,
   E = ell_arg[2] + f * (ell_arg1[2] - ell_arg[2]);
 }
 
+void ComponentChargedRing::GetEllipticIntegralsTaylor(double x, double& K,
+                                                      double& E) const {
+  if (x < 0.0) x = 0.;
+
+  // Horner evaluation: P(x) = a0 + a1 x + ... + aN x^N
+  auto evalPoly = [](const double* c, int n, double x) {
+    double res = c[n - 1];
+    for (int i = n - 2; i >= 0; --i) {
+      res = res * x + c[i];
+    }
+    return res;
+  };
+
+  const double polyK = evalPoly(m_kEllipticKCoeffs, m_kTaylorOrder, -x);
+  const double polyE = evalPoly(m_kEllipticECoeffs, m_kTaylorOrder, -x);
+
+  const double factor = 0.5 * Pi;
+  K = factor * polyK;
+  E = factor * polyE;
+}
+
 bool ComponentChargedRing::AddChargedRing(const double x, const double y,
                                           const double z, const double N) {
   if (m_mirrRings && (y <= 0 || y >= m_d)) return false;
@@ -317,7 +338,12 @@ void ComponentChargedRing::GetChargedRingField(
 
     // calculation of elliptic integrals and fields (up to prefactor)
     double EllE, EllK;
-    GetEllipticIntegrals(x, EllK, EllE);
+    // For x < 0.8: use fast Taylor; otherwise use table lookup
+    if (x < 0.8) {
+      GetEllipticIntegralsTaylor(x, EllK, EllE);
+    } else {
+      GetEllipticIntegrals(x, EllK, EllE);
+    }
     double charge_over_a2b = 2. * ring.charge / (a2 * b);
     eFieldZ = EllE * 2. * dz * charge_over_a2b;
     // if ri = 0?
