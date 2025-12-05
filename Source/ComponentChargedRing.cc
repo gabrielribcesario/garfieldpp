@@ -1,6 +1,9 @@
 #include "Garfield/ComponentChargedRing.hh"
 
 #include <TF1.h>
+#if defined(_OPENMP)
+#include <omp.h>
+#endif
 
 #include <array>
 #include <cmath>
@@ -66,18 +69,11 @@ void ComponentChargedRing::ElectricField(const double x, const double y,
   double eFieldR = 0.0;
   ey = 0.0;
 
-  const std::size_t nRings = m_vRings.size();
+  if (m_useParallel) {
 #if defined(_OPENMP)
-  const bool useParallel = (!m_corrFactor && nRings > 100);
-#else
-  const bool useParallel = false;
+#pragma omp parallel for schedule(static) reduction(+:eFieldR, ey)
 #endif
-
-  if (useParallel) {
-#if defined(_OPENMP)
-#pragma omp parallel for reduction(+ : eFieldR, ey)
-#endif
-    for (int i = 0; i < static_cast<int>(nRings); ++i) {
+    for (int i = 0; i < static_cast<int>(m_nRings); ++i) {
       const auto& ring = m_vRings[i];
       double eY_temp = 0.0;
       double eR_temp = 0.0;
@@ -227,6 +223,17 @@ bool ComponentChargedRing::AddChargedRing(const double x, const double y,
       CheckNearbyRings(Ring(-y + s * shift, r, -q, mirrorRing));
     }
   }
+  
+  m_nRings = m_vRings.size();
+#if defined(_OPENMP)
+  const std::size_t minRingsPerThread = 1e3;
+  const int nThreads = omp_get_max_threads();
+  m_useParallel = (!m_corrFactor &&
+                   m_nRings >= minRingsPerThread * static_cast<std::size_t>(nThreads));
+#else
+  m_useParallel = false;
+#endif
+  
   return true;
 }
 

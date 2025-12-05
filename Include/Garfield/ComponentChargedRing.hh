@@ -124,7 +124,11 @@ class ComponentChargedRing : public Component {
   /// integrands of correction factors
   TF1* m_integrandY;
   TF1* m_integrandR;
-
+  
+  /// Enable openMP
+  bool m_useParallel = false;
+  std::size_t m_nRings{0};
+  
   /// Normalaized elementary charge
   double m_q0 = ElementaryCharge / (TwoPi * FourPiEpsilon0);
 
