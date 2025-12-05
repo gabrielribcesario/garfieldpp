@@ -1,6 +1,9 @@
 #include "Garfield/ComponentChargedRing.hh"
 
 #include <TF1.h>
+#if defined(_OPENMP)
+#include <omp.h>
+#endif
 
 #include <array>
 #include <cmath>
@@ -66,18 +69,11 @@ void ComponentChargedRing::ElectricField(const double x, const double y,
   double eFieldR = 0.0;
   ey = 0.0;
 
-  const std::size_t nRings = m_vRings.size();
+  if (m_useParallel) {
 #if defined(_OPENMP)
-  const bool useParallel = (!m_corrFactor && nRings > 100);
-#else
-  const bool useParallel = false;
+#pragma omp parallel for schedule(static) reduction(+ : eFieldR, ey)
 #endif
-
-  if (useParallel) {
-#if defined(_OPENMP)
-#pragma omp parallel for reduction(+ : eFieldR, ey)
-#endif
-    for (int i = 0; i < static_cast<int>(nRings); ++i) {
+    for (int i = 0; i < static_cast<int>(m_nRings); ++i) {
       const auto& ring = m_vRings[i];
       double eY_temp = 0.0;
       double eR_temp = 0.0;
@@ -201,6 +197,27 @@ void ComponentChargedRing::GetEllipticIntegrals(double x, double& K,
   E = ell_arg[2] + f * (ell_arg1[2] - ell_arg[2]);
 }
 
+void ComponentChargedRing::GetEllipticIntegralsTaylor(double x, double& K,
+                                                      double& E) const {
+  if (x < 0.0) x = 0.;
+
+  // Horner evaluation: P(x) = a0 + a1 x + ... + aN x^N
+  auto evalPoly = [](const double* c, int n, double x) {
+    double res = c[n - 1];
+    for (int i = n - 2; i >= 0; --i) {
+      res = res * x + c[i];
+    }
+    return res;
+  };
+
+  const double polyK = evalPoly(m_kEllipticKCoeffs, m_kTaylorOrder, -x);
+  const double polyE = evalPoly(m_kEllipticECoeffs, m_kTaylorOrder, -x);
+
+  const double factor = 0.5 * Pi;
+  K = factor * polyK;
+  E = factor * polyE;
+}
+
 bool ComponentChargedRing::AddChargedRing(const double x, const double y,
                                           const double z, const double N) {
   if (m_mirrRings && (y <= 0 || y >= m_d)) return false;
@@ -227,6 +244,18 @@ bool ComponentChargedRing::AddChargedRing(const double x, const double y,
       CheckNearbyRings(Ring(-y + s * shift, r, -q, mirrorRing));
     }
   }
+
+  m_nRings = m_vRings.size();
+#if defined(_OPENMP)
+  const std::size_t minRingsPerThread = 1e3;
+  const int nThreads = omp_get_max_threads();
+  m_useParallel =
+      (!m_corrFactor &&
+       m_nRings >= minRingsPerThread * static_cast<std::size_t>(nThreads));
+#else
+  m_useParallel = false;
+#endif
+
   return true;
 }
 
@@ -309,7 +338,12 @@ void ComponentChargedRing::GetChargedRingField(
 
     // calculation of elliptic integrals and fields (up to prefactor)
     double EllE, EllK;
-    GetEllipticIntegrals(x, EllK, EllE);
+    // For x < 0.8: use fast Taylor; otherwise use table lookup
+    if (x < 0.8) {
+      GetEllipticIntegralsTaylor(x, EllK, EllE);
+    } else {
+      GetEllipticIntegrals(x, EllK, EllE);
+    }
     double charge_over_a2b = 2. * ring.charge / (a2 * b);
     eFieldZ = EllE * 2. * dz * charge_over_a2b;
     // if ri = 0?

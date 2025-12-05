@@ -98,7 +98,7 @@ class ComponentChargedRing : public Component {
    */
   void EnableParallelPlate(const double d, unsigned const int nMirror,
                            const bool corrFactor = false);
-  
+
   void SetSpacingToleranceFunction(double (*f)(double y));
 
  private:
@@ -125,6 +125,37 @@ class ComponentChargedRing : public Component {
   TF1* m_integrandY;
   TF1* m_integrandR;
 
+  /// Enable openMP
+  bool m_useParallel = false;
+  std::size_t m_nRings{0};
+
+  /// Power-series coef.
+  static constexpr int m_kTaylorOrder = 11;
+  static constexpr double m_kEllipticKCoeffs[m_kTaylorOrder] = {
+      1.0,
+      0.25,
+      9.0 / 64.0,
+      25.0 / 256.0,
+      1225.0 / 16384.0,
+      3969.0 / 65536.0,
+      53361.0 / 1048576.0,
+      184041.0 / 4194304.0,
+      41409225.0 / 1073741824.0,
+      147744025.0 / 4294967296.0,
+      2133423721.0 / 68719476736.0};
+  static constexpr double m_kEllipticECoeffs[m_kTaylorOrder] = {
+      1.0,
+      -0.25,
+      -3.0 / 64.0,
+      -5.0 / 256.0,
+      -175.0 / 16384.0,
+      -441.0 / 65536.0,
+      -4851.0 / 1048576.0,
+      -14157.0 / 4194304.0,
+      -2760615.0 / 1073741824.0,
+      -8690825.0 / 4294967296.0,
+      -112285459.0 / 68719476736.0};
+
   /// Normalaized elementary charge
   double m_q0 = ElementaryCharge / (TwoPi * FourPiEpsilon0);
 
@@ -133,6 +164,7 @@ class ComponentChargedRing : public Component {
 
   /// Gets elliptic integrals via list
   void GetEllipticIntegrals(double x, double& K, double& E) const;
+  void GetEllipticIntegralsTaylor(double x, double& K, double& E) const;
 
   bool InArea(const double x, const double y, const double z) {
     if (x < m_xmin[0] || x > m_xmax[0] || y < m_xmin[1] || y > m_xmax[1] ||
