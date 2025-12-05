@@ -71,7 +71,7 @@ void ComponentChargedRing::ElectricField(const double x, const double y,
 
   if (m_useParallel) {
 #if defined(_OPENMP)
-#pragma omp parallel for schedule(static) reduction(+:eFieldR, ey)
+#pragma omp parallel for schedule(static) reduction(+ : eFieldR, ey)
 #endif
     for (int i = 0; i < static_cast<int>(m_nRings); ++i) {
       const auto& ring = m_vRings[i];
@@ -223,17 +223,18 @@ bool ComponentChargedRing::AddChargedRing(const double x, const double y,
       CheckNearbyRings(Ring(-y + s * shift, r, -q, mirrorRing));
     }
   }
-  
+
   m_nRings = m_vRings.size();
 #if defined(_OPENMP)
   const std::size_t minRingsPerThread = 1e3;
   const int nThreads = omp_get_max_threads();
-  m_useParallel = (!m_corrFactor &&
-                   m_nRings >= minRingsPerThread * static_cast<std::size_t>(nThreads));
+  m_useParallel =
+      (!m_corrFactor &&
+       m_nRings >= minRingsPerThread * static_cast<std::size_t>(nThreads));
 #else
   m_useParallel = false;
 #endif
-  
+
   return true;
 }
 
