@@ -387,10 +387,10 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
           if (ptype == Particle::Ion || ptype == Particle::NegativeIon) {
             constexpr double c1 =
                 AtomicMassUnitElectronVolt / (SpeedOfLight * SpeedOfLight);
-            dt = -m_nMc * (c1 * vmag / emag) * log(RndmUniformPos());
+            dt = -static_cast<double>(m_nMc) * (c1 * vmag / emag) * log(RndmUniformPos());
           } else {
             constexpr double c1 = ElectronMass / (SpeedOfLight * SpeedOfLight);
-            dt = -m_nMc * (c1 * vmag / emag) * log(RndmUniformPos());
+            dt = -static_cast<double>(m_nMc) * (c1 * vmag / emag) * log(RndmUniformPos());
           }
           break;
         case StepModel::UserDistance:
