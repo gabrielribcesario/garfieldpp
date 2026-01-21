@@ -14,6 +14,7 @@
 #include "Garfield/Sensor.hh"
 #include "Garfield/TrackHeed.hh"
 #include "Garfield/ViewSignal.hh"
+#include "Garfield/ViewField.hh"
 
 #define LOG(x) std::cout << x << std::endl
 
@@ -24,7 +25,8 @@ int main(int argc, char *argv[]) {
 
   const bool debug = true;
   constexpr bool plotSignal = true;
-
+  constexpr bool plotField = true;
+  
   // Describe the geometry of the RPC.
 
   // Relative permitivity of the layers
@@ -163,5 +165,21 @@ int main(int argc, char *argv[]) {
   LOG("Script: Total induced charge = " << sensor.GetTotalInducedCharge(label)
                                         << " [fC].");
 
+  // Export and plot Weighting Fields
+  ViewField *fieldView = nullptr;
+  TCanvas *cField = nullptr;
+  
+  if (plotField) {
+    cField = new TCanvas("cField", "", 600, 600);
+    fieldView = new ViewField(&sensor);
+    fieldView->SetCanvas(cField);
+    LOG("Calculate Strip Weighting Field - on the GRID");
+    rpc->SetWeightingPotentialGrid(-0.5, 0.5, 1, 0, dTotal, 100, -0.5, 0.5, 1, label);
+    LOG("Plot Strip Weighting Field - on the GRID");
+    cField->SetLeftMargin(0.16);
+    fieldView->PlotProfileWeightingField(label,0., 0., 0., 0., dTotal, 0.,"v",true);
+  }
+
+  LOG("End of Program");
   app.Run(true);
 }
