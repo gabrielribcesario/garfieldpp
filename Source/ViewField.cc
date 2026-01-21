@@ -486,7 +486,7 @@ void ViewField::DrawProfile(const double x0, const double y0, const double z0,
   } else if (par == Parameter::Potential) {
     labels += "#phi";
     if (wfield) {
-      labels += "_w";
+      labels += "_{w}";
     } else {
       labels += " [V]";
     }
