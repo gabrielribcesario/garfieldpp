@@ -9,7 +9,7 @@
 
 namespace {
 
-static const Garfield::RandomEngineRoot randomEngineROOT;
+static thread_local Garfield::RandomEngineRoot randomEngineROOT;
 
 double denlan(const double v) {
   const double p1[5] = {0.4259894875, -0.1249762550, 0.03984243700,
@@ -806,5 +806,5 @@ double RndmHeedWF(const double w, const double f) {
 }
 }  // namespace Garfield
 
-std::function<double(void)> Garfield::Random::draw{
+thread_local std::function<double(void)> Garfield::Random::draw{
     std::bind(&RandomEngineRoot::Draw, ::randomEngineROOT)};

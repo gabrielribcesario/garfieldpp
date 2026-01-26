@@ -19,7 +19,7 @@ class Random {
   inline double static Draw() noexcept { return draw(); };
 
  private:
-  static std::function<double(void)> draw;
+  static thread_local std::function<double(void)> draw;
 };
 
 /// Draw a random number uniformly distributed in the range [0, 1).
