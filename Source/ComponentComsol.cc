@@ -306,6 +306,7 @@ bool ComponentComsol::Initialise(const std::string &mesh,
     x *= m_unit;
     y *= m_unit;
     z *= m_unit;
+    v *= m_scaling;
     std::vector<double> w;
     for (size_t j = 0; j < nWeightingFields; ++j) {
       double p;
@@ -625,6 +626,14 @@ bool ComponentComsol::GetTimeInterval(const std::string &field) {
   ffield.close();
 
   return true;
+}
+
+void ComponentComsol::SetScalingFactor(const double scale){
+  m_scaling = scale;
+}
+
+double ComponentComsol::GetScalingFactor(){
+  return m_scaling;
 }
 
 }  // namespace Garfield
