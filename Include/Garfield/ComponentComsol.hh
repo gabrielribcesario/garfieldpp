@@ -67,6 +67,12 @@ class ComponentComsol : public ComponentFieldMap {
     m_materialSelect = true;
     m_epsr = epsr;
   }
+  
+  /// Scale the imported potential. Needs to be called before initializing
+  void SetScalingFactor(const double scale = 1.);
+  
+  /// Returns scaling factor
+  double GetScalingFactor();
 
 #ifdef USEGPU
   /// Create and initialise GPU Transfer class
@@ -80,6 +86,7 @@ class ComponentComsol : public ComponentFieldMap {
 
   bool m_materialSelect{false};
   double m_epsr{1.};
+  double m_scaling{1.};
 
   bool GetTimeInterval(const std::string &file);
 
