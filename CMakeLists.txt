@@ -130,7 +130,7 @@ add_library(GarfieldRandom SHARED
 )
 target_include_directories(GarfieldRandom PUBLIC $<INSTALL_INTERFACE:include> $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/Include>)
 target_link_libraries(GarfieldRandom PRIVATE ROOT::MathCore)
-set_property(TARGET GarfieldRandom PROPERTY CMAKE_CXX_STANDARD_REQUIRED ON)
+set_property(TARGET GarfieldRandom PROPERTY CXX_STANDARD_REQUIRED ON)
 set_property(TARGET GarfieldRandom PROPERTY CXX_EXTENSIONS OFF)
 set_property(TARGET GarfieldRandom PROPERTY CXX_STANDARD ${GARFIELD_CXX_STANDARD})
 
