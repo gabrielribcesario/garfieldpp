@@ -627,13 +627,4 @@ bool ComponentComsol::GetTimeInterval(const std::string &field) {
 
   return true;
 }
-
-void ComponentComsol::SetScalingFactor(const double scale){
-  m_scaling = scale;
-}
-
-double ComponentComsol::GetScalingFactor(){
-  return m_scaling;
-}
-
 }  // namespace Garfield
