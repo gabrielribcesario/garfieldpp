@@ -3109,4 +3109,37 @@ double ComponentFieldMap::CreateGPUTransferObject(ComponentGPU*& /*comp_gpu*/) {
 }
 #endif
 
+bool ComponentFieldMap::ScalePotential(const double scale){
+  if(m_pot.empty()){
+    std::cout << m_className << "::ScalePotential:\n"
+              << "    No potential found. Scaling is therefore not possible.\n";
+    return false;
+  }
+  
+  if (m_vScaling == 0.) {
+    std::cout << m_className << "::ScalePotential:\n"
+              << "    Current scaling is zero. Cannot rescale.\n";
+    return false;
+  }
+  
+  if(std::abs(scale - m_vScaling) < 1e-12){
+    std::cout << m_className << "::ScalePotential:\n"
+              << "    Potential already scaled with this value.\n";
+    return false;
+  }
+  
+  const double rescale = scale / m_vScaling;
+  for (auto& v : m_pot) v *= rescale;
+
+  SetRange();
+  m_vScaling = scale;
+  
+  std::cout << m_className << "::ScalePotential:\n"
+            << "    Potential scaled with " << m_vScaling << ".\n"
+            << "    Reprinting range.\n";
+  PrintRange();
+  
+  return true;
+}
+
 }  // namespace Garfield

@@ -145,7 +145,12 @@ class ComponentFieldMap : public Component {
 
   /// Create and initialise GPU Transfer class
   double CreateGPUTransferObject(ComponentGPU*& comp_gpu) override;
-
+  /// Scale imported potential map with a certain value;
+  bool ScalePotential(const double scale = 1.);
+  
+  /// Get value used to scale the imported potential;
+  double GetPotentialScallingFactor(){return m_vScaling;};
+  
  protected:
   bool m_is3d{true};
 
@@ -249,6 +254,8 @@ class ComponentFieldMap : public Component {
   // Print warnings about failed convergence when refining
   // isoparametric coordinates.
   bool m_printConvergenceWarnings{true};
+  
+  double m_vScaling{1.};
 
   // Get the scaling factor for a given length unit.
   static double ScalingFactor(std::string unit);
@@ -419,6 +426,7 @@ class ComponentFieldMap : public Component {
 
   /// Initialize the tetrahedral tree.
   bool InitializeTetrahedralTree();
+  
 };
 }  // namespace Garfield
 
