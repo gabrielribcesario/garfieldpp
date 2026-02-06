@@ -645,6 +645,7 @@ bool AvalancheGridSpaceCharge::Prepare() {
   m_rings.clear();
   for (unsigned int k = 0; k < nG; ++k) {
     ComponentChargedRing rings;
+    rings.CheckForNearbyRings(false);
     rings.SetMedium(m_medium[k]);
     rings.SetArea(hmin, vmin, hmin, hmax, vmax, hmax);
     if (m_bDebug) rings.EnableDebugging();

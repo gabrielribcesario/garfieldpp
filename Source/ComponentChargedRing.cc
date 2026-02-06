@@ -5,6 +5,7 @@
 #include <omp.h>
 #endif
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <functional>
@@ -197,23 +198,25 @@ void ComponentChargedRing::GetEllipticIntegrals(double x, double& K,
   E = ell_arg[2] + f * (ell_arg1[2] - ell_arg[2]);
 }
 
+// Horner evaluation: P(x) = a0 + a1 x + ... + aN x^N
+void ComponentChargedRing::evalPoly2(double x, double& r1, double& r2) const {
+  r1 = m_kEllipticKCoeffs[m_kTaylorOrder - 1];
+  r2 = m_kEllipticECoeffs[m_kTaylorOrder - 1];
+  for (int i = m_kTaylorOrder - 2; i >= 0; --i) {
+    r1 = r1 * x + m_kEllipticKCoeffs[i];
+    r2 = r2 * x + m_kEllipticECoeffs[i];
+  }
+}
+
 void ComponentChargedRing::GetEllipticIntegralsTaylor(double x, double& K,
                                                       double& E) const {
-  if (x < 0.0) x = 0.;
+  x = std::max(x, 0.0);
+  const double xm = -x;
 
-  // Horner evaluation: P(x) = a0 + a1 x + ... + aN x^N
-  auto evalPoly = [](const double* c, int n, double x) {
-    double res = c[n - 1];
-    for (int i = n - 2; i >= 0; --i) {
-      res = res * x + c[i];
-    }
-    return res;
-  };
+  double polyK, polyE;
+  evalPoly2(xm, polyK, polyE);
 
-  const double polyK = evalPoly(m_kEllipticKCoeffs, m_kTaylorOrder, -x);
-  const double polyE = evalPoly(m_kEllipticECoeffs, m_kTaylorOrder, -x);
-
-  const double factor = 0.5 * Pi;
+  constexpr double factor = 0.5 * Pi;
   K = factor * polyK;
   E = factor * polyE;
 }
@@ -260,30 +263,31 @@ bool ComponentChargedRing::AddChargedRing(const double x, const double y,
 }
 
 void ComponentChargedRing::CheckNearbyRings(const Ring& ring) {
-  int idx = 0;
-  double tolerance = !m_fdSpacingTolerance ? m_dSpacingTolerance
-                                           : m_fdSpacingTolerance(ring.z);
+  if (m_checkedNearbyRings) {
+    int idx = 0;
+    double tolerance = !m_fdSpacingTolerance ? m_dSpacingTolerance
+                                             : m_fdSpacingTolerance(ring.z);
 
-  for (auto& existing : m_vRings) {
-    if (std::abs(existing.z - ring.z) < tolerance &&
-        std::abs(existing.r - ring.r) < tolerance) {
-      existing.charge += ring.charge;
+    for (auto& existing : m_vRings) {
+      if (std::abs(existing.z - ring.z) < tolerance &&
+          std::abs(existing.r - ring.r) < tolerance) {
+        existing.charge += ring.charge;
 
-      // factor of 0.1 allows for the smearing of charge
-      if (std::abs(existing.charge) < 0.1 * m_q0) {
-        if (m_bDebug) {
-          std::cout << m_className
-                    << "::CheckNearbyRings: Deleted ring of charge 0 at r = "
-                    << ring.r << ", z = " << ring.z << ".\n";
+        // factor of 0.1 allows for the smearing of charge
+        if (std::abs(existing.charge) < 0.1 * m_q0) {
+          if (m_bDebug) {
+            std::cout << m_className
+                      << "::CheckNearbyRings: Deleted ring of charge 0 at r = "
+                      << ring.r << ", z = " << ring.z << ".\n";
+          }
+          m_vRings[idx] = m_vRings.back();
+          m_vRings.pop_back();
         }
-        m_vRings[idx] = m_vRings.back();
-        m_vRings.pop_back();
+        return;
       }
-      return;
+      ++idx;
     }
-    ++idx;
   }
-
   // not found → insert
   m_vRings.push_back(ring);
   if (m_bDebug) {
