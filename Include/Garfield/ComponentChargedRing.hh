@@ -101,6 +101,10 @@ class ComponentChargedRing : public Component {
 
   void SetSpacingToleranceFunction(double (*f)(double y));
 
+  void CheckForNearbyRings(const bool verbose = true) {
+    m_checkedNearbyRings = verbose;
+  };
+
  private:
   /// Active area.
   std::array<double, 3> m_xmin = {{0., 0., 0.}};
@@ -130,7 +134,7 @@ class ComponentChargedRing : public Component {
   std::size_t m_nRings{0};
 
   /// Power-series coef.
-  static constexpr int m_kTaylorOrder = 11;
+  static constexpr size_t m_kTaylorOrder = 11;
   static constexpr double m_kEllipticKCoeffs[m_kTaylorOrder] = {
       1.0,
       0.25,
@@ -159,12 +163,15 @@ class ComponentChargedRing : public Component {
   /// Normalaized elementary charge
   double m_q0 = ElementaryCharge / (TwoPi * FourPiEpsilon0);
 
+  bool m_checkedNearbyRings{true};
+
   void Reset() override;
   void UpdatePeriodicity() override;
 
   /// Gets elliptic integrals via list
   void GetEllipticIntegrals(double x, double& K, double& E) const;
   void GetEllipticIntegralsTaylor(double x, double& K, double& E) const;
+  void evalPoly2(double x, double& r1, double& r2) const;
 
   bool InArea(const double x, const double y, const double z) {
     if (x < m_xmin[0] || x > m_xmax[0] || y < m_xmin[1] || y > m_xmax[1] ||
