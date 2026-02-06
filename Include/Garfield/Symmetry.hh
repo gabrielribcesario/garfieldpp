@@ -140,30 +140,35 @@ class Symmetry {
  private:
   __device__ __host__ explicit Symmetry(const Type syms) noexcept
       : m_symmetries(syms){};
-  static constexpr const Type getXs{
+  static constexpr const Type getXs
+  {
+    static_cast<Type>(
       static_cast<std::uint32_t>(Type::PeriodicX) |
       static_cast<std::uint32_t>(Type::MirrorX) |
       static_cast<std::uint32_t>(Type::MirrorFiniteX) |
       static_cast<std::uint32_t>(Type::AxialX) |
       static_cast<std::uint32_t>(Type::RotationX) |
       static_cast<std::uint32_t>(Type::TriangleXY) |
-      static_cast<std::uint32_t>(Type::TriangleXZ)};
+      static_cast<std::uint32_t>(Type::TriangleXZ))
+  };
   static constexpr const Type getYs{
+    static_cast<Type>(
       static_cast<std::uint32_t>(Type::PeriodicY) |
       static_cast<std::uint32_t>(Type::MirrorY) |
       static_cast<std::uint32_t>(Type::MirrorFiniteY) |
       static_cast<std::uint32_t>(Type::AxialY) |
       static_cast<std::uint32_t>(Type::RotationY) |
       static_cast<std::uint32_t>(Type::TriangleXY) |
-      static_cast<std::uint32_t>(Type::TriangleYZ)};
+      static_cast<std::uint32_t>(Type::TriangleYZ))};
   static constexpr const Type getZs{
+    static_cast<Type>(
       static_cast<std::uint32_t>(Type::PeriodicZ) |
       static_cast<std::uint32_t>(Type::MirrorZ) |
       static_cast<std::uint32_t>(Type::MirrorFiniteZ) |
       static_cast<std::uint32_t>(Type::AxialZ) |
       static_cast<std::uint32_t>(Type::RotationZ) |
       static_cast<std::uint32_t>(Type::TriangleXZ) |
-      static_cast<std::uint32_t>(Type::TriangleYZ)};
+      static_cast<std::uint32_t>(Type::TriangleYZ))};
   Type m_symmetries{Type::None};
   int  m_nOps[3]{0, 0, 0};
 };
