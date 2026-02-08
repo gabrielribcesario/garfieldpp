@@ -28,6 +28,43 @@ void GetCartesianLocalField(const double eFieldR, double& eFieldX,
   eFieldY = eFieldR * std::sin(phi);
 }
 
+void EvalPoly2(double x, double& r1, double& r2) {
+
+  // Power-series coefficients.
+  constexpr size_t nTaylorOrder = 11;
+  constexpr std::array<double, nTaylorOrder> ellipticKCoeffs = {{
+      1.0,
+      0.25,
+      9.0 / 64.0,
+      25.0 / 256.0,
+      1225.0 / 16384.0,
+      3969.0 / 65536.0,
+      53361.0 / 1048576.0,
+      184041.0 / 4194304.0,
+      41409225.0 / 1073741824.0,
+      147744025.0 / 4294967296.0,
+      2133423721.0 / 68719476736.0}};
+  constexpr std::array<double, nTaylorOrder> ellipticECoeffs = {{
+      1.0,
+      -0.25,
+      -3.0 / 64.0,
+      -5.0 / 256.0,
+      -175.0 / 16384.0,
+      -441.0 / 65536.0,
+      -4851.0 / 1048576.0,
+      -14157.0 / 4194304.0,
+      -2760615.0 / 1073741824.0,
+      -8690825.0 / 4294967296.0,
+      -112285459.0 / 68719476736.0}};
+
+  r1 = ellipticKCoeffs[nTaylorOrder - 1];
+  r2 = ellipticECoeffs[nTaylorOrder - 1];
+  for (int i = nTaylorOrder - 2; i >= 0; --i) {
+    r1 = r1 * x + ellipticKCoeffs[i];
+    r2 = r2 * x + ellipticECoeffs[i];
+  }
+}
+
 }  // namespace
 
 namespace Garfield {
@@ -35,9 +72,10 @@ namespace Garfield {
 ComponentChargedRing::ComponentChargedRing() : Component("ChargedRing") {}
 
 void ComponentChargedRing::SetMedium(Medium* medium) {
-  if (!medium) throw Exception("medium can't be nullptr");
+  if (!medium) throw Exception("Medium can't be nullptr");
   m_medium = medium;
-  RenormalizeCharge(m_medium->GetDielectricConstant());
+  const double eps = m_medium->GetDielectricConstant();
+  m_q0 = ElementaryCharge / (TwoPi * FourPiEpsilon0 * eps);
 }
 
 Medium* ComponentChargedRing::GetMedium(const double x, const double y,
@@ -198,23 +236,16 @@ void ComponentChargedRing::GetEllipticIntegrals(double x, double& K,
   E = ell_arg[2] + f * (ell_arg1[2] - ell_arg[2]);
 }
 
-// Horner evaluation: P(x) = a0 + a1 x + ... + aN x^N
-void ComponentChargedRing::evalPoly2(double x, double& r1, double& r2) const {
-  r1 = m_kEllipticKCoeffs[m_kTaylorOrder - 1];
-  r2 = m_kEllipticECoeffs[m_kTaylorOrder - 1];
-  for (int i = m_kTaylorOrder - 2; i >= 0; --i) {
-    r1 = r1 * x + m_kEllipticKCoeffs[i];
-    r2 = r2 * x + m_kEllipticECoeffs[i];
-  }
-}
 
-void ComponentChargedRing::GetEllipticIntegralsTaylor(double x, double& K,
-                                                      double& E) const {
-  x = std::max(x, 0.0);
-  const double xm = -x;
+
+void ComponentChargedRing::GetEllipticIntegralsTaylor(const double x, 
+                                                      double& K,
+                                                      double& E) {
+  // Horner evaluation: P(x) = a0 + a1 x + ... + aN x^N
+  const double xm = -std::max(x, 0.0);
 
   double polyK, polyE;
-  evalPoly2(xm, polyK, polyE);
+  EvalPoly2(xm, polyK, polyE);
 
   constexpr double factor = 0.5 * Pi;
   K = factor * polyK;
