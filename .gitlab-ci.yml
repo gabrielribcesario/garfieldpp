@@ -67,6 +67,17 @@ build-ubuntu24:
     - make -j4
     - make install
 
+build-ubuntu20:
+  stage: build
+  image: rootproject/root:6.26.14-ubuntu20.04
+  script:
+    - rm -rf build
+    - mkdir build
+    - cd build
+    - cmake -DROOTSYS=/usr/lib ../
+    - make -j4
+    - make install
+
 build-fedora41:
   stage: build
   image: fedora:41
