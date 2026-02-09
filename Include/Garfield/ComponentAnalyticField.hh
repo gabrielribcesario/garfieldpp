@@ -217,6 +217,9 @@ class ComponentAnalyticField : public Component {
   bool GetTube(double& r, double& voltage, int& nEdges,
                std::string& label) const;
 
+  /// Return the labels of electrodes/readouts defined for this component.
+  std::vector<std::string> GetElectrodeLabels() const override;
+
   /** Vary the potential of selected electrodes to match (a function of)
    * the potential or field along a given line to a target.
    * \param groups Identifier of the electrodes for which to vary

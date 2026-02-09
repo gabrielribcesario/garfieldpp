@@ -5,8 +5,8 @@
 #include <cstddef>
 #include <map>
 #include <string>
-#include <vector>
 #include <unordered_map>
+#include <vector>
 
 #include "Garfield/Component.hh"
 
@@ -105,8 +105,8 @@ class ComponentTcadBase : public Component {
    * \param hxsec cross-section [cm2] for holes
    * \param concentration defect density [cm-3]
    */
-  bool SetDefect(const std::size_t i, const double exsec,
-                 const double hxsec, const double concentration);
+  bool SetDefect(const std::size_t i, const double exsec, const double hxsec,
+                 const double concentration);
   /// List the properties of all traps in the map.
   void PrintDefects() const;
 
@@ -188,6 +188,9 @@ class ComponentTcadBase : public Component {
                               const double y, const double z,
                               const double alpha, const double beta,
                               const double gamma);
+
+  /// Return the labels of electrodes/readouts defined for this component.
+  std::vector<std::string> GetElectrodeLabels() const override;
 
  protected:
   // Max. number of vertices per element

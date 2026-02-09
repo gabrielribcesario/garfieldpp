@@ -142,6 +142,9 @@ class ComponentParallelPlate : public Component {
 
   void SetIntegrationPrecision(const double eps) { m_precision = eps; }
 
+  /// Return the labels of readout electrodes (pixels/strips/planes).
+  std::vector<std::string> GetElectrodeLabels() const override;
+
   void SetIntegrationUpperbound(const double p) { m_upperBoundIntegration = p; }
 
   void DisablePotentialCalculationOutsideGasGap() {

@@ -1444,7 +1444,6 @@ bool ComponentTcadBase<N>::LoadData(const std::string& filename) {
 
 template <size_t N>
 bool ComponentTcadBase<N>::SetupDefects(const std::string& line) {
-
   std::string functions = line;
   if (!ExtractFromSquareBrackets(functions)) {
     return false;
@@ -1454,7 +1453,7 @@ bool ComponentTcadBase<N>::SetupDefects(const std::string& line) {
     // Get the index.
     const int nDefects = m_defects.size();
     const int index = GetTrapIndex(token);
-    if (index < 0) { 
+    if (index < 0) {
       std::cerr << m_className << "::SetupDefects:\n"
                 << "    Cannot extract index from " << token << ".\n";
       return false;
@@ -1941,18 +1940,19 @@ void ComponentTcadBase<N>::PrintDefects() const {
     return;
   }
   std::cout << m_className << "::PrintDefects:\n";
-  std::cout << "   Index     Type         Cross-section [cm2]      Concentration [cm-3]\n";
+  std::cout << "   Index     Type         Cross-section [cm2]      "
+               "Concentration [cm-3]\n";
   std::cout << "                          Electrons       Holes\n";
   for (size_t i = 0; i < m_defects.size(); ++i) {
     std::string stype = "Acceptor";
     if (m_defects[i].type == DefectType::Donor) stype = "Donor   ";
-    if (m_defects[i].xsece < 0. || m_defects[i].xsech < 0. || 
+    if (m_defects[i].xsece < 0. || m_defects[i].xsech < 0. ||
         m_defects[i].conc < 0.) {
-      std::string sundef(15, '-'); 
-      std::printf("%5zu    %s  %s %s %s\n", i, stype.c_str(), 
-                  sundef.c_str(), sundef.c_str(), sundef.c_str());
+      std::string sundef(15, '-');
+      std::printf("%5zu    %s  %s %s %s\n", i, stype.c_str(), sundef.c_str(),
+                  sundef.c_str(), sundef.c_str());
     } else {
-      std::printf("%5zu    %s  %15.5e %15.5e %15.5e\n", i, stype.c_str(), 
+      std::printf("%5zu    %s  %15.5e %15.5e %15.5e\n", i, stype.c_str(),
                   m_defects[i].xsece, m_defects[i].xsech, m_defects[i].conc);
     }
   }
@@ -2418,6 +2418,14 @@ const std::vector<double>& ComponentTcadBase<N>::DelayedSignalTimes(
   return m_dwtf[label];
 }
 
+template <size_t N>
+std::vector<std::string> ComponentTcadBase<N>::GetElectrodeLabels() const {
+  std::vector<std::string> labels;
+  labels.reserve(m_wpot.size() + m_wfieldCopies.size());
+  for (const auto& kv : m_wpot) labels.push_back(kv.first);
+  for (const auto& kv : m_wfieldCopies) labels.push_back(kv.first);
+  return labels;
+}
 template class ComponentTcadBase<2>;
 template class ComponentTcadBase<3>;
 }  // namespace Garfield

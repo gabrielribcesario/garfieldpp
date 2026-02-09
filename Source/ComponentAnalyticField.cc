@@ -273,6 +273,10 @@ bool SameSide(const double x0, const double x1, const double xp) {
 
 namespace Garfield {
 
+std::vector<std::string> ComponentAnalyticField::GetElectrodeLabels() const {
+  return m_readout;
+}
+
 using CMatrix = std::vector<std::vector<std::complex<double> > >;
 using DMatrix = std::vector<std::vector<double> >;
 

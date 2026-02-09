@@ -438,6 +438,17 @@ void Sensor::AddElectrode(Component *cmp, const std::string &label) {
   ClearSignal();
 }
 
+void Sensor::AddElectrodes(Component *cmp) {
+  if (!cmp) {
+    std::cerr << m_className << "::AddElectrodes: Null pointer.\n";
+    return;
+  }
+  const std::vector<std::string> labels = cmp->GetElectrodeLabels();
+  for (const auto &label : labels) {
+    AddElectrode(cmp, label);
+  }
+}
+
 void Sensor::ClearElectrodes() {
   std::lock_guard<std::mutex> guard(m_mutex);
   m_electrodes.clear();
@@ -1906,6 +1917,17 @@ double Sensor::GetTotalInducedCharge(const std::string &label) {
     return ElementaryCharge * electrode.signal.back() / (m_nEvents * m_tStep);
   }
   return 0.;
+}
+
+std::vector<std::string> Sensor::GetElectrodeLabels() const {
+  std::vector<std::string> labels;
+  for (const auto &electrode : m_electrodes) {
+    if (std::find(labels.begin(), labels.end(), electrode.label) ==
+        labels.end()) {
+      labels.push_back(electrode.label);
+    }
+  }
+  return labels;
 }
 
 #ifndef USEGPU

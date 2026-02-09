@@ -130,6 +130,9 @@ class ComponentFieldMap : public Component {
     return true;
   }
 
+  /// Return the labels of electrodes (weighting potentials) available.
+  std::vector<std::string> GetElectrodeLabels() const override;
+
   /** Makes a weighting potential copy of a imported map which can be translated
    * and rotated. \param label name of new electrode \param labelSource name of
    * the source electrode that will be copied \param x translation in the
@@ -147,10 +150,10 @@ class ComponentFieldMap : public Component {
   double CreateGPUTransferObject(ComponentGPU*& comp_gpu) override;
   /// Scale imported potential map with a certain value;
   bool ScalePotential(const double scale = 1.);
-  
+
   /// Get value used to scale the imported potential;
-  double GetPotentialScallingFactor(){return m_vScaling;};
-  
+  double GetPotentialScallingFactor() { return m_vScaling; };
+
  protected:
   bool m_is3d{true};
 
@@ -254,7 +257,7 @@ class ComponentFieldMap : public Component {
   // Print warnings about failed convergence when refining
   // isoparametric coordinates.
   bool m_printConvergenceWarnings{true};
-  
+
   double m_vScaling{1.};
 
   // Get the scaling factor for a given length unit.
@@ -426,7 +429,6 @@ class ComponentFieldMap : public Component {
 
   /// Initialize the tetrahedral tree.
   bool InitializeTetrahedralTree();
-  
 };
 }  // namespace Garfield
 
