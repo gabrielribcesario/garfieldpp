@@ -46,6 +46,8 @@ class Sensor {
 
   /// Add an electrode.
   void AddElectrode(Component* comp, const std::string& label);
+  /// Add all electrodes from a component.
+  void AddElectrodes(Component* comp);
   /// Get the number of electrodes attached to the sensor.
   std::size_t GetNumberOfElectrodes() const { return m_electrodes.size(); }
   /// Remove all electrodes.
@@ -299,6 +301,9 @@ class Sensor {
   double GetTotalInducedCharge(const std::string& label);
 
   double StepSizeHint();
+
+  // Return the labels of electrodes/readouts defined for a given label.
+  std::vector<std::string> GetElectrodeLabels() const;
 
   /// Create and initialise GPU Transfer class
   double CreateGPUTransferObject(SensorGPU*& sensor_gpu);

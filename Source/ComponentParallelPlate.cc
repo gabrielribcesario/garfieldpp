@@ -14,6 +14,13 @@ namespace Garfield {
 
 ComponentParallelPlate::ComponentParallelPlate() : Component("ParallelPlate") {}
 
+std::vector<std::string> ComponentParallelPlate::GetElectrodeLabels() const {
+  std::vector<std::string> labels = m_readout;
+  labels.reserve(labels.size() + m_readout_p.size());
+  for (const auto &el : m_readout_p) labels.push_back(el.label);
+  return labels;
+}
+
 void ComponentParallelPlate::SetMedium(Medium *medium) {
   if (!medium) throw Exception("Medium can't be nullptr");
   m_medium = medium;

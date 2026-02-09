@@ -3708,4 +3708,11 @@ void ComponentNeBem3d::UpdatePeriodicity() {
     m_symmetries.Deactivate(Symmetry::Type::Rotation);
   }
 }
+
+std::vector<std::string> ComponentNeBem3d::GetElectrodeLabels() const {
+  std::vector<std::string> labels;
+  labels.reserve(m_wfields.size());
+  for (const auto& kv : m_wfields) labels.push_back(kv.first);
+  return labels;
+}
 }  // namespace Garfield

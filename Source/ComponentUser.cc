@@ -441,4 +441,12 @@ void ComponentUser::UpdatePeriodicity() {
               << "    Periodicities are not supported.\n";
   }
 }
+
+std::vector<std::string> ComponentUser::GetElectrodeLabels() const {
+  std::vector<std::string> labels;
+  labels.reserve(m_wfield.size() + m_wpot.size());
+  for (const auto& kv : m_wfield) labels.push_back(kv.first);
+  for (const auto& kv : m_wpot) labels.push_back(kv.first);
+  return labels;
+}
 }  // namespace Garfield

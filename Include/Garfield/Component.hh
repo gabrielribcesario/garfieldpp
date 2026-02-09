@@ -167,6 +167,10 @@ class Component {
   virtual bool GetNode(const std::size_t i, double& x, double& y,
                        double& z) const;
 
+  /// Return the labels of electrodes (if any) defined on the component.
+  /// Default implementation returns an empty vector.
+  virtual std::vector<std::string> GetElectrodeLabels() const { return {}; }
+
   /** Integrate the normal component of the electric field over a circle.
    * \param xc,yc centre of the circle [cm]
    * \param r radius [cm]
