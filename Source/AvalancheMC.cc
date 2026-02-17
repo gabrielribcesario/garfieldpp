@@ -1189,7 +1189,7 @@ bool AvalancheMC::ComputeGainLoss(const Particle ptype, const size_t w,
           const double f1 = 1. - f0;
           path.resize(i + 2);
           path[i + 1] = interpPoint(i, f1);
-          return true;
+          break;
         }
       }
     }
