@@ -77,6 +77,8 @@ class AvalancheMC {
     double y{0.};
     double z{0.};
     double t{0.};
+    double alpha = 0.;
+    double eta = 0.;
   };
 
   struct EndPoint {
@@ -219,6 +221,8 @@ class AvalancheMC {
   /// Switch debugging messages on/off (default: off).
   void EnableDebugging(const bool on = true) { m_debug = on; }
 
+  void DisableHoleAmplification() { m_useMultiplicationHole = false; }
+
  private:
   std::string m_className{"AvalancheMC"};
 
@@ -279,12 +283,13 @@ class AvalancheMC {
   std::size_t m_navg{1};
   bool m_useWeightingPotential{true};
   bool m_doInducedCharge{false};
-  bool m_doEquilibration{true};
+  bool m_doEquilibration{false};
   bool m_doRKF{false};
   bool m_useDiffusion{true};
   bool m_useAttachment{true};
   bool m_useRecombination{true};
   bool m_useMultiplication{true};
+  bool m_useMultiplicationHole{true};
   /// Scaling factor for electron signals.
   double m_scaleE{1.};
   /// Scaling factor for hole signals.
@@ -368,6 +373,11 @@ class AvalancheMC {
   bool ComputeAlphaEta(const Particle ptype, std::vector<Point>& path,
                        std::vector<double>& alphas,
                        std::vector<double>& etas) const;
+  /// Compute the alpha and eta values for a single step.
+  void ComputeAlphaEtaStep(const Particle ptype,
+                           const std::array<double, 3>& x0,
+                           const std::array<double, 3>& v0, const double dt,
+                           double& aint, double& eint) const;
   bool Equilibrate(std::vector<double>& alphas) const;
   /// Compute the induced signal for the current drift line.
   void ComputeSignal(const double q, const std::vector<Point>& path) const;
