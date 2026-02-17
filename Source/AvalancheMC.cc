@@ -294,6 +294,8 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
     std::array<double, 3> x1 = x0;
     // Time after the step.
     double t1 = t0;
+    // Alpha and eta integrated along the step.
+    double aint = 0., eint = 0.;
     if (vmag < tol || emag < tol) {
       // Diffusion only. Get the mobility.
       const double mu = GetMobility(ptype, m0, x0);
@@ -346,7 +348,8 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
         if (RndmUniform() < patt) {
           x1 = MidPoint(x0, x1);
           t1 = 0.5 * (t0 + t1);
-          path.emplace_back(MakePoint(x1, t1));
+          Point p = MakePoint(x1, t1);
+          path.emplace_back(p);
           status = StatusAttached;
           if (m_debug) std::cout << "    Attached.\n";
           break;
@@ -366,7 +369,8 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
         if (RndmUniform() < prec) {
           x1 = MidPoint(x0, x1);
           t1 = 0.5 * (t0 + t1);
-          path.emplace_back(MakePoint(x1, t1));
+          Point p = MakePoint(x1, t1);
+          path.emplace_back(p);
           status = StatusRecombined;
           if (m_debug) std::cout << "    Recombined.\n";
           break;
@@ -387,10 +391,12 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
           if (ptype == Particle::Ion || ptype == Particle::NegativeIon) {
             constexpr double c1 =
                 AtomicMassUnitElectronVolt / (SpeedOfLight * SpeedOfLight);
-            dt = -static_cast<double>(m_nMc) * (c1 * vmag / emag) * log(RndmUniformPos());
+            dt = -static_cast<double>(m_nMc) * (c1 * vmag / emag) *
+                 log(RndmUniformPos());
           } else {
             constexpr double c1 = ElectronMass / (SpeedOfLight * SpeedOfLight);
-            dt = -static_cast<double>(m_nMc) * (c1 * vmag / emag) * log(RndmUniformPos());
+            dt = -static_cast<double>(m_nMc) * (c1 * vmag / emag) *
+                 log(RndmUniformPos());
           }
           break;
         case StepModel::UserDistance:
@@ -402,7 +408,6 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
           break;
       }
       if (status != 0) break;
-
       double difl = 0., dift = 0.;
       if (m_useDiffusion) {
         // Get the diffusion coefficients.
@@ -425,6 +430,7 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
       std::array<double, 3> e1 = e0;
       std::array<double, 3> b1 = b0;
       constexpr std::size_t nMaxIter = 3;
+
       for (std::size_t i = 0; i < nMaxIter; ++i) {
         Medium* m1 = nullptr;
         status = GetField(x1, e1, b1, m1);
@@ -462,7 +468,14 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
         if (RndmUniform() < patt) {
           x1 = MidPoint(x0, x1);
           dt *= 0.5;
-          path.emplace_back(MakePoint(x1, t0 + dt));
+          if (aval && !m_doEquilibration)
+            ComputeAlphaEtaStep(ptype, x0, v0, dt, aint, eint);
+          path.back().alpha = aint;
+          path.back().eta = eint;
+
+          // Add the point to the drift line.
+          Point p = MakePoint(x1, t0 + dt);
+          path.emplace_back(p);
           status = StatusAttached;
           if (m_debug) std::cout << "    Attached.\n";
           break;
@@ -481,7 +494,14 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
         if (RndmUniform() < prec) {
           x1 = MidPoint(x0, x1);
           dt *= 0.5;
-          path.emplace_back(MakePoint(x1, t0 + dt));
+          if (aval && !m_doEquilibration)
+            ComputeAlphaEtaStep(ptype, x0, v0, dt, aint, eint);
+          path.back().alpha = aint;
+          path.back().eta = eint;
+
+          // Add the point to the drift line.
+          Point p = MakePoint(x1, t0 + dt);
+          path.emplace_back(p);
           status = StatusRecombined;
           if (m_debug) std::cout << "    Recombined.\n";
           break;
@@ -498,8 +518,14 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
       // Try terminating the drift line close to the boundary.
       Terminate(x0, t0, x1, t1);
       if (m_debug) std::cout << "    Left the drift region.\n";
+      if (aval && !m_doEquilibration)
+        ComputeAlphaEtaStep(ptype, x0, v0, t1 - t0, aint, eint);
+      path.back().alpha = aint;
+      path.back().eta = eint;
+
       // Add the point to the drift line.
-      path.emplace_back(MakePoint(x1, t1));
+      Point p = MakePoint(x1, t1);
+      path.emplace_back(p);
       break;
     }
     // Check if the particle has crossed a wire.
@@ -512,8 +538,14 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
       // Adjust the time step.
       double tc = t0 + (t1 - t0) * Dist(x0, xc) / Dist(x0, x1);
       Terminate(x0, t0, xc, tc);
-      // Add the point to the drift line.
-      path.emplace_back(MakePoint(xc, tc));
+      if (aval && !m_doEquilibration)
+        ComputeAlphaEtaStep(ptype, x0, v0, tc - t0, aint, eint);
+      path.back().alpha = aint;
+      path.back().eta = eint;
+
+       // Add the point to the drift line.
+      Point p = MakePoint(xc, tc);
+      path.emplace_back(p);
       break;
     }
     if (m_sensor->CrossedPlane(x0[0], x0[1], x0[2], x1[0], x1[1], x1[2], xc[0],
@@ -523,8 +555,14 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
       // Adjust the time step.
       double tc = t0 + (t1 - t0) * Dist(x0, xc) / Dist(x0, x1);
       Terminate(x0, t0, xc, tc);
+      if (aval && !m_doEquilibration)
+        ComputeAlphaEtaStep(ptype, x0, v0, tc - t0, aint, eint);
+      path.back().alpha = aint;
+      path.back().eta = eint;
+
       // Add the point to the drift line.
-      path.emplace_back(MakePoint(xc, tc));
+      Point p = MakePoint(xc, tc);
+      path.emplace_back(p);
       break;
     }
 
@@ -532,8 +570,15 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
     if (m_hasTimeWindow && (t1 < m_tMin || t1 > m_tMax)) {
       status = StatusOutsideTimeWindow;
     }
+    if (aval && !m_doEquilibration)
+      ComputeAlphaEtaStep(ptype, x0, v0, t1 - t0, aint, eint);
+    path.back().alpha = aint;
+    path.back().eta = eint;
+
     // Add the point to the drift line.
-    path.emplace_back(MakePoint(x1, t1));
+    Point p = MakePoint(x1, t1);
+    path.emplace_back(p);
+
     // Update the current position and time.
     x0 = x1;
     t0 = t1;
@@ -712,7 +757,7 @@ bool AvalancheMC::TransportParticles(std::vector<Seed>& stack, const bool withE,
         const size_t nP = path.size();
         // Register the new drift line and get its ID.
         const size_t id =
-          m_viewer->NewDriftLine(ptype, nP, seed.pt.x, seed.pt.y, seed.pt.z);
+            m_viewer->NewDriftLine(ptype, nP, seed.pt.x, seed.pt.y, seed.pt.z);
         // Set the points along the trajectory.
         for (size_t i = 0; i < nP; ++i) {
           m_viewer->SetDriftLinePoint(id, i, path[i].x, path[i].y, path[i].z);
@@ -1062,23 +1107,52 @@ bool AvalancheMC::ComputeGainLoss(const Particle ptype, const size_t w,
                                   std::vector<Point>& path, int& status,
                                   std::vector<Seed>& stack,
                                   const bool sc) const {
-  std::vector<double> alps;
-  std::vector<double> etas;
-  // Compute the integrated Townsend and attachment coefficients.
-  if (!ComputeAlphaEta(ptype, path, alps, etas)) return false;
+  if (ptype == Particle::Hole && !m_useMultiplicationHole) return false;
+
+  const size_t nPoints = path.size();
+  std::vector<double> alps, etas;
+
+  // Fill alps/etas either from the path (no equilibration) or compute them.
+  if (!m_doEquilibration) {
+    alps.resize(nPoints);
+    etas.resize(nPoints);
+    for (size_t i = 0; i < nPoints; ++i) {
+      alps[i] = path[i].alpha;
+      etas[i] = path[i].eta;
+    }
+  } else {
+    // Compute the integrated Townsend and attachment coefficients.
+    if (!ComputeAlphaEta(ptype, path, alps, etas)) return false;
+  }
 
   // Opposite-charge particle produced in the avalanche.
   Particle other = Particle::Electron;
   if (ptype == Particle::Electron) {
     other = sc ? Particle::Hole : Particle::Ion;
   }
-  const size_t nPoints = path.size();
+
+  // Interpolate a point between path[i] and path[i+1].
+  auto interpPoint = [&](const size_t idx, const double f1) {
+    const double f0 = 1. - f1;
+    Point p;
+    p.x = f0 * path[idx].x + f1 * path[idx + 1].x;
+    p.y = f0 * path[idx].y + f1 * path[idx + 1].y;
+    p.z = f0 * path[idx].z + f1 * path[idx + 1].z;
+    p.t = f0 * path[idx].t + f1 * path[idx + 1].t;
+    return p;
+  };
+
   // Loop over the drift line.
   for (size_t i = 0; i < nPoints - 1; ++i) {
     // Start with the initial electron (or hole).
     int ne = 1;
     int ni = 0;
+
+    // No gain or loss, skip the step.
+    if (alps[i] < Small && etas[i] < Small) continue;
+
     if (etas[i] < Small) {
+      // Pure multiplication: sample from Yule-Furry distribution.
       ne = RndmYuleFurry(std::exp(alps[i]));
       ni = ne - 1;
     } else {
@@ -1114,35 +1188,30 @@ bool AvalancheMC::ComputeGainLoss(const Particle ptype, const size_t w,
           const double f0 = (j + 0.5) / nDiv;
           const double f1 = 1. - f0;
           path.resize(i + 2);
-          path[i + 1].x = f0 * path[i].x + f1 * path[i + 1].x;
-          path[i + 1].y = f0 * path[i].y + f1 * path[i + 1].y;
-          path[i + 1].z = f0 * path[i].z + f1 * path[i + 1].z;
-          path[i + 1].t = f0 * path[i].t + f1 * path[i + 1].t;
-          break;
+          path[i + 1] = interpPoint(i, f1);
+          return true;
         }
       }
     }
+
     // Add the new electrons to the table.
     if (ne > 1) {
+      constexpr double f1 = 1.;
       for (int j = 0; j < ne - 1; ++j) {
-        stack.push_back(MakeSeed(path[i + 1], ptype, w));
+        stack.push_back(MakeSeed(interpPoint(i, f1), ptype, w));
       }
     }
+
     // Add the new holes/ions to the table.
     if (ni > 0) {
       const double n1 = std::expm1(alps[i]);
       const double a1 = n1 > 0. ? 1. / std::log1p(n1) : 0.;
       for (int j = 0; j < ni; ++j) {
         const double f1 = n1 > 0. ? a1 * std::log1p(RndmUniform() * n1) : 0.5;
-        const double f0 = 1. - f1;
-        Point point;
-        point.x = f0 * path[i].x + f1 * path[i + 1].x;
-        point.y = f0 * path[i].y + f1 * path[i + 1].y;
-        point.z = f0 * path[i].z + f1 * path[i + 1].z;
-        point.t = f0 * path[i].t + f1 * path[i + 1].t;
-        stack.push_back(MakeSeed(std::move(point), other, w));
+        stack.push_back(MakeSeed(interpPoint(i, f1), other, w));
       }
     }
+
     // If trapped, exit the loop over the drift line.
     if (status == StatusAttached) return true;
   }
@@ -1410,4 +1479,64 @@ void AvalancheMC::PrintError(const std::string& fcn, const std::string& par,
   std::cerr << m_className + "::" + fcn + ": Error calculating " + ehi + " "
             << par + " at " + PrintVec(x) << ".\n";
 }
+
+void AvalancheMC::ComputeAlphaEtaStep(const Particle ptype,
+                                      const std::array<double, 3>& x0,
+                                      const std::array<double, 3>& v0,
+                                      const double dt, double& aint,
+                                      double& eint) const {
+  constexpr size_t nG = 6;
+  auto tg = Numerics::GaussLegendreNodes6();
+  auto wg = Numerics::GaussLegendreWeights6();
+
+  const double vmag = Mag(v0);
+  aint = 0.;
+  eint = 0.;
+  double difl = 0.;
+
+  for (size_t j = 0; j < nG; ++j) {
+    const double f = 0.5 * (1. + tg[j]);
+
+    std::array<double, 3> x;
+    for (size_t k = 0; k < 3; ++k) x[k] = x0[k] + f * dt * v0[k];
+
+    std::array<double, 3> e, b;
+    Medium* medium = nullptr;
+    if (GetField(x, e, b, medium) != 0) continue;
+
+    if (m_useDiffusion) {
+      double diflLocal = 0., diftLocal = 0.;
+      GetDiffusion(ptype, medium, e, b, diflLocal, diftLocal);
+      difl += diflLocal;
+    }
+
+    const double alpha = GetTownsend(ptype, medium, x, e, b);
+    aint += wg[j] * alpha;
+
+    if (m_useAttachment) {
+      double eta = GetAttachment(ptype, medium, x, e, b);
+      if (eta < 0.) eta = std::abs(eta);
+      eint += wg[j] * eta;
+    }
+  }
+
+  const double ds = vmag * dt;
+  aint *= 0.5 * ds;
+  eint *= 0.5 * ds;
+
+  // Correct coeffficients for diffusion perturbations to the path length.
+  if (m_useDiffusion) {
+    difl /= nG;
+    aint -= 0.5 * aint * aint * difl * difl / ds;
+    eint -= 0.5 * eint * eint * difl * difl / ds;
+  }
+
+  if (m_debug) {
+    std::cout << m_className << "::ComputeAlphaEtaStep: Step from "
+              << PrintVec(x0) << " over dt = " << dt << ":\n";
+    std::cout << "    Integrated alpha = " << aint << ", eta = " << eint
+              << "\n";
+  }
+}
+
 }  // namespace Garfield
