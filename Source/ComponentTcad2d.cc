@@ -62,6 +62,40 @@ void ComponentTcad2d::ElectricField(const double xin, const double yin,
   }
   if (mirr[0]) ex = -ex;
   if (mirr[1]) ey = -ey;
+
+  if (m_symmetries.Has(Symmetry::Type::TriangleXY)) {
+    size_t a = 0, b = 1;
+
+    // Determine swap from original coordinates
+    double xinArr[3] = {xin, yin, zin};
+    const double aa = std::abs(xinArr[a]);
+    const double bb = std::abs(xinArr[b]);
+    const bool triSwap = m_outsideCone ? (aa <= bb) : (aa >= bb);
+
+    double e[2] = {ex, ey};
+
+    // Undo swap
+    if (triSwap) std::swap(e[0], e[1]);
+
+    // Restore signs
+    const int oct = m_triangleSymmetricOct;
+
+    const double signOrigX = (xinArr[0] >= 0.) ? 1. : -1.;
+    const double signOrigY = (xinArr[1] >= 0.) ? 1. : -1.;
+
+    const double signOctX = (oct >= 3 && oct <= 5) ? -1. : +1.;
+    const double signOctY = (oct >= 4 && oct <= 7) ? -1. : +1.;
+
+    const double sx = signOrigX * signOctX;
+    const double sy = signOrigY * signOctY;
+
+    e[0] *= sx;
+    e[1] *= sy;
+
+    ex = e[0];
+    ey = e[1];
+  }
+
   m = m_regions[element.region].medium;
   if (!m_regions[element.region].drift || !m) status = -5;
 }

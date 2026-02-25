@@ -56,6 +56,51 @@ void ComponentTcad3d::ElectricField(const double xin, const double yin,
   if (mirr[0]) ex = -ex;
   if (mirr[1]) ey = -ey;
   if (mirr[2]) ez = -ez;
+
+  if (m_symmetries.Has(Symmetry::Type::Triangle)) {
+    size_t a = 0, b = 1;
+    if (m_symmetries.Has(Symmetry::Type::TriangleXY)) {
+      a = 0;
+      b = 1;
+    } else if (m_symmetries.Has(Symmetry::Type::TriangleXZ)) {
+      a = 0;
+      b = 2;
+    } else {
+      a = 1;
+      b = 2;
+    }
+
+    // Use original coordinates, not mapped ones
+    double xinArr[3] = {xin, yin, zin};
+
+    const double aa = std::abs(xinArr[a]);
+    const double bb = std::abs(xinArr[b]);
+
+    const bool triSwap = m_outsideCone ? (aa <= bb) : (aa >= bb);
+
+    const double signOrigA = (xinArr[a] >= 0.) ? 1. : -1.;
+    const double signOrigB = (xinArr[b] >= 0.) ? 1. : -1.;
+
+    const int oct = m_triangleSymmetricOct;
+
+    const double signOctA = (oct >= 3 && oct <= 5) ? -1. : +1.;
+    const double signOctB = (oct >= 4 && oct <= 7) ? -1. : +1.;
+
+    // Total sign = octant sign × original coordinate sign
+    const double sa = signOrigA * signOctA;
+    const double sb = signOrigB * signOctB;
+    double e[3] = {ex, ey, ez};
+
+    if (triSwap) std::swap(e[a], e[b]);
+
+    e[a] *= sa;
+    e[b] *= sb;
+
+    ex = e[0];
+    ey = e[1];
+    ez = e[2];
+  }
+
   m = m_regions[element.region].medium;
   if (!m_regions[element.region].drift || !m) status = -5;
 }
