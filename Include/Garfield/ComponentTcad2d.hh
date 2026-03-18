@@ -58,6 +58,8 @@ class ComponentTcad2d : public ComponentTcadBase<2> {
   bool GetElementaryCell(double& xmin, double& ymin, double& zmin, double& xmax,
                          double& ymax, double& zmax) override;
 
+  double StepSizeHint(const double x, const double y, const double z) override;
+
  private:
   // Bounding box
   bool m_hasRangeZ{false};

@@ -6,6 +6,7 @@
 #include <fstream>
 #include <iomanip>
 #include <iostream>
+#include <limits>
 #include <map>
 #include <string>
 
@@ -242,6 +243,18 @@ bool ComponentTcadBase<N>::Initialise(const std::string& gridfilename,
         xmin[k] = std::min(xmin[k], v[k]);
         xmax[k] = std::max(xmax[k], v[k]);
       }
+
+      double distMin = std::numeric_limits<double>::max();
+      for (size_t k = 0; k < j; ++k) {
+        const auto& vComp = m_vertices[m_elements[i].vertex[k]];
+        double distV = 0.;
+
+        for (size_t l = 0; l < N; ++l)
+          distV += (v[l] - vComp[l]) * (v[l] - vComp[l]);
+        distV = std::sqrt(distV);
+        distMin = std::min(distMin, distV);
+      }
+      m_elements[i].length = distMin;
     }
     constexpr double tol = 1.e-6;
     for (size_t k = 0; k < N; ++k) {

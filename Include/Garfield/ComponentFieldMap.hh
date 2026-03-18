@@ -154,6 +154,10 @@ class ComponentFieldMap : public Component {
   /// Get value used to scale the imported potential;
   double GetPotentialScallingFactor() { return m_vScaling; };
 
+  double GetElementLength(int i) { return m_elementLength[i]; }
+
+  double StepSizeHint(const double x, const double y, const double z) override;
+
  protected:
   bool m_is3d{true};
 
@@ -181,6 +185,7 @@ class ComponentFieldMap : public Component {
   // Bounding boxes of the elements.
   std::vector<std::array<double, 3> > m_bbMin;
   std::vector<std::array<double, 3> > m_bbMax;
+  std::vector<double> m_elementLength;
 
   std::vector<std::array<std::array<double, 3>, 4> > m_w12;
 

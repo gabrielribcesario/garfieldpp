@@ -3,6 +3,7 @@
 
 #include <array>
 #include <cstddef>
+#include <functional>
 #include <string>
 #include <utility>
 #include <vector>
@@ -79,6 +80,7 @@ class AvalancheMC {
     double t{0.};
     double alpha = 0.;
     double eta = 0.;
+    int w = 1;
   };
 
   struct EndPoint {
@@ -92,6 +94,16 @@ class AvalancheMC {
     Particle type;     ///< Particle type.
     std::size_t w{1};  ///< Multiplicity.
   };
+
+  struct SuperParticle {
+    std::array<double, 3> x;  // Position
+    std::array<double, 3> v;  // Velocity
+    int w = 1;  // Weight (number of physical particles in the superparticle)
+    int neighbours = 0;  // Number of neighbours within a certain distance
+  };
+
+  enum scheme { ConserveMomentum, ConserveEnergy, Random };
+  enum scheme schemeChosen = ConserveMomentum;
 
   const std::vector<EndPoint>& GetElectrons() const { return m_electrons; }
   const std::vector<EndPoint>& GetHoles() const { return m_holes; }
@@ -108,6 +120,8 @@ class AvalancheMC {
   /// Return the number of ion trajectories.
   std::size_t GetNumberOfIonEndpoints() const { return m_ions.size(); }
 
+  void CreateSuperParticle(Particle ptype, std::vector<Point>& p,
+                           int desiredNeighbours = 5);
   /** Return the coordinates and time of start and end point of a given
    * electron drift line.
    * \param i index of the drift line
@@ -195,12 +209,12 @@ class AvalancheMC {
   /// Use fixed-time steps (default 20 ps).
   void SetTimeSteps(const double d = 0.02);
   /// Use fixed distance steps (default 10 um).
-  void SetDistanceSteps(const double d = 0.001);
+  void SetDistanceSteps(const double d = -1.);
   /** Use exponentially distributed time steps with mean equal
    * to the specified multiple of the collision time (default model).*/
   void SetCollisionSteps(const std::size_t n = 100);
   /// Retrieve the step distance from a user-supplied function.
-  void SetStepDistanceFunction(double (*f)(double x, double y, double z));
+  void SetStepDistanceFunction(std::function<double(double, double, double)> f);
 
   /// Define a time interval (only carriers inside the interval are drifted).
   void SetTimeWindow(const double t0, const double t1);
@@ -222,6 +236,9 @@ class AvalancheMC {
   void EnableDebugging(const bool on = true) { m_debug = on; }
 
   void DisableHoleAmplification() { m_useMultiplicationHole = false; }
+  void GetStepsizes(std::vector<double>& stepVector) {
+    stepVector = m_stepSizes;
+  }
 
  private:
   std::string m_className{"AvalancheMC"};
@@ -244,7 +261,7 @@ class AvalancheMC {
   /// Sample step size according to collision time
   std::size_t m_nMc{100};
   /// User function returning the step size
-  double (*m_fStep)(double x, double y, double z) = nullptr;
+  std::function<double(double, double, double)> m_fStep;
 
   /// Flag whether a time window should be used.
   bool m_hasTimeWindow{false};
@@ -264,6 +281,9 @@ class AvalancheMC {
   std::size_t m_nIons{0};
   /// Number of negative ions produced
   std::size_t m_nNegativeIons{0};
+
+  // Saving the adaptive stepsizes
+  std::vector<double> m_stepSizes;
 
   /// Start/end points of all electrons in the avalanche
   /// (including captured ones).
@@ -379,6 +399,9 @@ class AvalancheMC {
                            const std::array<double, 3>& v0, const double dt,
                            double& aint, double& eint) const;
   bool Equilibrate(std::vector<double>& alphas) const;
+  /// Calculate superpaticles
+  void ComputeSuperParticle(int desiredNeighbours,
+                            std::vector<SuperParticle>& p, bool& status);
   /// Compute the induced signal for the current drift line.
   void ComputeSignal(const double q, const std::vector<Point>& path) const;
   /// Compute the induced charge for the current drift line.

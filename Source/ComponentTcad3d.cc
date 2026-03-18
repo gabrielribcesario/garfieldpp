@@ -228,6 +228,20 @@ bool ComponentTcad3d::Interpolate(const double xin, const double yin,
   return true;
 }
 
+double ComponentTcad3d::StepSizeHint(const double x, const double y,
+                                     const double z) {
+  std::array<double, 3> xmirr = {x, y, z};
+  std::array<bool, 3> mirr = {false, false, false};
+  MapCoordinates(xmirr, mirr);
+  if (!InBoundingBox(xmirr)) return 0;
+
+  std::array<double, nMaxVertices> w;
+  const auto i = FindElement(xmirr[0], xmirr[1], xmirr[2], w);
+  if (i >= m_elements.size()) return 0;
+
+  return m_elements[i].length;
+}
+
 Medium* ComponentTcad3d::GetMedium(const double xin, const double yin,
                                    const double zin) {
   // Make sure the field map has been loaded.

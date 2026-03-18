@@ -459,6 +459,10 @@ class Component {
   }
 
   virtual double StepSizeHint() { return -1.; }
+  virtual double StepSizeHint(const double /*x*/, const double /*y*/,
+                              const double /*z*/) { 
+    return -1.; 
+  }
 
   /// Create and initialise GPU Transfer class
   virtual double CreateGPUTransferObject(ComponentGPU*& comp_gpu);

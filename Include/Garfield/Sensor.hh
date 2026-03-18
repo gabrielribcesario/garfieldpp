@@ -301,6 +301,7 @@ class Sensor {
   double GetTotalInducedCharge(const std::string& label);
 
   double StepSizeHint();
+  double StepSizeHint(const double x, const double y, const double z);
 
   // Return the labels of electrodes/readouts defined for a given label.
   std::vector<std::string> GetElectrodeLabels() const;

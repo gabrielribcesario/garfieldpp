@@ -191,6 +191,13 @@ class ComponentTcadBase : public Component {
 
   /// Return the labels of electrodes/readouts defined for this component.
   std::vector<std::string> GetElectrodeLabels() const override;
+  double GetElementLength(int i) { return m_elements[i].length; }
+
+  std::array<double, N> GetVertex(int elem, int vert) {
+    return m_vertices[m_elements[elem].vertex[vert]];
+  }
+
+  double GetElementType(int i) { return m_elements[i].type; }
 
  protected:
   // Max. number of vertices per element
@@ -236,6 +243,8 @@ class ComponentTcadBase : public Component {
     // Bounding box
     std::array<float, N> bbMin;
     std::array<float, N> bbMax;
+    // Length of the elements minimal edge
+    double length{0.};
   };
   std::vector<Element> m_elements;
 
