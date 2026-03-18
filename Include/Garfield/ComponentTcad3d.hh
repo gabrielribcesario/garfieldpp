@@ -51,6 +51,8 @@ class ComponentTcad3d : public ComponentTcadBase<3> {
   bool GetElementaryCell(double& xmin, double& ymin, double& zmin, double& xmax,
                          double& ymax, double& zmax) override;
 
+  double StepSizeHint(const double x, const double y, const double z) override;
+
  private:
   // Tetrahedral tree.
   std::unique_ptr<TetrahedralTree> m_tree;

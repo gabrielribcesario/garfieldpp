@@ -52,8 +52,8 @@ void ComponentFieldMap::ElectricField(const double xin, const double yin,
   // Drift medium?
   if (element.matmap >= m_materials.size()) {
     if (m_debug) {
-      std::cout << m_className
-                << "::ElectricField: " << "Out-of-range material number.\n";
+      std::cout << m_className << "::ElectricField: "
+                << "Out-of-range material number.\n";
     }
     status = -5;
     return;
@@ -2161,6 +2161,13 @@ void ComponentFieldMap::Reset() {
 }
 
 void ComponentFieldMap::Prepare() {
+  const std::size_t nElements = m_elements.size();
+  for (std::size_t i = 0; i < nElements; ++i) {
+    double distMin, distMax;
+    GetAspectRatio(i, distMin, distMax);
+    m_elementLength.push_back(distMin);
+  }
+
   // Establish the ranges.
   SetRange();
   UpdatePeriodicity();
@@ -2189,6 +2196,33 @@ void ComponentFieldMap::Prepare() {
       m_w12.emplace_back(Weights12(xn, yn, zn));
     }
   }
+}
+
+double ComponentFieldMap::StepSizeHint(const double x, const double y,
+                                       const double z) {
+  double xmirr = x, ymirr = y;
+  double zmirr = m_is3d ? z : 0;
+  std::array<bool, 3> mirr = {false, false, false};
+  double rcoordinate, rotation;
+  MapCoordinates(xmirr, ymirr, zmirr, mirr[0], mirr[1], mirr[2], rcoordinate,
+                 rotation);
+
+  if (!m_is3d) {
+    if (z < m_minBoundingBox[2] || z > m_maxBoundingBox[2]) return 0;
+  }
+
+  double t1 = 0., t2 = 0., t3 = 0., t4 = 0.;
+  double jac[4][4];
+  double det = 0.;
+  int imap = -1;
+  if (m_elementType == ElementType::Serendipity) {
+    imap = FindElement5(xmirr, ymirr, t1, t2, t3, t4, jac, det);
+  } else if (m_elementType == ElementType::CurvedTetrahedron) {
+    imap = FindElement13(xmirr, ymirr, zmirr, t1, t2, t3, t4, jac, det);
+  }
+  if (imap < 0) return 0;
+
+  return m_elementLength[imap];
 }
 
 void ComponentFieldMap::UpdatePeriodicityCommon() {

@@ -1,13 +1,16 @@
 #include "Garfield/AvalancheMC.hh"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdlib>
 #include <iostream>
 #include <string>
 
 #include "Garfield/Component.hh"
 #include "Garfield/Exceptions.hh"
 #include "Garfield/GarfieldConstants.hh"
+#include "Garfield/KDTree.hh"
 #include "Garfield/Medium.hh"
 #include "Garfield/Numerics.hh"
 #include "Garfield/Random.hh"
@@ -115,6 +118,18 @@ void AvalancheMC::SetTimeSteps(const double d) {
 
 void AvalancheMC::SetDistanceSteps(const double d) {
   m_stepModel = StepModel::FixedDistance;
+  if (d == -1.) {
+    std::cerr << m_className << "::SetDistanceSteps:\n    "
+              << "No value was given, defaulting to " << m_className
+              << "::SetStepDistanceFunction instead.\n";
+    auto step = [this](double x, double y, double z) {
+      double stepSize = m_sensor->StepSizeHint(x, y, z);
+      m_stepSizes.push_back(stepSize);
+      return stepSize;
+    };
+    SetStepDistanceFunction(step);
+    return;
+  }
   if (d < Small) {
     std::cerr << m_className << "::SetDistanceSteps:\n    "
               << "Step size is too small. Using default (10 um) instead.\n";
@@ -143,8 +158,8 @@ void AvalancheMC::SetCollisionSteps(const std::size_t n) {
   m_nMc = n;
 }
 
-void AvalancheMC::SetStepDistanceFunction(double (*f)(double x, double y,
-                                                      double z)) {
+void AvalancheMC::SetStepDistanceFunction(
+    std::function<double(double, double, double)> f) {
   if (!f) throw Exception("f is nullptr");
   m_fStep = f;
   m_stepModel = StepModel::UserDistance;
@@ -543,7 +558,7 @@ int AvalancheMC::DriftLine(const Seed& seed, std::vector<Point>& path,
       path.back().alpha = aint;
       path.back().eta = eint;
 
-       // Add the point to the drift line.
+      // Add the point to the drift line.
       Point p = MakePoint(xc, tc);
       path.emplace_back(p);
       break;
@@ -1439,6 +1454,312 @@ bool AvalancheMC::Equilibrate(std::vector<double>& alphas) const {
     if (!done) return false;
   }
   return true;
+}
+
+void AvalancheMC::CreateSuperParticle(Particle ptype, std::vector<Point>& p,
+                                      int desiredNeighbours) {
+  double t = p[0].t;
+  std::vector<SuperParticle> sp;
+  for (std::size_t i = 0; i < p.size(); i++) {
+    SuperParticle par;
+
+    par.x[0] = p[i].x;
+    par.x[1] = p[i].y;
+    par.x[2] = p[i].z;
+
+    // Don't know if this is the right way to get velocity
+    std::array<double, 3> e = {0., 0., 0.};
+    std::array<double, 3> b = {0., 0., 0.};
+    Medium* m = nullptr;
+    int status = GetField(par.x, e, b, m);
+    if (status != 0) {
+      std::cerr << m_className + "::CreateSuperParticle: "
+                << PrintVec(sp[i].x) + " is not in a valid drift region.\n";
+      continue;
+    }
+    GetVelocity(ptype, m, par.x, e, b, par.v);
+
+    par.w = p[i].w;
+    sp.push_back(par);
+  }
+
+  if (m_debug) {
+    std::cout << "The old particles are:\n";
+    for (std::size_t i = 0; i < sp.size(); i++) {
+      std::cout << "\tPosition: " << PrintVec(sp[i].x)
+                << "\tVelocity: " << PrintVec(sp[i].v)
+                << "\tWeight: " << sp[i].w << "\n";
+    }
+  }
+
+  bool changeStatus = true;
+  int iter = 0;
+  while (changeStatus && iter < 100) {
+    if (m_debug) std::cout << "\nIteration " << iter + 1 << ":\n";
+    ComputeSuperParticle(desiredNeighbours, sp, changeStatus);
+    iter++;
+  }
+  if (m_debug) {
+    if (iter < 100)
+      std::cout << "Done due to no new changes\n";
+    else
+      std::cout << "Done due to maximal iteration reached\n";
+  }
+
+  if (m_debug) {
+    std::cout << "\nThe new particles are:\n";
+    for (std::size_t i = 0; i < sp.size(); i++) {
+      std::cout << "\tPosition: " << PrintVec(sp[i].x)
+                << "\tVelocity: " << PrintVec(sp[i].v)
+                << "\tWeight: " << sp[i].w << "\n";
+    }
+  }
+
+  p.clear();
+  p.resize(sp.size());
+  for (std::size_t i = 0; i < sp.size(); i++) {
+    p[i].x = sp[i].x[0];
+    p[i].y = sp[i].x[1];
+    p[i].z = sp[i].x[2];
+    p[i].t = t;
+    p[i].w = sp[i].w;
+  }
+}
+
+void AvalancheMC::ComputeSuperParticle(int desiredNeighbours,
+                                       std::vector<SuperParticle>& p,
+                                       bool& status) {
+  // KD Tree for optimal weight starts here
+  KDTreeArray neigbourData(p.size());
+  for (std::size_t i = 0; i < p.size(); i++)
+    neigbourData[i] = {p[i].x[0], p[i].x[1], p[i].x[2]};
+  KDTree neighbourTree(neigbourData);
+  for (std::size_t i = 0; i < p.size(); i++) {
+    std::vector<KDTreeResult> result;
+    double dmax = m_sensor->StepSizeHint(p[i].x[0], p[i].x[1], p[i].x[2]);
+    neighbourTree.r_nearest_around_point(i, 0, dmax * dmax, result);
+    int neighbourSum = 0;
+    for (std::size_t j = 0; j < result.size(); j++) {
+      if (i == result[j].idx) continue;
+      neighbourSum += p[result[j].idx].w;
+    }
+    p[i].neighbours = neighbourSum;
+  }
+  // KD Tree for optimal weight ends here
+
+  // Step 1: Divide the particles into 'merge' and 'split' groups
+  std::vector<SuperParticle> merge;
+  std::vector<SuperParticle> split;
+  std::vector<SuperParticle> noChange;
+
+  std::vector<double> typicalLengthArr;
+  std::vector<double> typicalVelocityArr;
+
+  for (std::size_t i = 0; i < p.size(); ++i) {
+    // The calculation of optimal weight can change
+    double optWeight =
+        std::max(1., (double)p[i].neighbours / desiredNeighbours);
+    if (p[i].w < 2. / 3. * optWeight) {
+      merge.push_back(p[i]);
+
+      typicalLengthArr.push_back(std::sqrt(p[i].x[0] * p[i].x[0] +
+                                           p[i].x[1] * p[i].x[1] +
+                                           p[i].x[2] * p[i].x[2]));
+      typicalVelocityArr.push_back(std::sqrt(p[i].v[0] * p[i].v[0] +
+                                             p[i].v[1] * p[i].v[1] +
+                                             p[i].v[2] * p[i].v[2]));
+    } else if (p[i].w > 3. / 2. * optWeight)
+      split.push_back(p[i]);
+    else
+      noChange.push_back(p[i]);
+  }
+
+  if (noChange.size() == p.size()) {
+    status = false;
+    p.clear();
+    std::copy(noChange.begin(), noChange.end(), std::back_inserter(p));
+    return;
+  } else
+    status = true;
+
+  std::vector<SuperParticle> super;
+  if (merge.size() > 0) {
+    auto sortMerge = [desiredNeighbours](SuperParticle& a, SuperParticle& b) {
+      // The calculation of optimal weight can change
+      double aOptWeight =
+          std::max(1., (double)a.neighbours / desiredNeighbours);
+      double bOptWeight =
+          std::max(1., (double)b.neighbours / desiredNeighbours);
+      return a.w / aOptWeight < b.w / bOptWeight;
+    };
+    std::sort(merge.begin(), merge.end(), sortMerge);
+    std::sort(typicalLengthArr.begin(), typicalLengthArr.end());
+    std::sort(typicalVelocityArr.begin(), typicalVelocityArr.end());
+    const double lengthMedian =
+        typicalLengthArr[std::floor(typicalLengthArr.size() / 2.)];
+    const double velocityMedian =
+        typicalVelocityArr[std::floor(typicalVelocityArr.size() / 2.)];
+
+    // Step 2a: Build a kD tree for the 'merge' group
+    const double lambdaV = lengthMedian / velocityMedian;
+    KDTreeArray data;
+    for (std::size_t i = 0; i < merge.size(); i++)
+      data.push_back({merge[i].x[0], merge[i].x[1], merge[i].x[2],
+                      lambdaV * merge[i].v[0], lambdaV * merge[i].v[1],
+                      lambdaV * merge[i].v[2]});
+    KDTree tree(data);
+
+    // Steb 2b: Merge the particles in the 'merge' group
+    std::vector<bool> inactiveIdx(merge.size());
+    std::fill(inactiveIdx.begin(), inactiveIdx.end(), false);
+
+    for (std::size_t i = 0; i < merge.size(); i++) {
+      if (inactiveIdx[i]) continue;
+      std::vector<KDTreeResult> result;
+      double dmax =
+          m_sensor->StepSizeHint(merge[i].x[0], merge[i].x[1], merge[i].x[2]);
+      tree.r_nearest_around_point(i, 0, dmax * dmax, result);
+      if (result.size() <= 1) {
+        noChange.push_back(merge[i]);
+        inactiveIdx[i] = true;
+        continue;
+      }
+
+      for (std::size_t j = 0; j < result.size(); j++) {
+        std::size_t idx = result[j].idx;
+        if (inactiveIdx[idx] || idx == i) continue;
+        inactiveIdx[i] = true;
+        inactiveIdx[idx] = true;
+
+        if (m_debug) {
+          std::cout << "\nMerging the particles to superparticle:\n";
+          std::cout << "Particle 1:\tPosition: " << PrintVec(merge[i].x)
+                    << "\tVelocity: " << PrintVec(merge[i].v)
+                    << "\tWeight: " << merge[i].w << "\n";
+          std::cout << "Particle 2:\tPosition: " << PrintVec(merge[idx].x)
+                    << "\tVelocity: " << PrintVec(merge[idx].v)
+                    << "\tWeight: " << merge[idx].w << "\n";
+        }
+
+        int wNew = merge[i].w + merge[idx].w;
+        double xNew[3];
+        double vNew[3];
+
+        switch (schemeChosen) {
+          case ConserveMomentum:
+            for (std::size_t k = 0; k < 3; k++) {
+              xNew[k] = (merge[i].w * merge[i].x[k] +
+                         merge[idx].w * merge[idx].x[k]) /
+                        wNew;
+              vNew[k] = (merge[i].w * merge[i].v[k] +
+                         merge[idx].w * merge[idx].v[k]) /
+                        wNew;
+            }
+
+            break;
+          case ConserveEnergy: {
+            double vAvg[3], vAvgHat[3];
+
+            for (std::size_t k = 0; k < 3; k++)
+              vAvg[k] = (merge[i].w * merge[i].v[k] +
+                         merge[idx].w * merge[idx].v[k]) /
+                        wNew;
+            double vAvgNorm = std::sqrt(vAvg[0] * vAvg[0] + vAvg[1] * vAvg[1] +
+                                        vAvg[2] * vAvg[2]);
+            for (std::size_t k = 0; k < 3; k++) vAvgHat[k] = vAvg[k] / vAvgNorm;
+            double vAvgLength =
+                std::sqrt((merge[i].w * (merge[i].v[0] * merge[i].v[0] +
+                                         merge[i].v[1] * merge[i].v[1] +
+                                         merge[i].v[2] * merge[i].v[2]) +
+                           merge[idx].w * (merge[idx].v[0] * merge[idx].v[0] +
+                                           merge[idx].v[1] * merge[idx].v[1] +
+                                           merge[idx].v[2] * merge[idx].v[2])) /
+                          wNew);
+
+            for (std::size_t k = 0; k < 3; k++) {
+              xNew[k] = (merge[i].w * merge[i].x[k] +
+                         merge[idx].w * merge[idx].x[k]) /
+                        wNew;
+              vNew[k] = vAvgLength * vAvgHat[k];
+            }
+
+            break;
+          }
+          case Random: {
+            int ranIdx = (std::rand() % wNew < merge[i].w) ? i : idx;
+
+            for (std::size_t k = 0; k < 3; k++) {
+              xNew[k] = merge[ranIdx].x[k];
+              vNew[k] = merge[ranIdx].v[k];
+            }
+
+            break;
+          }
+          default:
+            std::cerr << "The scheme is invalid. Choose any of "
+                         "these:\n\tConserveMomentum\tConserveEnergy\tRandom\n";
+            break;
+        }
+
+        SuperParticle sp;
+        for (std::size_t k = 0; k < 3; k++) {
+          sp.x[k] = xNew[k];
+          sp.v[k] = vNew[k];
+        }
+        sp.w = wNew;
+        super.push_back(sp);
+        if (m_debug) {
+          std::cout << "Merged:\t\tPosition: " << PrintVec(sp.x)
+                    << ")\tVelocity: " << PrintVec(sp.v) << "\tWeight: " << sp.w
+                    << "\n";
+        }
+        break;
+      }
+    }
+    for (std::size_t i = 0; i < merge.size(); i++)
+      if (!inactiveIdx[i]) noChange.push_back(merge[i]);
+
+    if (noChange.size() == p.size()) {
+      status = false;
+      p.clear();
+      std::copy(noChange.begin(), noChange.end(), std::back_inserter(p));
+      return;
+    } else
+      status = true;
+  }
+
+  // Step 3: Split the particles in the 'split' group
+  std::vector<SuperParticle> splitNew(split.size());
+  if (split.size() > 0) {
+    for (std::size_t i = 0; i < split.size(); i++) {
+      if (m_debug) {
+        std::cout << "\nSplitting the superpaticle to particles\n";
+        std::cout << "Superparticle:\tPosition: " << PrintVec(split[i].x)
+                  << ")\tVelocity: " << PrintVec(split[i].v)
+                  << "\tWeight: " << split[i].w << "\n";
+      }
+      for (std::size_t j = 0; j < 3; j++) {
+        splitNew[i].x[j] = split[i].x[j];
+        splitNew[i].v[j] = split[i].v[j];
+      }
+      splitNew[i].w = std::floor(split[i].w / 2.);
+      split[i].w = std::floor((split[i].w + 1) / 2.);
+      if (m_debug) {
+        std::cout << "Split 1:\tPosition: " << PrintVec(split[i].x)
+                  << "\tVelocity: " << PrintVec(split[i].v)
+                  << "\tWeight: " << split[i].w << "\n";
+        std::cout << "Split 2:\tPosition: " << PrintVec(splitNew[i].x)
+                  << "\tVelocity: " << PrintVec(splitNew[i].v)
+                  << "\tWeight: " << splitNew[i].w << "\n";
+      }
+    }
+  }
+
+  p.clear();
+  std::copy(noChange.begin(), noChange.end(), std::back_inserter(p));
+  std::copy(super.begin(), super.end(), std::back_inserter(p));
+  std::copy(split.begin(), split.end(), std::back_inserter(p));
+  std::copy(splitNew.begin(), splitNew.end(), std::back_inserter(p));
 }
 
 void AvalancheMC::ComputeSignal(const double q,
