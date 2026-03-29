@@ -1881,7 +1881,7 @@ void Sensor::ExportSignal(const std::string &label, const std::string &name,
     std::ofstream myfile;
     std::string filename = name + ".csv";
     myfile.open(filename);
-    if (!electrode.integrated) {
+    if (electrode.integrated) {
       myfile << "The cumulative induced charge.\n";
     } else {
       myfile << "The induced signal.\n";
