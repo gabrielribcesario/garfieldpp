@@ -90,41 +90,29 @@ int main(int argc, char* argv[]) {
     track.EnablePlotting(&vDrift);
   }
 
+  AvalancheMC drift(&sensor);
+  drift.SetDistanceSteps(1.e-4);
+  drift.EnablePlotting(&vDrift);
+  drift.EnableMultithreading();
+
   const std::size_t nEvents = 1;
   for (std::size_t j = 0; j < nEvents; ++j) {
     sensor.ClearSignal();
     const double x0 = 0.5 * width + (RndmUniform() - 0.5) * pitch;
     const double t0 = 0.1;
     track.NewTrack(x0, 0., 0., t0, 0., 1., 0.);
-    std::vector<std::array<double, 4> > electrons;
-    std::vector<std::array<double, 4> > holes;
+    unsigned int nesum = 0;
     for (const auto& cluster : track.GetClusters()) {
       for (const auto& electron : cluster.electrons) {
-        electrons.push_back({electron.x, electron.y, electron.z, electron.t});
-      }
-      for (const auto& hole : cluster.ions) {
-        holes.push_back({hole.x, hole.y, hole.z, hole.t});
+        drift.AddElectron(electron.x, electron.y, electron.z, electron.t);
+        drift.AddHole(electron.x, electron.y, electron.z, electron.t);
+        nesum++;
       }
     }
-    const auto nesum = electrons.size();
     std::cout << nesum << " electrons, " << nesum * ElementaryCharge
               << " fC.\n";
-#pragma omp parallel for
-    for (size_t i = 0; i < nesum; ++i) {
-      AvalancheMC drift(&sensor);
-      drift.SetDistanceSteps(1.e-4);
-      if (plotDrift && RndmUniform() < 0.05) drift.EnablePlotting(&vDrift);
-      drift.DriftElectron(electrons[i][0], electrons[i][1], electrons[i][2],
-                          electrons[i][3]);
-    }
-    const auto nhsum = holes.size();
-#pragma omp parallel for
-    for (size_t i = 0; i < nhsum; ++i) {
-      AvalancheMC drift(&sensor);
-      drift.SetDistanceSteps(1.e-4);
-      if (plotDrift && RndmUniform() < 0.05) drift.EnablePlotting(&vDrift);
-      drift.DriftHole(holes[i][0], holes[i][1], holes[i][2], holes[i][3]);
-    }
+              
+    drift.ResumeAvalanche();
     // Convolute the signal with the transfer function.
     sensor.ConvoluteSignals();
     // Plot the signal.

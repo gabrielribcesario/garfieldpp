@@ -232,6 +232,8 @@ class AvalancheMC {
   void GetAvalancheSize(std::size_t& ne, std::size_t& ni) const;
   /// Return the number of electrons and ions/holes in the avalanche.
   std::pair<std::size_t, std::size_t> GetAvalancheSize() const;
+
+  void EnableMultithreading(const unsigned nThreads = 0);
   /// Switch debugging messages on/off (default: off).
   void EnableDebugging(const bool on = true) { m_debug = on; }
 
@@ -330,6 +332,9 @@ class AvalancheMC {
 
   /// Recombination coefficient in cm3/ns.
   double m_alphaRecombination{0.};
+
+  /// Number of threads to use for the avalanche simulation.
+  unsigned m_nThreads = 1;
 
   bool m_debug{false};
 
