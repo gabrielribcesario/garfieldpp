@@ -3,9 +3,13 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <future>
+#include <iomanip>
 #include <cstdlib>
 #include <iostream>
 #include <string>
+#include <thread>
+#include <vector>
 
 #include "Garfield/Component.hh"
 #include "Garfield/Exceptions.hh"
@@ -749,62 +753,206 @@ bool AvalancheMC::TransportParticles(std::vector<Seed>& stack, const bool withE,
 
   const bool signal = m_doSignal && (m_sensor->GetNumberOfElectrodes() > 0);
   std::vector<Seed> secondaries;
+  //unsigned int nThreads = std::thread::hardware_concurrency();
+  if (m_nThreads == 0) m_nThreads = 1;
+
+  std::vector<std::atomic<bool>> threadDone(m_nThreads);
+  std::vector<std::atomic<bool>> threadIdle(m_nThreads);
+
+  std::mutex coutMutex;
+  int gen = 0;
+
+  auto printProgressBar = [&](const std::vector<std::atomic<bool>>& threadDoneI,
+                              const std::vector<std::atomic<bool>>& threadIdleI,
+                              const size_t particlesI) {
+    std::cout << "\r" << m_className << "::TransportParticles: "
+              << "Generation " << std::setw(3) << gen << "  particles "
+              << std::setw(6) << particlesI << "  [";
+
+    for (unsigned int i = 0; i < m_nThreads; ++i) {
+      if (threadIdleI[i]) {
+        std::cout << "·";  // idle thread
+      } else if (threadDoneI[i]) {
+        std::cout << "█";  // completed thread
+      } else {
+        std::cout << "░";  // running thread
+      }
+    }
+
+    std::cout << "]" << std::flush;
+  };
+
+  const bool printProgress = (stack.size() > 1 && m_nThreads > 1) ? true : false;
+
+  if(m_viewer) m_storeDriftLines = true;
+
   while (!stack.empty()) {
-    for (const auto& seed : stack) {
-      const Particle ptype = seed.type;
-      if (!withE && ptype == Particle::Electron) {
-        m_nElectrons += seed.w;
+    for (unsigned int t = 0; t < m_nThreads; ++t) {
+      threadDone[t] = false;
+      threadIdle[t] = false;
+    }
+
+    if (printProgress) printProgressBar(threadDone, threadIdle, stack.size());
+
+    // Split stack into chunks for each thread
+    size_t n = stack.size();
+    size_t chunk = (n + m_nThreads - 1) / m_nThreads;
+    std::vector<std::future<void>> futures;
+    // Thread-local containers
+    std::vector<std::vector<EndPoint>> electronsPerThread(m_nThreads),
+        holesPerThread(m_nThreads), ionsPerThread(m_nThreads),
+        negIonsPerThread(m_nThreads);
+    std::vector<size_t> nElectronsPerThread(m_nThreads, 0),
+        nHolesPerThread(m_nThreads, 0), nIonsPerThread(m_nThreads, 0),
+        nNegIonsPerThread(m_nThreads, 0);
+    std::vector<std::vector<Seed>> secondariesPerThread(m_nThreads);
+
+    for (unsigned int t = 0; t < m_nThreads; ++t) {
+      size_t begin = t * chunk;
+      size_t end = std::min(begin + chunk, n);
+
+      if (begin >= end) {
+        threadIdle[t] = true;
+        threadDone[t] = true;
         continue;
       }
-      if (!withH && ptype != Particle::Electron) {
-        if (ptype == Particle::Hole) {
-          m_nHoles += seed.w;
-        } else if (ptype == Particle::Ion) {
-          m_nIons += seed.w;
+
+      futures.emplace_back(std::async(std::launch::async, [&, begin, end, t]() {
+        for (size_t i = begin; i < end; ++i) {
+          const auto& seed = stack[i];
+          const Particle ptype = seed.type;
+          if (!withE && ptype == Particle::Electron) {
+            nElectronsPerThread[t] += seed.w;
+            continue;
+          }
+          if (!withH && ptype != Particle::Electron) {
+            if (ptype == Particle::Hole) {
+              nHolesPerThread[t] += seed.w;
+            } else if (ptype == Particle::Ion) {
+              nIonsPerThread[t] += seed.w;
+            }
+            continue;
+          }
+
+          std::vector<Point> path;
+          const int status =
+              DriftLine(seed, path, secondariesPerThread[t], aval, signal);
+          if (path.empty()) continue;
+
+          // Plotting is not thread-safe, so skip in parallel region
+          EndPoint p;
+          p.status = status;
+          if (m_storeDriftLines) {
+            p.path = std::move(path);
+          } else {
+            p.path = {path.front(), path.back()};
+          }
+
+          p.weight = seed.w;
+          if (ptype == Particle::Electron) {
+            electronsPerThread[t].push_back(std::move(p));
+            if (status != StatusAttached) nElectronsPerThread[t] += seed.w;
+          } else if (ptype == Particle::Hole) {
+            holesPerThread[t].push_back(std::move(p));
+            if (status != StatusAttached) nHolesPerThread[t] += seed.w;
+          } else if (ptype == Particle::Ion) {
+            ionsPerThread[t].push_back(std::move(p));
+            if (status != StatusAttached) nIonsPerThread[t] += seed.w;
+          } else if (ptype == Particle::NegativeIon) {
+            negIonsPerThread[t].push_back(std::move(p));
+            if (status != StatusAttached) nNegIonsPerThread[t] += seed.w;
+          } else {
+            std::cerr << m_className
+                      << "::TransportParticles: Unexpected particle type.\n";
+          }
         }
-        continue;
-      }
-      std::vector<Point> path;
-      const int status = DriftLine(seed, path, secondaries, aval, signal);
-      if (path.empty()) continue;
-      // Plot the drift line if requested.
-      if (m_viewer) {
-        const size_t nP = path.size();
-        // Register the new drift line and get its ID.
-        const size_t id =
-            m_viewer->NewDriftLine(ptype, nP, seed.pt.x, seed.pt.y, seed.pt.z);
-        // Set the points along the trajectory.
-        for (size_t i = 0; i < nP; ++i) {
-          m_viewer->SetDriftLinePoint(id, i, path[i].x, path[i].y, path[i].z);
-        }
-      }
-      EndPoint p;
-      p.status = status;
-      if (m_storeDriftLines) {
-        p.path = std::move(path);
-      } else {
-        p.path = {path.front(), path.back()};
-      }
-      p.weight = seed.w;
-      if (ptype == Particle::Electron) {
-        m_electrons.push_back(std::move(p));
-        if (status != StatusAttached) m_nElectrons += seed.w;
-      } else if (ptype == Particle::Hole) {
-        m_holes.push_back(std::move(p));
-        if (status != StatusAttached) m_nHoles += seed.w;
-      } else if (ptype == Particle::Ion) {
-        m_ions.push_back(std::move(p));
-        if (status != StatusAttached) m_nIons += seed.w;
-      } else if (ptype == Particle::NegativeIon) {
-        m_negativeIons.push_back(std::move(p));
-        if (status != StatusAttached) m_nNegativeIons += seed.w;
-      } else {
-        std::cerr << m_className
-                  << "::TransportParticles: Unexpected particle type.\n";
-      }
+
+        std::lock_guard<std::mutex> lock(coutMutex);
+        threadDone[t] = true;
+        if (printProgress) printProgressBar(threadDone, threadIdle, stack.size());
+      }));
+    }
+
+    for (auto& fut : futures) fut.get();
+
+    if (printProgress) std::cout << std::endl;
+
+    // Merge thread-local results
+    for (unsigned int t = 0; t < m_nThreads; ++t) {
+      m_electrons.insert(m_electrons.end(),
+                         std::make_move_iterator(electronsPerThread[t].begin()),
+                         std::make_move_iterator(electronsPerThread[t].end()));
+      m_holes.insert(m_holes.end(),
+                     std::make_move_iterator(holesPerThread[t].begin()),
+                     std::make_move_iterator(holesPerThread[t].end()));
+      m_ions.insert(m_ions.end(),
+                    std::make_move_iterator(ionsPerThread[t].begin()),
+                    std::make_move_iterator(ionsPerThread[t].end()));
+      m_negativeIons.insert(
+          m_negativeIons.end(),
+          std::make_move_iterator(negIonsPerThread[t].begin()),
+          std::make_move_iterator(negIonsPerThread[t].end()));
+      m_nElectrons += nElectronsPerThread[t];
+      m_nHoles += nHolesPerThread[t];
+      m_nIons += nIonsPerThread[t];
+      m_nNegativeIons += nNegIonsPerThread[t];
+      secondaries.insert(
+          secondaries.end(),
+          std::make_move_iterator(secondariesPerThread[t].begin()),
+          std::make_move_iterator(secondariesPerThread[t].end()));
     }
     stack.swap(secondaries);
     secondaries.clear();
+    ++gen;
+  }
+
+  // Plotting drift lines (if any) after all threads are done since plotting is
+  // not thread-safe
+  if (m_viewer) {
+    for (const auto& p : m_electrons) {
+      if (p.path.size() > 1) {
+        const size_t nP = p.path.size();
+        const size_t id = m_viewer->NewDriftLine(
+            Particle::Electron, nP, p.path[0].x, p.path[0].y, p.path[0].z);
+        for (size_t i = 0; i < nP; ++i) {
+          m_viewer->SetDriftLinePoint(id, i, p.path[i].x, p.path[i].y,
+                                      p.path[i].z);
+        }
+      }
+    }
+    for (const auto& p : m_holes) {
+      if (p.path.size() > 1) {
+        const size_t nP = p.path.size();
+        const size_t id = m_viewer->NewDriftLine(
+            Particle::Hole, nP, p.path[0].x, p.path[0].y, p.path[0].z);
+        for (size_t i = 0; i < nP; ++i) {
+          m_viewer->SetDriftLinePoint(id, i, p.path[i].x, p.path[i].y,
+                                      p.path[i].z);
+        }
+      }
+    }
+    for (const auto& p : m_ions) {
+      if (p.path.size() > 1) {
+        const size_t nP = p.path.size();
+        const size_t id = m_viewer->NewDriftLine(Particle::Ion, nP, p.path[0].x,
+                                                 p.path[0].y, p.path[0].z);
+        for (size_t i = 0; i < nP; ++i) {
+          m_viewer->SetDriftLinePoint(id, i, p.path[i].x, p.path[i].y,
+                                      p.path[i].z);
+        }
+      }
+    }
+    for (const auto& p : m_negativeIons) {
+      if (p.path.size() > 1) {
+        const size_t nP = p.path.size();
+        const size_t id = m_viewer->NewDriftLine(
+            Particle::NegativeIon, nP, p.path[0].x, p.path[0].y, p.path[0].z);
+        for (size_t i = 0; i < nP; ++i) {
+          m_viewer->SetDriftLinePoint(id, i, p.path[i].x, p.path[i].y,
+                                      p.path[i].z);
+        }
+      }
+    }
   }
   return true;
 }
@@ -1859,5 +2007,18 @@ void AvalancheMC::ComputeAlphaEtaStep(const Particle ptype,
               << "\n";
   }
 }
-
+void AvalancheMC::EnableMultithreading(const unsigned nThreads){
+  const unsigned int maxThreads = std::thread::hardware_concurrency();
+  if (nThreads > maxThreads) {
+    std::cerr << m_className << "::EnableMultithreading:\n    "
+              << "Requested number of threads (" << nThreads
+              << ") exceeds the maximum supported by the hardware ("
+              << maxThreads << "). Using " << maxThreads << " threads instead.\n";
+    m_nThreads = maxThreads;
+  } else if (nThreads < 1) {
+    m_nThreads = maxThreads > 0 ? maxThreads : 1;
+  } else {
+    m_nThreads = nThreads;
+  }
+} 
 }  // namespace Garfield
